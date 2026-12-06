@@ -59,47 +59,13 @@
 
 A bconf document resolves unambiguously to a hash map. The following rules apply to all documents:
 
-- Files must be UTF-8 encoded.
+- Files must be UTF-8 encoded. A single byte order mark (U+FEFF) at the very start of a file is discarded. Elsewhere, U+FEFF is only allowed inside strings and comments.
 - Newlines may be either LF (`\n`) or CRLF (`\r\n`).
 - The term "whitespace" refers only to spaces and tabs, not newlines.
 - bconf is case-sensitive: `key` and `Key` are distinct identifiers.
 - Documents are parsed and evaluated strictly top to bottom. No values are hoisted. Key-value pairs preserve the order in which they appear in the document, though implementations are not required to preserve insertion order when converting to native data structures.
 
-The root of every document is implicitly a [block](#blocks). Wrapping the root in curly braces is optional. If curly braces are used, the opening brace must be the first valid token in the document and it must always have a matching closing brace. Only [comments](#comments) may appear before the opening brace or after the closing brace.
-
-```bconf
-// VALID: Curly braces are optional. The root is parsed as a block.
-foo = "bar"
-bar = "baz"
-```
-
-```bconf
-// VALID: Comments may appear outside the braces.
-{
-    foo = "bar"
-}
-// This comment is fine here.
-```
-
-```bconf
-foo = "bar"
-
-// INVALID: A key-value pair appears before the opening brace.
-{
-    bar = "baz"
-}
-```
-
-```bconf
-// INVALID: No closing brace.
-{
-    foo = "bar"
-```
-
-```bconf
-foo = "bar"
-} // INVALID: Unexpected closing brace with no matching opening brace.
-```
+The root of every document is implicitly a [block](#blocks).
 
 ---
 
@@ -115,11 +81,13 @@ another = "// This is not a comment because it is inside a string."
 
 C-style block comments (`/* ... */`) are not supported.
 
+Trivia (whitespace, newlines, and comments) may also appear inside index brackets (`foo[ // note` and `0 ]`), arrays, modifier argument lists, resolvers, and embedded values (`${...}`), as it can inside blocks. Directive arguments are the exception: they must stay on one line, so a comment ends a directive's arguments.
+
 ---
 
 ## Identifiers
 
-An identifier is a sequence of one or more printable Unicode characters excluding the following reserved characters:
+An identifier is a sequence of one or more printable Unicode characters excluding the following reserved characters, and excluding U+FEFF (the byte order mark):
 
 ```
 "  $  '  (  )  ,  . /  ;  <  =  >  ?  @  [  ]  `  {  |  }
@@ -185,7 +153,7 @@ $empty = ""
 "${$empty}" = "value"
 ```
 
-Bare and quoted keys are equivalent in the resolved output. `example` and `"example"` refer to the same key and follow the last-assign-wins rule. Variable keys and directive identifiers are never equivalent to quoted keys because neither appears in the resolved output.
+Bare and quoted keys are equivalent in the resolved output. `example` and `"example"` refer to the same key and follow the last-assign-wins rule. Variable keys are never equivalent to quoted keys because they do not appear in the resolved output.
 
 ```bconf
 // Equivalent keys — second overwrites the first.
@@ -208,15 +176,17 @@ null = null      // VALID: `null` as a key and as its value
 
 #### Dotted Keys
 
-Bare and quoted keys can be chained with dots (`.`) to create **dotted keys**. Each segment separated by a dot creates a nested block at that level if one does not already exist. The value is assigned at the depth of the final key.
+Bare and quoted keys can be chained with dots (`.`) to create **dotted keys**. Each segment separated by a dot creates a nested block at that level if one does not already exist. If the existing value at that level is not a block, it is replaced with a new block. The value is assigned at the depth of the final key.
 
 ```bconf
 // Equivalent to: a = { b = { c = "value" } }
 a.b.c = "value"
 
-// Any key type can be used in the chain.
+// Quoted and bare keys can be mixed in a chain.
 a."b".c = "value"
 ```
+
+Variable keys may appear at any position in a key path, for both reads and writes, so `$x.a = 1` and `$x.$y = 1` are both valid. Variables never appear in the output (see [Variables](#variables)).
 
 #### Array Indexes
 
@@ -286,7 +256,7 @@ A value is one of the following: a [primitive](#strings), a [block](#blocks), an
 
 A **block** is a collection of statements enclosed in curly braces (`{}`). Valid statements inside a block are [key-value pairs](#key-value-pairs), [variable declarations](#variables), [directives](#directives), [spread expressions](#spreads), and [comments](#comments). Only key-value pairs appear in the resolved output; all other statement types are excluded.
 
-Each statement is terminated by either a newline or a semicolon. Semicolons can also be used to place multiple statements on the same line.
+Statements are separated by newlines or semicolons. Semicolons can also be used to place multiple statements on the same line. The closing `}` of a block also ends the block's final statement, so `{ host = "localhost" }` is valid. The `}` is not part of the statement. At the top level, the end of the file does the same job.
 
 ```bconf
 config {
@@ -308,7 +278,7 @@ config {
 
 #### Scopes
 
-Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block. Key-value assignments and directive side effects are also local to the block's scope.
+Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read or write them (see [Variables](#variables)). Key-value assignments and directive side effects are also local to the block's scope.
 
 A block inherits the scope of its parent, so variables declared in an outer block are accessible in inner blocks.
 
@@ -328,6 +298,8 @@ server {
 // INVALID: $timeout is not in scope here.
 default_timeout = $timeout
 ```
+
+An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. This applies to constants too, although the nested values of a constant still cannot be modified.
 
 ### Arrays
 
@@ -361,7 +333,7 @@ greeting = "Hello, world!"
 escaped = "A quote: \" and a backslash: \\"
 ```
 
-A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted.
+A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. Each newline, whether LF or CRLF, is normalized as a single LF in the string's value.
 
 ```bconf
 message = """
@@ -393,7 +365,7 @@ The codepoint provided to `\uXXXX` or `\UXXXXXXXX` must be a valid [Unicode scal
 
 #### Embedded Values
 
-A value can be embedded directly inside a string using the syntax `${...}`. The sequence begins with `${` and ends with `}`. Dynamic values can be used inside the embedded expression, however, the value must resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), or [null](#null). Blocks and arrays are not valid inside an embedded sequence.
+A value can be embedded directly inside a string using the syntax `${...}`. The sequence begins with `${` and ends with `}`. Dynamic values can be used inside the embedded expression, however, the value must resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), or [null](#null). Blocks and arrays are not valid inside an embedded sequence. An embedded sequence may contain trivia, even inside a single-line string. Any trivia inside an embedded value has no impact on the string itself, only the content of the value itself is ever evaluated and inserted
 
 A bare `$` not immediately followed by `{` is treated as a literal dollar sign character and does not require escaping.
 
@@ -409,11 +381,18 @@ price = "The total is $10.99"
 // INVALID: $config resolves to a block, which is not allowed in an embed.
 $config = { host = "localhost" }
 invalid = "Value: ${$config}"
+
+// Spanning multiple lines - resolved value is just "Name is 'world'", trivia in the embedded value is irrelevant
+with_trivia = "Name is '${
+    // Comments can appear in embedded values, same with additional newlines and whitespace
+    $name
+
+}'"
 ```
 
 ### Numbers
 
-Numbers are either **integers** or **floats**. A leading `-` indicates a negative number. A leading `+` is also accepted for positive numbers. If neither prefix is present, the number is positive. Leading zeros are not allowed (e.g. `07` is invalid).
+Numbers are either **integers** or **floats**. A leading `-` indicates a negative number. A leading `+` is also accepted for positive numbers. If neither prefix is present, the number is positive. Leading zeros are not allowed in the integer part or the exponent (e.g. `07` is invalid). Zeros are allowed in the fractional part of a float (e.g. `0.05`).
 
 ```bconf
 int1 = 42
@@ -424,6 +403,7 @@ int4 = +17
 float1 = 3.14
 float2 = -1.0
 float3 = +1.0
+float4 = 0.05
 ```
 
 Underscores (`_`) may be used as digit separators for readability. An underscore may not appear at the start or end of a number, and consecutive underscores are not allowed.
@@ -471,7 +451,7 @@ invalid4 = 4.
 invalid5 = 4.e10
 ```
 
-The values `-0.0` and `+0.0` are valid floats and map according to IEEE 754. The values `+0` and `-0` are valid integers; their sign prefix may be dropped. Special float values such as `NaN` and `Infinity` are not supported.
+The values `-0.0` and `+0.0` are valid floats and map according to IEEE 754. The values `+0` and `-0` are valid integers; their sign prefix may be dropped. Special float values such as `NaN` and `Infinity` are not supported. A numeric literal or conversion whose value would be infinite is an error. A value that underflows to zero, such as `1e-400`, is valid and becomes `0.0`.
 
 ### Booleans
 
@@ -494,7 +474,7 @@ For implementations where `null` has no natural equivalent, implementations may 
 
 ### Variables
 
-A **variable** is an [identifier](#identifiers) prefixed with `$` or `$$`. Variables are declared using the same syntax as [key-value pairs](#key-value-pairs) but are **not** included in the resolved output. Using a variable as a value is equivalent to writing its value inline at that point. Variables always produce a deep copy of their value.
+A **variable** is an [identifier](#identifiers) prefixed with `$` or `$$`. The prefix is part of the name, so `$x` and `$$x` are different variables. Variables are declared using the same syntax as [key-value pairs](#key-value-pairs) but are **not** included in the resolved output. Using a variable as a value is equivalent to writing its value inline at that point. Variables always produce a deep copy of their value.
 
 A variable must be declared before it is used. Using a variable before its declaration is invalid.
 
@@ -534,27 +514,39 @@ $mutable_config = $$CONFIG
 $mutable_config.port = 443 // VALID: $$CONFIG was deeply copied to a mutable variable
 ```
 
-Variables follow the same scoping rules as all other block declarations — they are accessible within the block they are declared in and any nested blocks, but not in the parent block. See [Scopes](#scopes).
+Variables follow the same scoping rules as all other block declarations — they are accessible within the block they are declared in and any nested blocks, but not in the parent block by name. A variable path can still read or write them from outside (see below). See [Scopes](#scopes).
 
 When using a variable as a value, the path must always begin with a variable identifier. A path that starts with a bare key is always invalid as a value even if it later references a variable.
+
+After the leading variable, a variable path may use any key type at any position, including variable keys. A variable key refers to a variable declared in the block the path leads to, not in the scope that contains it. For example, `$cfg.$host` reads `$host` from the block that `$cfg` holds (such as an imported block), and `$c.a.$b` reads `$b` from the block `a` inside `$c`. If the block does not declare that variable, it is an error. A bare key in the same position reads from the block's output instead.
+
+Variable keys can also be written. The same assignment operators apply at any position: `$cfg.$host = "example.com"`, `$cfg.$ports << 443`, and `$cfg.$timeout ?= 30` all work. Writing to a variable that the block does not declare is an error, so `$cfg.$new = 1` fails when `$cfg` does not declare `$new`. Constants still cannot be reassigned or have their nested values changed.
 
 ```bconf
 $config = { $subkey = 123; host = "localhost" }
 
-// VALID: Path begins with a variable.
+// VALID: Path begins with a variable, and a bare key reads the block's output.
 host = $config.host
+
+// VALID: A variable key reads a variable declared in the block.
+key = $config.$subkey
 
 // INVALID: Path begins with a bare key, not a variable.
 host = config.$subkey
+
+// VALID: A variable key can be written through the path.
+$config.$subkey = 456
 ```
 
 ### Modifiers
 
 A **modifier** is a callable expression that produces a value at evaluation time. Modifiers must resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), [null](#null), [block](#blocks), or [array](#arrays). If a modifier is unrecognized or fails to resolve, it is invalid. Implementations should allow users to register custom modifiers.
 
-The syntax is a modifier name (an [identifier](#identifiers)) followed immediately by parentheses enclosing zero or more comma-separated arguments. Trailing commas are allowed. Arguments may be any [value](#values) or a [spread expression](#spreads). Dynamic values used as arguments must be resolved first before the modifier is evaluated.
+The syntax is a modifier name (an [identifier](#identifiers) other than `true`, `false`, or `null`) followed immediately by parentheses enclosing zero or more comma-separated arguments. Trailing commas are allowed. Arguments may be any [value](#values) or a [spread expression](#spreads). Dynamic values used as arguments must be resolved first before the modifier is evaluated.
 
 If a spread is used as an argument, it must resolve to an array before the modifier is called. The elements of that array are then passed as individual arguments at the position of the spread, as if they had been written inline.
+
+The modifiers in this example are custom, not built in.
 
 ```bconf
 // A modifier with a single argument.
@@ -607,7 +599,7 @@ $bar = "bar"
 foo = $bar
 
 // --- main.bconf
-// Assuming @insert parses the file and returns it as a block,
+// Assuming a custom @insert directive parses the file and returns it as a block,
 // its statements (including variable declarations and other statements) are merged here.
 @insert "./base.bconf"
 
@@ -643,14 +635,16 @@ array = [
     @emit "first",
 ]
 
-// Directives can be used as arguments inside other directives, although
-// they may be wrapped in parentheses to create a resolver to reduce ambiguity
+// Directives can be used as arguments inside other directives. An inner directive
+// takes the arguments that follow it, so `pwd` belongs to `@exec`. Wrapping the inner
+// directive in parentheses to make it a resolver limits its arguments to those inside
+// the parentheses, e.g. `@directive 123 (@exec) pwd`.
 @directive 123 @exec pwd
 ```
 
 ### Resolvers
 
-A **resolver** is an expression containing one or more **branches** that are evaluated in order. The resolver produces the value of the first branch whose condition is met. Resolvers are enclosed in parentheses (`()`), with branches separated by a pipe (`|`). A leading pipe is allowed.
+A **resolver** is an expression containing one or more alternative **branches** that are evaluated in order. The resolver produces the value of the first branch whose condition is met, and fails if no branch produces a value. Resolvers are enclosed in parentheses (`()`), with branches separated by a pipe (`|`). A leading pipe is allowed. Unlike simple alternation, a branch may be conditional, and evaluation stops at the first branch that produces a value.
 
 ```bconf
 // A resolver with a single branch — always resolves to "value".
@@ -675,7 +669,7 @@ result = ("branch_a"
 
 #### Conditional Branches
 
-A branch can be made conditional by prefixing it with a **condition** followed by `=>`. The condition must be a boolean-producing expression — which are a [boolean literal](#booleans), a [variable](#variables) holding a boolean, a [modifier](#modifiers), [directive](#directive), or another [resolver](#resolvers) that produces a boolean. Conditions that resolve to any other type (string, number, null, etc.) are invalid. Conditions are never truthy or falsy.
+A branch can be made conditional by prefixing it with a **condition** followed by `=>`. The condition must be a boolean-producing expression — which are a [boolean literal](#booleans), a [variable](#variables) holding a boolean, a [modifier](#modifiers), [directive](#directives), or another [resolver](#resolvers) that produces a boolean. Conditions that resolve to any other type (string, number, null, etc.) are invalid. Conditions are never truthy or falsy.
 
 A branch with no condition is always evaluated as if the condition has been met.
 
@@ -842,7 +836,7 @@ $config = {
     $$PORT = 8080
     $$HOST = "localhost"
 
-    host = $$LOCALHOST
+    host = $$HOST
     port = 8080
 }
 
@@ -852,7 +846,7 @@ server {
     ...$config
 
     // INVALID: `$$LOCALHOST` is not defined
-    host = $$LOCAHOST
+    host = $$LOCALHOST
 }
 ```
 
@@ -919,13 +913,13 @@ result = [...$first, ...$second]  // [1, 2, 3, 4, 5, 6]
 Syntax: `@import <path: string> [variables: block]`
 Returns: `block`
 
-```@bconf
+```bconf
 @import "./config.bconf" { $host }
 ```
 
 Imports exported variables from another bconf file into the current scope. The `path` argument must resolve to a string for a file path (relative or absolute), meaning if a dynamic value is used for the argument, it must be resolved first. The `variables` argument must be a block and destructures which variables are imported. If the `variables` argument is omitted, all exported variables from the file are imported. `@import` returns a block containing the variable declarations needed to bring the imported variables into scope.
 
-The `variables` block only processes variable assignments and ignores any other statement inside the block. A variable can be aliased by writing `$alias = $original`, where the left side is the new name in the current scope and the right side is the name as exported from the file. If no alias is given, the variable is imported under its original name.
+Inside the `variables` block, a standalone variable name (`$host`) selects that export under its original name, and other statements are ignored. A variable assignment aliases an export by writing `$alias = $original`, where the left side is the new name in the current scope and the right side is the name as exported from the file. If no alias is given, the variable is imported under its original name.
 
 Importing variables follows the same [last-assign-wins](#key-value-pairs) rule as every other key-value pair, meaning it is valid to import a variable which conflicts with one already defined in the document. It is also valid to reassign an imported variable once it has been imported. While there may be cases where this is intentional, implementations should raise a warning if either of these scenarios are detected.
 
@@ -947,8 +941,8 @@ server.host = $server_host  // "localhost"
 
 // Use as a value to namespace the imports under a key.
 $cfg = @import "./config.bconf"
-server.host = $cfg.host   // "localhost"
-server.port = $cfg.port   // 8080
+server.host = $cfg.$host   // "localhost"
+server.port = $cfg.$port   // 8080
 
 // WARNING: $host was an imported variable and is being reassigned
 $host = "example.com"
@@ -1146,7 +1140,7 @@ The conversion rules are:
 
 - `string`: returned as-is.
 - `integer`: the base-10 string representation, including any sign prefix (e.g. `-17` --> `"-17"`).
-- `float`: the base-10 string representation, including decimal point and any exponent (e.g. `3.14` --> `"3.14"`).
+- `float`: the shortest base-10 digits that round-trip to the same float. A float with no fractional part and no exponent gets a trailing `.0` (e.g. `5.0`). Values of 1e21 or larger, or smaller than 1e-6 in magnitude, use exponent form with `e+` or `e-` and no padding (e.g. `1e+21`, `1e-7`). Otherwise the decimal form is used (e.g. `3.14`, `0.000001`). Negative zero is `-0.0`.
 - `true` --> `"true"`, `false` --> `"false"`.
 - `null` --> `"null"`.
 
@@ -1296,7 +1290,7 @@ i = bool(42)       // true
 
 #### eq()
 
-Syntax: `eq(a: boolean | number | null | string, b: boolean | number | null | string)`
+Syntax: `eq(a: any, b: any)`
 Returns: `boolean`
 
 ```
@@ -1305,7 +1299,7 @@ eq(1, 2)
 
 Returns `true` if the two arguments are equal, `false` otherwise.
 
-If the two values are of different types, they are never equal and `false` is always returned — there is no implicit coercion. Blocks and arrays are not comparable; any comparison involving a block or array always returns `false`.
+If the two values are of different types, they are never equal and `false` is always returned — there is no implicit coercion. An integer and a float are different types, so `eq(1, 1.0)` returns `false`. Blocks and arrays are not comparable; any comparison involving a block or array always returns `false`.
 
 ```bconf
 a = eq("hello", "hello")   // true
@@ -1458,7 +1452,7 @@ invalid = coalesce(null, null)
 
 #### contains()
 
-Syntax: `contains(source: string, value: string) | contains(source: array, value: boolean | number | null | string)`
+Syntax: `contains(source: string, value: string) | contains(source: array, value: any)`
 Returns: `boolean`
 
 ```
@@ -1470,7 +1464,7 @@ Returns `true` if `source` contains `value`.
 
 If `source` is a string, `value` must also be a string. Returns `true` if `value` is a substring of `source`. Fails if `value` is not a string.
 
-If `source` is an array, `value` may be a boolean, number, null or string. Returns `true` if any element in the array is equal to `value`, using the same equality rules as [eq()](#eq). Because blocks and arrays are not comparable, passing a block or array as `value` when `source` is an array always returns `false`.
+If `source` is an array, `value` may be any value. Returns `true` if any element in the array is equal to `value`, using the same equality rules as [eq()](#eq). Because blocks and arrays are not comparable, passing a block or array as `value` when `source` is an array always returns `false`.
 
 Fails if `source` is not a string or array.
 
@@ -1503,7 +1497,7 @@ Returns: `integer`
 len("hello world")
 ```
 
-Returns the number of characters in a string or the number of elements in an array. Fails if the argument is not a string or array.
+Returns the number of Unicode code points in a string or the number of elements in an array. Fails if the argument is not a string or array.
 
 ```bconf
 a = len("hello")           // 5
@@ -1586,14 +1580,14 @@ invalid = entries([1, 2, 3])
 
 #### trim()
 
-Syntax: `entries(arg: string, side?: "start" | "end" | "both")`
+Syntax: `trim(arg: string, side?: "start" | "end" | "both")`
 Returns: `string`
 
 ```
 trim("    trimmed       ")
 ```
 
-Removes leading and/or trailing whitespace from the string. The optional second argument specifies which side to trim: `"start"` trims only the start, `"end"` trims only the end, and `"both"` trims both sides. If the second argument is omitted, `"both"` is used. Fails if the first argument is not a string, or if the second argument is present but does not exactly match one of the three allowed strings.
+Removes leading and/or trailing Unicode whitespace from the string. Unicode whitespace is any character with the Unicode `White_Space` property, including newline characters. The optional second argument specifies which side to trim: `"start"` trims only the start, `"end"` trims only the end, and `"both"` trims both sides. If the second argument is omitted, `"both"` is used. Fails if the first argument is not a string, or if the second argument is present but does not exactly match one of the three allowed strings.
 
 ```bconf
 a = trim("  hello  ")           // "hello"
@@ -1601,7 +1595,7 @@ b = trim("  hello  ", "start")   // "hello  "
 c = trim("  hello  ", "end")  // "  hello"
 d = trim("  hello  ", "both")   // "hello"
 
-// INVALID: Second argument must be "left", "right", or "both".
+// INVALID: Second argument must be "start", "end", or "both".
 invalid1 = trim("  hello  ", "all")
 
 // INVALID: First argument must be a string.
@@ -1655,7 +1649,7 @@ Returns: `number`
 min(10, 1, 3, 4)
 ```
 
-Returns the lowest value among the arguments. At least one argument is required. Fails if any argument is not a number.
+Returns the lowest value among the arguments. At least one argument is required. Fails if any argument is not a number. If every argument is an integer, the result is an integer. Otherwise the result is a float.
 
 ```bconf
 a = min(3, 1, 2)      // 1
@@ -1677,7 +1671,7 @@ Returns: `number`
 max(15, 32, 2, 12)
 ```
 
-Returns the highest value among the arguments. At least one argument is required. Fails if any argument is not a number.
+Returns the highest value among the arguments. At least one argument is required. Fails if any argument is not a number. If every argument is an integer, the result is an integer. Otherwise the result is a float.
 
 ```bconf
 a = max(3, 1, 2)      // 3
@@ -1699,7 +1693,7 @@ Returns: `number`
 clamp(10, 1, 5)
 ```
 
-Constrains `value` to be no less than `min` and no greater than `max`. All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number.
+Constrains `value` to be no less than `min` and no greater than `max`. All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number, or if `min` is greater than `max`. If all three arguments are integers, the result is an integer. Otherwise the result is a float.
 
 ```bconf
 a = clamp(5, 1, 10)    // 5 — within range
