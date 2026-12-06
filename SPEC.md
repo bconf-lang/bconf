@@ -24,7 +24,6 @@
     - [Directives](#built-in-directives)
         - [@import](#import)
         - [@export](#export)
-        - [@extends](#extends)
     - [Modifiers](#built-in-modifiers)
         - [ref()](#ref)
         - [defined()](#defined)
@@ -910,54 +909,96 @@ result = [...$first, ...$second]  // [1, 2, 3, 4, 5, 6]
 
 #### @import
 
-Syntax: `@import <path: string> [variables: block]`
+Syntax: `@import <path: string> [selection: block]`
 Returns: `block`
 
 ```bconf
-@import "./config.bconf" { $host }
+@import "./config.bconf" { host; $port; ...$rest }
 ```
 
-Imports exported variables from another bconf file into the current scope. The `path` argument must resolve to a string for a file path (relative or absolute), meaning if a dynamic value is used for the argument, it must be resolved first. The `variables` argument must be a block and destructures which variables are imported. If the `variables` argument is omitted, all exported variables from the file are imported. `@import` returns a block containing the variable declarations needed to bring the imported variables into scope.
+Evaluates another bconf file and makes its resolved values and its `@export` variables available in the current scope. Importing with no selection block merges all of the file's values and a selection block controls which values and variables are merged.
 
-Inside the `variables` block, a standalone variable name (`$host`) selects that export under its original name, and other statements are ignored. A variable assignment aliases an export by writing `$alias = $original`, where the left side is the new name in the current scope and the right side is the name as exported from the file. If no alias is given, the variable is imported under its original name.
+The `path` argument must resolve to a string for a file path (relative or absolute), meaning if a dynamic value is used for the argument, it must be resolved first.
 
-Importing variables follows the same [last-assign-wins](#key-value-pairs) rule as every other key-value pair, meaning it is valid to import a variable which conflicts with one already defined in the document. It is also valid to reassign an imported variable once it has been imported. While there may be cases where this is intentional, implementations should raise a warning if either of these scenarios are detected.
+The referenced file is evaluated in complete isolation. Its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document, and it does not inherit anything from the scope the `@import` is called in.
+
+##### Selection block
+
+The selection block is an allowlist. It may contain any mix of:
+
+- **Value selections**: a key path (bare, quoted, dotted, or indexed) that selects that value.
+- **Variable selections**: `$name`, selecting that exported variable. Only variables exported by the file can be selected.
+- **A rest binding**: `...$name`, described in the next section.
+
+Items are selected by name. The selection block does not alias or override; to use a different name, import the file as a value and assign from the result.
+
+```bconf
+$cfg = @import "./config.bconf"
+default_timeout = $cfg.timeout
+$server_host = $cfg.$host
+```
+
+```bconf
+// --- config.bconf
+$host = "localhost"
+$port = 8080
+timeout = 30
+@export { $host; $port }
+
+// --- main.bconf
+// Selects the `timeout` value and the exported `$host` variable.
+@import "./config.bconf" { timeout; $host }
+```
+
+A selection block that is empty (`{ }`) imports nothing.
+
+##### Rest operator
+
+A selection block may end with a **rest binding**: `...` followed by a variable key, such as `...$rest` or `...$$rest`. The rest captures everything that the selection did not take, across both channels: the remaining values and the remaining exported variables.
+
+- The rest name must be a variable key. A bare or quoted name is invalid.
+- The rest must be the last item in the selection block and may appear at most once.
+- The rest is stored as a variable key on the import result, so it never appears in the output by itself.
+
+```bconf
+// --- base.bconf
+$debug = true
+$level = "info"
+host = "localhost"
+port = 8080
+
+@export { $debug; $level }
+
+// --- main.bconf
+$cfg = @import "./base.bconf" { host; $level; ...$rest }
+
+...$cfg.$rest             // merges the unselected values, such as `port`
+debug = $cfg.$rest.$debug // reads an unselected variable
+```
+
+##### Examples
 
 ```bconf
 // --- config.bconf (exports $host and $port)
-@export { $host = "localhost"; $port = 8080 }
+$host = "localhost"
+$port = 8080
+@export { $host; $port }
 
 // --- main.bconf
 
-// Import all exported variables into scope.
+// Import the values and all exported variables into scope.
 @import "./config.bconf"
 server.host = $host   // "localhost"
 server.port = $port   // 8080
 
-// Import only $host, aliased as $server_host.
-// No warning is raised since it only imports $host as $server_host instead.
-@import "./config.bconf" { $server_host = $host }
-server.host = $server_host  // "localhost"
+// Import only $host.
+@import "./config.bconf" { $host }
+server.host = $host   // "localhost"
 
 // Use as a value to namespace the imports under a key.
 $cfg = @import "./config.bconf"
 server.host = $cfg.$host   // "localhost"
 server.port = $cfg.$port   // 8080
-
-// WARNING: $host was an imported variable and is being reassigned
-$host = "example.com"
-
-// WARNING: when importing "./config.bconf" again since it would reassign
-// $host and $port which are already declared in scope.
-@import "./config.bconf"
-```
-
-If no file exists at the path provided, parsing must fail.
-
-```bconf
-// INVALID: Assuming `./invalid.bconf` does not exist, importing will fail
-@import "./invalid.bconf" { $host }
-server.port = $host
 ```
 
 ---
@@ -993,54 +1034,6 @@ $port = 8080
 @export {
     $host = "localhost"
 }
-```
-
----
-
-#### @extends
-
-Syntax: `@extends <path: string>`
-Returns: `block`
-
-```
-@extends "./base.bconf"
-```
-
-Inserts the fully resolved output of another bconf file into the current scope at the point of the directive call. The referenced file is evaluated in complete isolation — its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document. It also does not inherit anything from the scope the `@extends` directive is called in.
-
-Returns a block containing only the key-value assignments from the resolved output of the file.
-
-```bconf
-// --- base.bconf
-$env = "prod"
-host = (eq($env, "prod") => "example.com" | "localhost")
-port = 8080
-
-// --- extended.bconf
-host = "test.com"
-
-// --- main.bconf
-// Inserts the resolved output of "./base.bconf".
-// Variables like $env are not visible here — only the resolved key-value pairs are inserted.
-@extends "./base.bconf"
-
-// Overrides port from the extended file.
-port = 9000
-
-extended = {
-    // Only inserts the resolved output of "./extended.bconf" into this scope.
-    // This means `extended.host` would be "test.com" while `host` in the root
-    // remains "example.com" (coming from the base.bconf file)
-    @extends "./extended.bconf"
-}
-```
-
-If no file exists at the path provided, parsing must fail.
-
-```bconf
-// INVALID: Assuming `./invalid.bconf` does not exist, extending will fail
-@extends "./invalid.bconf"
-server.port = 8080
 ```
 
 ---
