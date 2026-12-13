@@ -8,6 +8,7 @@
 - [Key-Value Pairs](#key-value-pairs)
     - [Keys](#keys)
     - [Assignment Operators](#assignment-operators)
+    - [Evaluation Order](#evaluation-order)
 - [Values](#values)
     - [Blocks](#blocks)
     - [Arrays](#arrays)
@@ -66,6 +67,8 @@ A bconf document resolves unambiguously to a hash map. The following rules apply
 - Documents are parsed and evaluated strictly top to bottom. No values are hoisted. The order of the keys in a block is up to the implementation.
 
 Where this document calls something invalid, an error, or a failure, the meaning is the same: the document cannot be resolved, and the implementation must report an error instead of producing output.
+
+The whole document must be valid syntax, but only expressions that are actually evaluated can fail evaluation. For example, an unrecognized modifier or an undeclared variable in a [resolver](#resolvers) branch that is never reached is not an error.
 
 The root of every document is implicitly a [block](#blocks).
 
@@ -127,7 +130,7 @@ config {
 }
 ```
 
-In every form, the key, the operator (if any), and the start of the value must be on the same line, separated only by optional whitespace. The value itself may span several lines.
+In every form, the key, the operator (if any), and the start of the value must be on the same line, separated only by optional whitespace. The value itself may span several lines, and so may trivia inside a key's index brackets or embedded values.
 
 Assigning a key that already has a value is valid. The new value replaces the old one. This is referred to as the **last-assign-wins** rule.
 
@@ -135,6 +138,8 @@ Assigning a key that already has a value is valid. The new value replaces the ol
 foo = "bar"       // foo is "bar"
 foo = "replaced"  // foo is now "replaced"
 ```
+
+See [Evaluation Order](#evaluation-order) for what can be read while a key is being assigned.
 
 ### Keys
 
@@ -198,6 +203,8 @@ An **array index** can follow any key segment to assign a value at a specific po
 
 Indexes are zero-based. Positive indexes count from the start of the array; negative indexes count from the end. The `+` prefix is allowed on positive indexes. If the key does not already hold an array, one is created. If the index is beyond the current length of the array, the array is extended and padded with `null` as needed. This applies to both positive and negative out-of-bounds indexes.
 
+Negative indexes can also be read, so `$arr[-1]` is the last item of `$arr`. Only assigning extends an array: reading an index with no item, such as `$arr[-2]` when `$arr` has one item, is an error.
+
 ```bconf
 // Creates an array and assigns at index 0: ["first"]
 foo[0] = "first"
@@ -239,7 +246,7 @@ key << "first"   // key is ["first"]
 key << "second"  // key is ["first", "second"]
 ```
 
-The **conditional assignment** operator (`?=`) assigns the value to the key only if the key has not already been assigned a value. If the key already has a value, including `null`, the statement is a no-op.
+The **conditional assignment** operator (`?=`) assigns the value to the key only if the key has not already been assigned a value. If the key already has a value, including `null`, the statement is a no-op and the value on the right is not evaluated.
 
 ```bconf
 // key has no prior value, so this assigns "default".
@@ -252,6 +259,90 @@ assigned ?= "ignored"  // assigned remains "original"
 // null is a value, so this is ignored too.
 empty = null
 empty ?= "ignored"  // empty remains null
+
+// VALID: port already has a value, so env() is never called, even if PORT is not set.
+port = 8080
+port ?= int(env("PORT"))
+```
+
+### Evaluation Order
+
+Regular keys and [variables](#variables) differ in what can be read while a new value is being assigned.
+
+**Regular keys are places in the document.** When a block or array literal is written directly as the value of a regular key, the key is set to an empty block or array first, and is then filled in as each statement or item is evaluated. [ref()](#ref) and [defined()](#defined) see the document exactly as it is at that moment, including the part filled in so far. The key's previous value is already gone.
+
+```bconf
+config { a = 1; b = 2 }
+
+config {
+    b = 3
+    c = ref("config.b")     // 3
+    copy = ref("config")    // { b = 3; c = 3 }, the block so far
+
+    // INVALID: The block that held a has been replaced.
+    d = ref("config.a")
+}
+```
+
+Only the key being assigned is emptied. Blocks around it are unchanged.
+
+```bconf
+app { name = "demo"; server { port = 80 } }
+
+app.server {
+    title = ref("app.name")        // "demo"
+
+    // INVALID: app.server was replaced, so it has no port.
+    port = ref("app.server.port")
+}
+```
+
+An array item is fully evaluated before it is added to the array, whether it is written in an array literal or pushed with `<<`. An item can therefore read the items before it, but not itself.
+
+```bconf
+list = [1, 2, ref("list[0]")]  // [1, 2, 1]
+
+jobs = [
+    { id = 1 },
+    { id = 2; needs = ref("jobs[-1].id") },  // needs is 1, from the item before it
+]
+
+ports = [80]
+
+// The old array is already gone, so this is [443]. Use `ports << 443` to append instead.
+ports = [...ref("ports"), 443]
+```
+
+Any other value is fully evaluated before it is assigned, so it can read the key's previous value but not itself. This includes dynamic values and any blocks or arrays inside them.
+
+```bconf
+config { host = "localhost" }
+config = ref("config.host")  // config is now "localhost"
+```
+
+**Variables are values.** The new value is always fully evaluated before it is assigned, even when it is a block or array. Until then, the variable means what it meant just before the statement, which may be a value from an outer block (see [Scopes](#scopes)). If it had no value, reading it is an error. This applies to any key path that includes a variable key, and reading a variable with `ref()` works the same way. `defined()` returns `false` for a variable that has no value yet.
+
+```bconf
+$name = "DEMO"
+$name = lower($name)          // "demo"
+
+$ports = [80]
+$ports = [...$ports, 443]     // [80, 443]
+
+$x = { host = "localhost" }
+$x = { ...$x; port = 80 }     // { host = "localhost"; port = 80 }
+
+inner {
+    $x = { host = "example.com"; previous = $x.host }
+    previous = $x.previous    // "localhost", read from the outer $x
+}
+
+// INVALID: $y and $list have no value until the whole block or array has been evaluated.
+$y = { a = 1; b = $y.a }
+$list = [1, $list[0]]
+
+// VALID: Use a variable inside the block instead.
+$z = { $a = 1; a = $a; b = $a }
 ```
 
 ---
@@ -286,7 +377,7 @@ config {
 
 #### Scopes
 
-Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read or write them (see [Variables](#variables)). Key-value assignments and directive side effects are also local to the block's scope.
+Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read or write them (see [Variables](#variables)). Key-value assignments and anything merged in by a directive or spread are also local to the block's scope.
 
 A block inherits the scope of its parent, so variables declared in an outer block are accessible in inner blocks.
 
@@ -307,7 +398,7 @@ server {
 default_timeout = $timeout
 ```
 
-An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. The new variable starts with no value, and nothing is copied from the outer one. Until it is declared, including in the value being assigned to it, the name still refers to the outer variable. This applies to every assignment operator and to nested paths such as `$x.a = 1`. It applies to constants too, although the nested values of a constant still cannot be modified.
+An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. The new variable starts with no value, and nothing is copied from the outer one. Until it is declared, including in the value being assigned to it, the name still refers to the outer variable. This applies to every assignment operator and to nested paths such as `$x.a = 1`. It applies to constants too: the first assignment in the inner block declares a new constant, and any later change to it is an error.
 
 ```bconf
 $ports = [80]
@@ -353,7 +444,7 @@ greeting = "Hello, world!"
 escaped = "A quote: \" and a backslash: \\"
 ```
 
-A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. Each newline, whether LF or CRLF, is normalized as a single LF in the string's value. Every newline is preserved, including one directly after the opening quotes or directly before the closing quotes.
+A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. A double quote inside the string must still be escaped (`\"`), even a single one. Each newline, whether LF or CRLF, is normalized as a single LF in the string's value. Every newline is preserved, including one directly after the opening quotes or directly before the closing quotes.
 
 ```bconf
 message = """
@@ -494,7 +585,24 @@ For implementations where `null` has no natural equivalent, implementations may 
 
 ### Variables
 
-A **variable** is an [identifier](#identifiers) prefixed with `$` or `$$`. The prefix is part of the name, so `$x` and `$$x` are different variables. Variables are declared using the same syntax as [key-value pairs](#key-value-pairs) but are **not** included in the resolved output. Using a variable as a value is equivalent to writing its value inline at that point. Variables always produce a deep copy of their value.
+A **variable** is an [identifier](#identifiers) prefixed with `$` or `$$`. The prefix is part of the name, so `$x` and `$$x` are different variables. Variables are declared using the same syntax as [key-value pairs](#key-value-pairs) but are **not** included in the resolved output. Using a variable as a value always produces a deep copy of its value.
+
+Copying an existing block only copies its values. Variables declared in the block, or in blocks nested inside it, are left out. This applies however the block is read, including through a variable, a [spread](#spreads), or [ref()](#ref). To use one of those variables elsewhere, assign it explicitly.
+
+```bconf
+$base = { $name = "base"; host = "localhost" }
+$copy = $base
+
+a = $base.$name  // "base", read directly from the original block
+
+// INVALID: $copy only has `host`.
+b = $copy.$name
+
+server {
+    ...$base
+    $name = $base.$name  // Brings the variable into this block.
+}
+```
 
 A variable must be declared before it is used. Using a variable before its declaration is invalid.
 
@@ -502,7 +610,9 @@ There are two kinds of variables:
 
 A **mutable variable** is prefixed with a single `$`. Its value may be reassigned any number of times after the initial declaration.
 
-A **constant** is prefixed with `$$`. Once declared, its value may not be reassigned. This restriction applies to the variable itself as well as any nested values accessed via dotted keys or array indexes.
+A **constant** is prefixed with `$$`. Its first assignment declares it, whichever operator or path is used, so `$$LIST << 1` and `$$CONFIG.port = 8080` are both valid declarations. Once declared, its value may not be changed. This restriction applies to the variable itself as well as any nested values accessed via dotted keys or array indexes. A `?=` that is a no-op changes nothing, so it is not an error.
+
+Merging in a constant that is already declared in the same scope, through a directive, is also an error.
 
 ```bconf
 // Declaring and using a constant.
@@ -522,6 +632,13 @@ $domain = "example.com"  // VALID: mutable variables can be reassigned.
 // INVALID: $host is used before it is declared.
 server.host = $host
 $host = "localhost"
+
+// VALID: $name already has a value, so it can be used in its own reassignment.
+$name = "SOME NAME"
+$name = lower($name)  // $name is now "some name"
+
+// INVALID: $other is only now being declared, so it has no value to read yet.
+$other = $other
 
 // The push and conditional assignment operators also work with variable declarations.
 $ports << 8080    // $ports is [8080]
@@ -857,7 +974,7 @@ $hosts = ["localhost", "example.com"]
 
 In the selection block of an [@import](#import), `...$name` is a [rest binding](#rest-binding), not a spread. It captures the items that were not selected instead of inserting anything.
 
-Only values are spread into blocks. Variables declared in the source block are not carried over. Arrays contain only values, so this does not arise for them.
+Only values are spread into blocks. Variables declared in the source block are not carried over, whatever the spread source is.
 
 ```bconf
 $config = {
