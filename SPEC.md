@@ -64,6 +64,8 @@ A bconf document resolves unambiguously to a hash map. The following rules apply
 - bconf is case-sensitive: `key` and `Key` are distinct identifiers.
 - Documents are parsed and evaluated strictly top to bottom. No values are hoisted. Key-value pairs preserve the order in which they appear in the document, though implementations are not required to preserve insertion order when converting to native data structures.
 
+Where this document calls something invalid, an error, or a failure, the meaning is the same: the document cannot be resolved, and the implementation must report an error instead of producing output.
+
 The root of every document is implicitly a [block](#blocks).
 
 ---
@@ -80,7 +82,7 @@ another = "// This is not a comment because it is inside a string."
 
 C-style block comments (`/* ... */`) are not supported.
 
-Trivia (whitespace, newlines, and comments) may also appear inside index brackets (`foo[ // note` and `0 ]`), arrays, modifier argument lists, resolvers, and embedded values (`${...}`), as it can inside blocks. Directive arguments are the exception: they must stay on one line, so a comment ends a directive's arguments.
+Trivia (whitespace, newlines, and comments) may also appear inside index brackets (`foo[ // note` and `0 ]`), arrays, modifier argument lists, resolvers, and embedded values (`${...}`), as it can inside blocks. Directive arguments are the exception: only whitespace may separate them, so a newline or comment ends a directive's arguments. An individual argument, such as a block or array, may still span several lines.
 
 ---
 
@@ -105,7 +107,7 @@ bare-key = "value"       // The key is the string "bare-key"
 
 ## Key-Value Pairs
 
-Key-value pairs are the fundamental building blocks of a bconf document and are the **only** statements that appear in the resolved output. A key-value pair consists of a [key](#keys) on the left, an [operator](#assignment-operators) in the middle, and a [value](#values) on the right.
+Key-value pairs are the fundamental building blocks of a bconf document. Everything in the resolved output comes from a key-value pair, whether it is written directly or merged in by a [spread](#spreads) or [directive](#directives). Pairs whose key path includes a variable key set [variables](#variables) and never appear in the output. A key-value pair consists of a [key](#keys) on the left, an [operator](#assignment-operators) in the middle, and a [value](#values) on the right.
 
 ```bconf
 key = "value"
@@ -185,7 +187,7 @@ a.b.c = "value"
 a."b".c = "value"
 ```
 
-Variable keys may appear at any position in a key path, for both reads and writes, so `$x.a = 1` and `$x.$y = 1` are both valid. Variables never appear in the output (see [Variables](#variables)).
+Variable keys may appear at any position in a key path, for both reads and writes. For example, `$x.a = 1` is valid, and so is `$x.$y = 1` if the block held by `$x` already declares `$y`. Variables never appear in the output (see [Variables](#variables)).
 
 #### Array Indexes
 
@@ -205,7 +207,7 @@ foo[+1] = "second"  // The + prefix is fine.
 // ["first", "second", null, null, "third"]
 foo[4] = "third"
 
-// Negative index: counts from the end, inserting at position 3.
+// Negative index: counts from the end, so -2 replaces position 3 here.
 // ["first", "second", null, "fourth", "third"]
 foo[-2] = "fourth"
 
@@ -249,11 +251,11 @@ assigned ?= "ignored"  // assigned remains "original"
 
 ## Values
 
-A value is one of the following: a [primitive](#strings), a [block](#blocks), an [array](#arrays), or a [dynamic value](#variables). Dynamic values are [variables](#variables), [modifiers](#modifiers), [directives](#directives), and [resolvers](#resolvers).
+A value is one of the following: a **primitive**, a [block](#blocks), an [array](#arrays), or a **dynamic value**. Primitives are [strings](#strings), [numbers](#numbers), [booleans](#booleans), and [null](#null). Dynamic values are [variables](#variables), [modifiers](#modifiers), [directives](#directives), and [resolvers](#resolvers).
 
 ### Blocks
 
-A **block** is a collection of statements enclosed in curly braces (`{}`). Valid statements inside a block are [key-value pairs](#key-value-pairs), [variable declarations](#variables), [directives](#directives), [spread expressions](#spreads), and [comments](#comments). Only key-value pairs appear in the resolved output; all other statement types are excluded.
+A **block** is a collection of statements enclosed in curly braces (`{}`). Valid statements inside a block are [key-value pairs](#key-value-pairs), [variable declarations](#variables), [directives](#directives), [spread expressions](#spreads), and [comments](#comments). Only key-value pairs appear in the resolved output, including those merged in by a spread or directive. Variable declarations are excluded.
 
 Statements are separated by newlines or semicolons. Semicolons can also be used to place multiple statements on the same line. The closing `}` of a block also ends the block's final statement, so `{ host = "localhost" }` is valid. The `}` is not part of the statement. At the top level, the end of the file does the same job.
 
@@ -364,7 +366,7 @@ The codepoint provided to `\uXXXX` or `\UXXXXXXXX` must be a valid [Unicode scal
 
 #### Embedded Values
 
-A value can be embedded directly inside a string using the syntax `${...}`. The sequence begins with `${` and ends with `}`. Dynamic values can be used inside the embedded expression, however, the value must resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), or [null](#null). Blocks and arrays are not valid inside an embedded sequence. An embedded sequence may contain trivia, even inside a single-line string. Any trivia inside an embedded value has no impact on the string itself, only the content of the value itself is ever evaluated and inserted
+A value can be embedded directly inside a string using the syntax `${...}`. The sequence begins with `${` and ends with `}`. Dynamic values can be used inside the embedded expression, however, the value must resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), or [null](#null). Blocks and arrays are not valid inside an embedded sequence. An embedded sequence may contain trivia, even inside a single-line string. Any trivia inside an embedded value has no impact on the string itself, only the content of the value itself is ever evaluated and inserted.
 
 A bare `$` not immediately followed by `{` is treated as a literal dollar sign character and does not require escaping.
 
@@ -405,7 +407,7 @@ float3 = +1.0
 float4 = 0.05
 ```
 
-Underscores (`_`) may be used as digit separators for readability. An underscore may not appear at the start or end of a number, and consecutive underscores are not allowed.
+Underscores (`_`) may be used as digit separators for readability. An underscore is only allowed directly between two digits, so it may not appear at the start or end of a number, next to a sign, decimal point, or exponent marker, or beside another underscore.
 
 ```bconf
 readable_int   = 1_000_000
@@ -545,7 +547,7 @@ The syntax is a modifier name (an [identifier](#identifiers) other than `true`, 
 
 If a spread is used as an argument, it must resolve to an array before the modifier is called. The elements of that array are then passed as individual arguments at the position of the spread, as if they had been written inline.
 
-The modifiers in this example are custom, not built in.
+Except for `ref()`, the modifiers in this example are custom, not built in.
 
 ```bconf
 // A modifier with a single argument.
@@ -578,12 +580,12 @@ A **directive** is an [identifier](#identifiers) prefixed with `@`, followed by 
 @deny ssh
 ```
 
-Directive arguments are passed to the directive implementation as unevaluated syntax — they are not resolved at the point of the call. This means variables, modifiers, resolvers, and spreads are handed to the directive as-is. Implementations should expose an API that allows a directive to resolve argument values on demand, evaluated against the scope in which the directive was called.
+Directive arguments are passed to the directive implementation as unevaluated syntax — they are not resolved at the point of the call. This means variables, modifiers, and resolvers are handed to the directive as-is. Implementations should expose an API that allows a directive to resolve argument values on demand, evaluated against the scope in which the directive was called.
 
 ```bconf
 $ports = [80, 443]
 
-// @allow receives a spread expression referencing $ports.
+// @allow receives a reference to the variable $ports, not its value.
 // It does not automatically resolve $ports.
 @allow $ports
 ```
@@ -668,7 +670,7 @@ result = ("branch_a"
 
 #### Conditional Branches
 
-A branch can be made conditional by prefixing it with a **condition** followed by `=>`. The condition must be a boolean-producing expression — which are a [boolean literal](#booleans), a [variable](#variables) holding a boolean, a [modifier](#modifiers), [directive](#directives), or another [resolver](#resolvers) that produces a boolean. Conditions that resolve to any other type (string, number, null, etc.) are invalid. Conditions are never truthy or falsy.
+A branch can be made conditional by prefixing it with a **condition** followed by `=>`. The condition must be an expression that produces a boolean: a [boolean literal](#booleans), a [variable](#variables) holding a boolean, or a [modifier](#modifiers), [directive](#directives), or another [resolver](#resolvers) that produces a boolean. Conditions that resolve to any other type (string, number, null, etc.) are invalid. Conditions are never truthy or falsy.
 
 A branch with no condition is always evaluated as if the condition has been met.
 
@@ -704,7 +706,7 @@ port = (
 )
 
 // Without a fallback, this resolver may fail to produce a value.
-// If $env is neither "prod" nor "staging", parsing fails.
+// If $env is neither "prod" nor "staging", evaluation fails.
 port = (
     | eq($env, "prod")     => 443
     | eq($env, "staging")  => 3000
@@ -732,7 +734,7 @@ port = (
 A branch value can itself be a resolver, allowing conditions to be chained to any depth. Each resolver is self-contained — it has no awareness of its parent. If a nested resolver has no fallback and no condition is met, evaluation fails immediately. The parent resolver does not continue to its remaining branches.
 
 ```bconf
-// If $env is "prod" but $region is not "us-east", parsing fails.
+// If $env is "prod" but $region is not "us-east", evaluation fails.
 // The "localhost" fallback in the outer resolver is never reached.
 result = (
     | eq($env, "prod") => (eq($region, "us-east") => "us-east.example.com")
@@ -740,7 +742,7 @@ result = (
 )
 ```
 
-Once any resolver at any depth produces a value, evaluation stops entirely.
+Once a resolver used as a branch value produces a value, that value is also the result of the enclosing resolver, and no remaining branches are evaluated at any level. A resolver used as a condition only decides whether its branch is taken.
 
 ```bconf
 // If $env is "prod" and $region is "us-east", the result is "us-east.example.com".
@@ -761,7 +763,7 @@ Implementations may expose a configurable depth limit for nested resolvers. No h
 
 ## Spreads
 
-A **spread expression** inserts the contents of a value into the array or block that contains it. The syntax is three dots (`...`) followed immediately by a **spread source**. A spread source must be one of the following:
+A **spread expression** inserts the contents of a value into the array, block, or modifier argument list that contains it. The syntax is three dots (`...`) followed immediately by a **spread source**. A spread source must be one of the following:
 
 - A [variable](#variables), [modifier](#modifiers), [directive](#directives), or [resolver](#resolvers) that produces an array or block.
 - An inline [array](#arrays) literal (`[...]`).
@@ -786,7 +788,7 @@ server {
 }
 ```
 
-The type of the spread source must match the context it is spread into. Spreading an array into a block, or a block into an array, is invalid. Spreading any other type (a string, a number, etc.) is always invalid regardless of context. There is no implicit coercion.
+The type of the spread source must match the context it is spread into: a block for a block, and an array for an array or [modifier](#modifiers) argument list. Spreading an array into a block, or a block into an array or argument list, is invalid. Spreading any other type (a string, a number, etc.) is always invalid regardless of context. There is no implicit coercion.
 
 ```bconf
 $ports  = [8080, 8443]
@@ -826,12 +828,13 @@ $hosts = ["localhost", "example.com"]
 @allow [...$hosts, "extra.com"]
 ```
 
-Only values are spread into blocks, any variables defined within the block should never be assigned through a spread. Since arrays can only contain values, this should happen by default.
+In the selection block of an [@import](#import), `...$name` is a [rest binding](#rest-binding), not a spread. It captures the items that were not selected instead of inserting anything.
+
+Only values are spread into blocks. Variables declared in the source block are not carried over. Arrays contain only values, so this does not arise for them.
 
 ```bconf
 $config = {
-    // When spreading this block, these variables should not appear unless
-    // they have been explicitly defined in the block being spread into
+    // These variables are not carried over when this block is spread.
     $$PORT = 8080
     $$HOST = "localhost"
 
@@ -844,8 +847,8 @@ server {
     env = "dev"
     ...$config
 
-    // INVALID: `$$LOCALHOST` is not defined
-    host = $$LOCALHOST
+    // INVALID: `$$HOST` is not defined in this block
+    host = $$HOST
 }
 ```
 
@@ -910,6 +913,7 @@ result = [...$first, ...$second]  // [1, 2, 3, 4, 5, 6]
 #### @import
 
 Syntax: `@import <path: string> [selection: block]`
+
 Returns: `block`
 
 ```bconf
@@ -952,9 +956,9 @@ timeout = 30
 
 A selection block that is empty (`{ }`) imports nothing.
 
-##### Rest operator
+##### Rest binding
 
-A selection block may end with a **rest binding**: `...` followed by a variable key, such as `...$rest` or `...$$rest`. The rest captures everything that the selection did not take, across both channels: the remaining values and the remaining exported variables.
+A selection block may end with a **rest binding**: `...` followed by a variable key, such as `...$rest` or `...$$rest`. The rest captures everything that the selection did not take: both the remaining values and the remaining exported variables.
 
 - The rest name must be a variable key. A bare or quoted name is invalid.
 - The rest must be the last item in the selection block and may appear at most once.
@@ -1006,13 +1010,14 @@ server.port = $cfg.$port   // 8080
 #### @export
 
 Syntax: `@export <variables: block>`
-Returns: `void`
+
+Returns: nothing (the directive produces no node)
 
 ```bconf
 @export { $host; $port }
 ```
 
-Exports variables from the current file. The block lists the variables to be exported so they can be imported. Inside the `variables` block, only shorthand boolean statements are used to reference variables defined in scope. If the variable being referenced does not exist, it is invalid. Inline variable assignments are allowed inside the block. Any other statement inside the block is ignored. `@export` does not return a value.
+Exports variables from the current file so that other files can import them. Inside the `variables` block, a standalone variable key (`$host`) exports the variable of that name from the current scope. If that variable does not exist, it is invalid. A variable assignment (`$name = "value"`) exports a variable with that name and value. Any other statement inside the block is ignored. `@export` produces no node.
 
 All variables exported must have a unique name, it is invalid otherwise.
 
@@ -1043,7 +1048,8 @@ $port = 8080
 #### ref()
 
 Syntax: `ref(key: string)`
-Returns `any`
+
+Returns: `any`
 
 ```
 ref("foo.bar[0]")
@@ -1078,6 +1084,7 @@ config {
 #### defined()
 
 Syntax: `defined(key: string)`
+
 Returns: `boolean`
 
 ```
@@ -1100,7 +1107,8 @@ has_host    = defined("server.host")     // false — key does not exist
 #### env()
 
 Syntax: `env(name: string)`
-Returns `string`
+
+Returns: `string`
 
 ```
 env("APP_ENV")
@@ -1121,6 +1129,7 @@ $env = env("INVALID_NAME")
 #### string()
 
 Syntax: `string(arg: boolean | number | null | string)`
+
 Returns: `string`
 
 ```
@@ -1156,6 +1165,7 @@ invalid = string($cfg)
 #### number()
 
 Syntax: `number(arg: boolean | number | null | string)`
+
 Returns: `number`
 
 ```
@@ -1187,6 +1197,7 @@ invalid = number("12px")
 #### int()
 
 Syntax: `int(arg: boolean | number | null | string)`
+
 Returns: `integer`
 
 ```
@@ -1221,6 +1232,7 @@ invalid = int("12px")
 #### float()
 
 Syntax: `float(arg: boolean | number | null | string)`
+
 Returns: `float`
 
 ```
@@ -1254,6 +1266,7 @@ invalid = float("3.14abc")
 #### bool()
 
 Syntax: `bool(arg: boolean | number | null | string)`
+
 Returns: `boolean`
 
 ```
@@ -1284,6 +1297,7 @@ i = bool(42)       // true
 #### eq()
 
 Syntax: `eq(a: any, b: any)`
+
 Returns: `boolean`
 
 ```
@@ -1311,6 +1325,7 @@ g = eq($cfg, $cfg)         // false — blocks are not comparable
 #### lt()
 
 Syntax: `lt(a: number, b: number)`
+
 Returns: `boolean`
 
 ```
@@ -1333,6 +1348,7 @@ invalid = lt("1", 2)
 #### gt()
 
 Syntax: `gt(a: number, b: number)`
+
 Returns: `boolean`
 
 ```
@@ -1355,6 +1371,7 @@ invalid = gt(1, "2")
 #### not()
 
 Syntax: `not(arg: boolean)`
+
 Returns: `boolean`
 
 ```
@@ -1376,6 +1393,7 @@ invalid = not(1)
 #### all()
 
 Syntax: `all(...args: boolean)`
+
 Returns: `boolean`
 
 ```
@@ -1400,6 +1418,7 @@ invalid = all(true, 1)
 #### some()
 
 Syntax: `some(...args: boolean)`
+
 Returns: `boolean`
 
 ```
@@ -1424,6 +1443,7 @@ invalid = some(false, 0)
 #### coalesce()
 
 Syntax: `coalesce(...args: any)`
+
 Returns: `any`
 
 ```
@@ -1446,6 +1466,7 @@ invalid = coalesce(null, null)
 #### contains()
 
 Syntax: `contains(source: string, value: string) | contains(source: array, value: any)`
+
 Returns: `boolean`
 
 ```
@@ -1484,6 +1505,7 @@ invalid2 = contains(42, "hello")
 #### len()
 
 Syntax: `len(source: string | array)`
+
 Returns: `integer`
 
 ```
@@ -1507,6 +1529,7 @@ invalid = len(42)
 #### keys()
 
 Syntax: `keys(arg: block)`
+
 Returns: `string []`
 
 ```
@@ -1529,6 +1552,7 @@ invalid = keys([1, 2, 3])
 #### values()
 
 Syntax: `values(arg: block)`
+
 Returns: `any []`
 
 ```
@@ -1551,6 +1575,7 @@ invalid = values([1, 2, 3])
 #### entries()
 
 Syntax: `entries(arg: block)`
+
 Returns: `[key: string, value: any] []`
 
 ```
@@ -1574,6 +1599,7 @@ invalid = entries([1, 2, 3])
 #### trim()
 
 Syntax: `trim(arg: string, side?: "start" | "end" | "both")`
+
 Returns: `string`
 
 ```
@@ -1600,6 +1626,7 @@ invalid2 = trim(42)
 #### lower()
 
 Syntax: `lower(arg: string)`
+
 Returns: `string`
 
 ```
@@ -1618,6 +1645,7 @@ b = lower("ABC")          // "abc"
 #### upper()
 
 Syntax: `upper(arg: string)`
+
 Returns: `string`
 
 ```
@@ -1636,6 +1664,7 @@ b = upper("abc")          // "ABC"
 #### min()
 
 Syntax: `min(...args: number)`
+
 Returns: `number`
 
 ```
@@ -1658,6 +1687,7 @@ invalid = min("1", 2)
 #### max()
 
 Syntax: `max(...args: number)`
+
 Returns: `number`
 
 ```
@@ -1680,6 +1710,7 @@ invalid = max(1, "2")
 #### clamp()
 
 Syntax: `clamp(value: number, min: number, max: number)`
+
 Returns: `number`
 
 ```

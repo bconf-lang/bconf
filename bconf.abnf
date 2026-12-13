@@ -48,14 +48,14 @@ modifier-item = value / spread
 resolver = LPAREN trivia [ PIPE ] trivia resolver-branch *( trivia PIPE trivia resolver-branch ) trivia RPAREN
 resolver-branch = [ ( boolean / dynamic-value ) trivia "=>" trivia ] value
 
-directive = directive-ident *( WSP ( value / identifier ) )  ; Arguments stay on one line. Nested directives take their own arguments greedily.
+directive = directive-ident *( 1*WSP ( value / identifier ) )  ; Arguments stay on one line. Nested directives take their own arguments greedily.
 
 ;
 ; Blocks and statements
 ;
 block = LBRACE block-body RBRACE
 block-body = trivia *( statement-line trivia ) [ statement [ comment ] trivia ]  ; The final statement may end at "}" or the end of the document
-statement-line = [ statement ] *WSP [ comment ] ( SEMICOLON / NEWLINE )
+statement-line = [ statement ] *WSP ( SEMICOLON / [ comment ] NEWLINE )
 statement = key-value / key-path / directive / spread  ; A key-path alone is shorthand for = true
 
 array = LBRACKET trivia [ array-item *( trivia COMMA trivia array-item ) [ trivia COMMA ] ] trivia RBRACKET
