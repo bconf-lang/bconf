@@ -130,7 +130,7 @@ config {
 }
 ```
 
-In every form, the key, the operator (if any), and the start of the value must be on the same line, separated only by optional whitespace. The value itself may span several lines, and so may trivia inside a key's index brackets or embedded values.
+In every form, the key, the operator (if any), and the start of the value must be on the same line, separated only by optional whitespace. The value itself may span several lines. Newlines are also allowed inside a key's index brackets and embedded values.
 
 Assigning a key that already has a value is valid. The new value replaces the old one. This is referred to as the **last-assign-wins** rule.
 
@@ -203,7 +203,7 @@ An **array index** can follow any key segment to assign a value at a specific po
 
 Indexes are zero-based. Positive indexes count from the start of the array; negative indexes count from the end. The `+` prefix is allowed on positive indexes. If the key does not already hold an array, one is created. If the index is beyond the current length of the array, the array is extended and padded with `null` as needed. This applies to both positive and negative out-of-bounds indexes.
 
-Negative indexes can also be read, so `$arr[-1]` is the last item of `$arr`. Only assigning extends an array: reading an index with no item, such as `$arr[-2]` when `$arr` has one item, is an error.
+Negative indexes can also be read, so `$arr[-1]` is the last item of `$arr`. Unlike assigning, reading never extends the array. Reading a position that has no item, such as `$arr[-2]` when `$arr` has one item, is an error.
 
 ```bconf
 // Creates an array and assigns at index 0: ["first"]
@@ -313,14 +313,16 @@ ports = [80]
 ports = [...ref("ports"), 443]
 ```
 
-Any other value is fully evaluated before it is assigned, so it can read the key's previous value but not itself. This includes dynamic values and any blocks or arrays inside them.
+Every other kind of value, such as a modifier or resolver, is fully evaluated before it is assigned. It can read the key's previous value, but not itself. The same is true of any blocks or arrays inside it.
 
 ```bconf
 config { host = "localhost" }
 config = ref("config.host")  // config is now "localhost"
 ```
 
-**Variables are values.** The new value is always fully evaluated before it is assigned, even when it is a block or array. Until then, the variable means what it meant just before the statement, which may be a value from an outer block (see [Scopes](#scopes)). If it had no value, reading it is an error. This applies to any key path that includes a variable key, and reading a variable with `ref()` works the same way. `defined()` returns `false` for a variable that has no value yet.
+**Variables are values.** A variable only changes once its new value has been fully evaluated, even when that value is a block or array. Until then, reading the variable gives the value it had before the statement. If the statement [shadows](#scopes) a variable from an outer block, that is the outer variable's value. If there is no earlier value, reading the variable is an error, and `defined()` returns `false`.
+
+The same rules apply when a variable is read with `ref()`, and when assigning to any key path that includes a variable key, such as `$x.a`.
 
 ```bconf
 $name = "DEMO"
@@ -612,7 +614,7 @@ A **mutable variable** is prefixed with a single `$`. Its value may be reassigne
 
 A **constant** is prefixed with `$$`. Its first assignment declares it, whichever operator or path is used, so `$$LIST << 1` and `$$CONFIG.port = 8080` are both valid declarations. Once declared, its value may not be changed. This restriction applies to the variable itself as well as any nested values accessed via dotted keys or array indexes. A `?=` that is a no-op changes nothing, so it is not an error.
 
-Merging in a constant that is already declared in the same scope, through a directive, is also an error.
+It is also an error for a directive to merge in a constant that the current scope has already declared. For example, this happens when the same exported constant is imported twice into one block.
 
 ```bconf
 // Declaring and using a constant.
@@ -978,7 +980,7 @@ $hosts = ["localhost", "example.com"]
 
 In the selection block of an [@import](#import), `...$name` is a [rest binding](#rest-binding), not a spread. It captures the items that were not selected instead of inserting anything.
 
-Only values are spread into blocks. Variables declared in the source block are not carried over, whatever the spread source is.
+Only values are spread into blocks. Variables declared in the source block are never carried over, even when the source is an inline block or a directive.
 
 ```bconf
 $config = {
@@ -1070,13 +1072,36 @@ Returns: `block`
 
 Evaluates another bconf file and makes its resolved values and its `@export` variables available in the current scope. Importing with no selection block merges all of the file's values and a selection block controls which values and variables are merged.
 
-The `path` argument must resolve to a string for a file path (relative or absolute), meaning if a dynamic value is used for the argument, it must be resolved first. A relative path is resolved from the directory of the file that contains the `@import`, not from the working directory. If the document did not come from a file, such as one parsed from a string, a relative path is resolved from the root of the file system: the directory reached by going up until there is no parent (`/` on Linux and macOS). If no file exists at the path, the import fails.
+The `path` argument is the file to import. It must be a string, or a dynamic value that resolves to one. If no file exists at the path, the import fails. See [Import paths](#import-paths) for how relative paths work.
 
 The referenced file is evaluated in complete isolation. Its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document, and it does not inherit anything from the scope the `@import` is called in.
 
-Importing a file that is still being evaluated is an error. This covers any file that imports itself, whether directly or through other files.
+A file cannot import itself, either directly or through the files it imports. For example, if `a.bconf` imports `b.bconf`, and `b.bconf` imports `a.bconf`, the import fails.
 
-A file is evaluated each time it is imported. Implementations may reuse a file they have already parsed, but if the file has changed since then, it must be parsed again. How changes are detected is up to the implementation.
+A file that is imported more than once is evaluated each time. An implementation may cache the parsed file to avoid parsing it again, but it must not use the cached version if the file has changed. How it detects changes is up to the implementation.
+
+##### Import paths
+
+Every document has a **base directory**, which is an absolute path. A relative import path is joined to the base directory of the document that contains the `@import`, so every import resolves to an absolute path before the file is loaded. An import path that is already absolute is used as written.
+
+The base directory depends on where the document came from:
+
+- **Loaded from a file**: the base directory is the directory that contains the file. This always applies to imported files.
+- **Not loaded from a file**, such as a string passed directly to a parser: the implementation chooses the base directory. For example, it could accept one as an option, or default to the current working directory or the directory of the running program. Implementations should document what they choose.
+
+```bconf
+// --- /app/config/main.bconf (base directory: /app/config)
+@import "./shared/base.bconf"  // /app/config/shared/base.bconf
+@import "/etc/app.bconf"       // /etc/app.bconf
+
+// --- /app/config/shared/base.bconf (base directory: /app/config/shared)
+@import "./colors.bconf"       // /app/config/shared/colors.bconf
+
+// --- A string passed to a parser, with /srv chosen as the base directory
+@import "./base.bconf"         // /srv/base.bconf
+```
+
+This specification does not define how an implementation receives documents. It may accept file paths, strings, or anything else, as long as each document has a base directory.
 
 ##### Selection block
 
