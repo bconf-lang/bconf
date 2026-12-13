@@ -63,7 +63,7 @@ A bconf document resolves unambiguously to a hash map. The following rules apply
 - The term "whitespace" refers only to spaces and tabs, not newlines.
 - The term "printable" refers to any Unicode scalar value that is not a control character (U+0000 to U+001F and U+007F to U+009F).
 - bconf is case-sensitive: `key` and `Key` are distinct identifiers.
-- Documents are parsed and evaluated strictly top to bottom. No values are hoisted. Key-value pairs preserve the order in which they appear in the document, though implementations are not required to preserve insertion order when converting to native data structures.
+- Documents are parsed and evaluated strictly top to bottom. No values are hoisted. The order of the keys in a block is up to the implementation.
 
 Where this document calls something invalid, an error, or a failure, the meaning is the same: the document cannot be resolved, and the implementation must report an error instead of producing output.
 
@@ -307,7 +307,19 @@ server {
 default_timeout = $timeout
 ```
 
-An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. This applies to every assignment operator and to nested paths such as `$x.a = 1`. It applies to constants too, although the nested values of a constant still cannot be modified.
+An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. The new variable starts with no value, and nothing is copied from the outer one. Until it is declared, including in the value being assigned to it, the name still refers to the outer variable. This applies to every assignment operator and to nested paths such as `$x.a = 1`. It applies to constants too, although the nested values of a constant still cannot be modified.
+
+```bconf
+$ports = [80]
+
+inner {
+    before = $ports  // [80], $ports is not declared in this block yet
+    $ports << 443    // declares a new $ports in this block
+    after = $ports   // [443]
+}
+
+outer = $ports       // [80]
+```
 
 ### Arrays
 
@@ -943,17 +955,18 @@ The referenced file is evaluated in complete isolation. Its variables, directive
 
 ##### Selection block
 
-The selection block is an allowlist. It may contain any mix of:
+The selection block is an allowlist. It may contain any mix of the following, along with comments and empty statements. Anything else is an error.
 
-- **Value selections**: a key path (bare, quoted, dotted, or indexed) that selects that value.
+- **Value selections**: a single bare or quoted key, selecting that top-level value. Dotted keys and array indexes are not allowed.
 - **Variable selections**: `$name` or `$$name`, selecting that exported variable. Only variables exported by the file can be selected.
 - **A rest binding**: `...$name`, described in the next section.
 
-Items are selected by name. The selection block does not alias or override; to use a different name, import the file as a value and assign from the result. Selecting a value or variable that the file does not provide is an error.
+Items are selected by name. The selection block does not alias or override; to use a different name or take a nested value, import the file as a value and assign from the result. Selecting a value or variable that the file does not provide is an error.
 
 ```bconf
 $cfg = @import "./config.bconf"
 default_timeout = $cfg.timeout
+server_port = $cfg.server.port
 $server_host = $cfg.$host
 ```
 
@@ -1035,9 +1048,9 @@ Returns: nothing (the directive produces no node)
 @export { $host; $port }
 ```
 
-Exports variables from the current file so that other files can import them. Inside the `variables` block, a standalone variable key (`$host`) exports the variable of that name from the current scope. If that variable does not exist, it is invalid. A variable assignment (`$name = "value"`) exports a variable with that name and value. An assigned variable exists only inside the block, so later statements in the block can use it but the rest of the file cannot. Any other statement inside the block is ignored. `@export` produces no node.
+Exports variables from the current file so that other files can import them. Inside the `variables` block, a standalone variable key (`$host`) exports the variable of that name from the current scope. If that variable does not exist, it is invalid. The value is captured when `@export` is evaluated, so later changes to the variable are not exported. A variable assignment (`$name = "value"`) exports a variable with that name and value. An assigned variable exists only inside the block, so later statements in the block can use it but the rest of the file cannot. Comments and empty statements are allowed, and any other statement is an error. `@export` produces no node.
 
-All variables exported must have a unique name, it is invalid otherwise.
+Exporting a name that is already exported replaces the earlier value, following the last-assign-wins rule. Constants cannot be reassigned, so exporting the same `$$name` twice is an error.
 
 ```bconf
 $host = "localhost"
@@ -1051,13 +1064,15 @@ $port = 8080
     $env = "prod"
     $$another_env = $env  // VALID: $env is declared earlier in this block
     $localhost = $host    // basically aliasing $host since it's just assigning it to another name
-    foo = "bar"           // ignored — not a variable assignment
 }
 
-// INVALID: $host is already exported
+// VALID: Replaces the $host exported above.
 @export {
-    $host = "localhost"
+    $host = "example.com"
 }
+
+// INVALID: Only variables can be exported.
+@export { foo = "bar" }
 ```
 
 ---
@@ -1559,7 +1574,7 @@ Returns: `string []`
 keys({ host = "localhost"; port = 8080 })
 ```
 
-Returns an array of strings containing the top-level keys of the block. Only the immediate keys of the block are included — keys from nested blocks are not traversed. Returns an empty array if the block has no keys. Fails if the argument is not a block.
+Returns an array of strings containing the top-level keys of the block, sorted in ascending order by Unicode code point. Only the immediate keys of the block are included — keys from nested blocks are not traversed. Returns an empty array if the block has no keys. Fails if the argument is not a block.
 
 ```bconf
 $cfg = { host = "localhost"; port = 8080; tls { enabled = true } }
@@ -1582,7 +1597,7 @@ Returns: `any []`
 values({ host = "localhost"; port = 8080 })
 ```
 
-Returns an array of the values from the block, in the order they appear. Only the immediate values are included - nested blocks are included but not traversed. All returned values are deeply copied. Returns an empty array if the block has no keys. Fails if the argument is not a block.
+Returns an array of the values from the block, in the same order as [keys()](#keys-1). Only the immediate values are included - nested blocks are included but not traversed. All returned values are deeply copied. Returns an empty array if the block has no keys. Fails if the argument is not a block.
 
 ```bconf
 $cfg = { host = "localhost"; port = 8080; tls = { enabled } }
@@ -1605,7 +1620,7 @@ Returns: `[key: string, value: any] []`
 entries({ host = "localhost"; port = 8080 })
 ```
 
-Returns a two-dimensional array where each element is a two-element array of `[key, value]` for each top-level entry in the block, in the order they appear. Only immediate entries are included — nested blocks are included but not traversed. Returns an empty array if the block has no keys. Fails if the argument is not a block.
+Returns a two-dimensional array where each element is a two-element array of `[key, value]` for each top-level entry in the block, in the same order as [keys()](#keys-1). Only immediate entries are included — nested blocks are included but not traversed. Returns an empty array if the block has no keys. Fails if the argument is not a block.
 
 ```bconf
 $cfg = { host = "localhost"; port = 8080; tls { enabled } }
@@ -1694,12 +1709,13 @@ Returns: `number`
 min(10, 1, 3, 4)
 ```
 
-Returns the lowest value among the arguments. At least one argument is required. Fails if any argument is not a number. If every argument is an integer, the result is an integer. Otherwise the result is a float.
+Returns the lowest value among the arguments. At least one argument is required. Fails if any argument is not a number. The lowest argument is returned unchanged, so it keeps its type. If several arguments are equally low, the first of them is returned.
 
 ```bconf
 a = min(3, 1, 2)      // 1
 b = min(-5, 0, 5)     // -5
 c = min(3.14, 2.71)   // 2.71
+d = min(1, 2.5)       // 1
 
 // INVALID: All arguments must be numbers.
 invalid = min("1", 2)
@@ -1717,12 +1733,13 @@ Returns: `number`
 max(15, 32, 2, 12)
 ```
 
-Returns the highest value among the arguments. At least one argument is required. Fails if any argument is not a number. If every argument is an integer, the result is an integer. Otherwise the result is a float.
+Returns the highest value among the arguments. At least one argument is required. Fails if any argument is not a number. The highest argument is returned unchanged, so it keeps its type. If several arguments are equally high, the first of them is returned.
 
 ```bconf
 a = max(3, 1, 2)      // 3
 b = max(-5, 0, 5)     // 5
 c = max(3.14, 2.71)   // 3.14
+d = max(1.5, 3)       // 3
 
 // INVALID: All arguments must be numbers.
 invalid = max(1, "2")
@@ -1740,7 +1757,7 @@ Returns: `number`
 clamp(10, 1, 5)
 ```
 
-Constrains `value` to be no less than `min` and no greater than `max`. All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number, or if `min` is greater than `max`. If all three arguments are integers, the result is an integer. Otherwise the result is a float.
+Constrains `value` to be no less than `min` and no greater than `max`. All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number, or if `min` is greater than `max`. The returned argument keeps its type.
 
 ```bconf
 a = clamp(5, 1, 10)    // 5 — within range
@@ -1748,6 +1765,8 @@ b = clamp(0, 1, 10)    // 1 — below min
 c = clamp(15, 1, 10)   // 10 — above max
 d = clamp(1, 1, 10)    // 1 — equal to min
 e = clamp(10, 1, 10)   // 10 — equal to max
+f = clamp(5, 1.0, 10)  // 5 — returned as the integer provided
+g = clamp(25, 1, 10.0) // 10.0 — returned as the float provided
 
 // INVALID: All arguments must be numbers.
 invalid = clamp("5", 1, 10)
