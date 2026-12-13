@@ -61,6 +61,7 @@ A bconf document resolves unambiguously to a hash map. The following rules apply
 - Files must be UTF-8 encoded. A single byte order mark (U+FEFF) at the very start of a file is discarded. Elsewhere, U+FEFF is only allowed inside strings and comments.
 - Newlines may be either LF (`\n`) or CRLF (`\r\n`).
 - The term "whitespace" refers only to spaces and tabs, not newlines.
+- The term "printable" refers to any Unicode scalar value that is not a control character (U+0000 to U+001F and U+007F to U+009F).
 - bconf is case-sensitive: `key` and `Key` are distinct identifiers.
 - Documents are parsed and evaluated strictly top to bottom. No values are hoisted. Key-value pairs preserve the order in which they appear in the document, though implementations are not required to preserve insertion order when converting to native data structures.
 
@@ -88,7 +89,7 @@ Trivia (whitespace, newlines, and comments) may also appear inside index bracket
 
 ## Identifiers
 
-An identifier is a sequence of one or more printable Unicode characters excluding the following reserved characters, and excluding U+FEFF (the byte order mark):
+An identifier is a sequence of one or more printable Unicode characters, excluding U+FEFF (the byte order mark), any character with the Unicode `White_Space` property, and the following reserved characters:
 
 ```
 "  $  '  (  )  ,  . /  ;  <  =  >  ?  @  [  ]  `  {  |  }
@@ -125,6 +126,8 @@ config {
     port = 8080
 }
 ```
+
+In every form, the key, the operator (if any), and the start of the value must be on the same line, separated only by optional whitespace. The value itself may span several lines.
 
 Assigning a key that already has a value is valid. The new value replaces the old one. This is referred to as the **last-assign-wins** rule.
 
@@ -236,7 +239,7 @@ key << "first"   // key is ["first"]
 key << "second"  // key is ["first", "second"]
 ```
 
-The **conditional assignment** operator (`?=`) assigns the value to the key only if the key has not already been assigned a value. If the key already has a value, the statement is a no-op.
+The **conditional assignment** operator (`?=`) assigns the value to the key only if the key has not already been assigned a value. If the key already has a value, including `null`, the statement is a no-op.
 
 ```bconf
 // key has no prior value, so this assigns "default".
@@ -245,6 +248,10 @@ key ?= "default"
 // assigned already has a value, so this is ignored.
 assigned = "original"
 assigned ?= "ignored"  // assigned remains "original"
+
+// null is a value, so this is ignored too.
+empty = null
+empty ?= "ignored"  // empty remains null
 ```
 
 ---
@@ -300,7 +307,7 @@ server {
 default_timeout = $timeout
 ```
 
-An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. This applies to constants too, although the nested values of a constant still cannot be modified.
+An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. This applies to every assignment operator and to nested paths such as `$x.a = 1`. It applies to constants too, although the nested values of a constant still cannot be modified.
 
 ### Arrays
 
@@ -334,7 +341,7 @@ greeting = "Hello, world!"
 escaped = "A quote: \" and a backslash: \\"
 ```
 
-A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. Each newline, whether LF or CRLF, is normalized as a single LF in the string's value.
+A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. Each newline, whether LF or CRLF, is normalized as a single LF in the string's value. Every newline is preserved, including one directly after the opening quotes or directly before the closing quotes.
 
 ```bconf
 message = """
@@ -366,7 +373,7 @@ The codepoint provided to `\uXXXX` or `\UXXXXXXXX` must be a valid [Unicode scal
 
 #### Embedded Values
 
-A value can be embedded directly inside a string using the syntax `${...}`. The sequence begins with `${` and ends with `}`. Dynamic values can be used inside the embedded expression, however, the value must resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), or [null](#null). Blocks and arrays are not valid inside an embedded sequence. An embedded sequence may contain trivia, even inside a single-line string. Any trivia inside an embedded value has no impact on the string itself, only the content of the value itself is ever evaluated and inserted.
+A value can be embedded directly inside a string using the syntax `${...}`. The sequence begins with `${` and ends with `}`. Dynamic values can be used inside the embedded expression, however, the value must resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), or [null](#null). The result is converted to text using the same rules as [string()](#string). Blocks and arrays are not valid inside an embedded sequence. An embedded sequence may contain trivia, even inside a single-line string. Any trivia inside an embedded value has no impact on the string itself, only the content of the value itself is ever evaluated and inserted.
 
 A bare `$` not immediately followed by `{` is treated as a literal dollar sign character and does not require escaping.
 
@@ -452,7 +459,7 @@ invalid4 = 4.
 invalid5 = 4.e10
 ```
 
-The values `-0.0` and `+0.0` are valid floats and map according to IEEE 754. The values `+0` and `-0` are valid integers; their sign prefix may be dropped. Special float values such as `NaN` and `Infinity` are not supported. A numeric literal or conversion whose value would be infinite is an error. A value that underflows to zero, such as `1e-400`, is valid and becomes `0.0`.
+The values `-0.0` and `+0.0` are valid floats and map according to IEEE 754. The values `+0` and `-0` are valid integers, and both are equal to `0`. Special float values such as `NaN` and `Infinity` are not supported. A numeric literal or conversion whose value would be infinite is an error. A value that underflows to zero, such as `1e-400`, is valid and becomes `0.0`. The range and precision of numbers depend on what the implementation's platform supports.
 
 ### Booleans
 
@@ -523,6 +530,8 @@ After the leading variable, a variable path may use any key type at any position
 
 Variable keys can also be written. The same assignment operators apply at any position: `$cfg.$host = "example.com"`, `$cfg.$ports << 443`, and `$cfg.$timeout ?= 30` all work. Writing to a variable that the block does not declare is an error, so `$cfg.$new = 1` fails when `$cfg` does not declare `$new`. Constants still cannot be reassigned or have their nested values changed.
 
+Reading a key or index that does not exist, such as `$cfg.missing` or `$arr[10]`, is an error. When a path is assigned to instead, missing bare keys, quoted keys, and indexes are created following the same rules as [dotted keys](#dotted-keys) and [array indexes](#array-indexes).
+
 ```bconf
 $config = { $subkey = 123; host = "localhost" }
 
@@ -537,6 +546,12 @@ host = config.$subkey
 
 // VALID: A variable key can be written through the path.
 $config.$subkey = 456
+
+// INVALID: Reading a key that does not exist.
+port = $config.port
+
+// VALID: Assigning to a key that does not exist creates it.
+$config.port = 8080
 ```
 
 ### Modifiers
@@ -573,7 +588,7 @@ A modifier is only recognized as such when an identifier appears immediately bef
 
 ### Directives
 
-A **directive** is an [identifier](#identifiers) prefixed with `@`, followed by any number of whitespace separated arguments. Unlike modifier arguments, directive arguments are not limited to values and can include bare [identifiers](#identifiers) as well.
+A **directive** is an [identifier](#identifiers) prefixed with `@`, followed by any number of whitespace separated arguments. Unlike modifier arguments, directive arguments are not limited to values and can include bare [identifiers](#identifiers) as well. An argument that could be read as either is always a value, so `123` is a number and `true` is a boolean.
 
 ```bconf
 @allow "192.168.1.1" "192.168.1.2"
@@ -922,7 +937,7 @@ Returns: `block`
 
 Evaluates another bconf file and makes its resolved values and its `@export` variables available in the current scope. Importing with no selection block merges all of the file's values and a selection block controls which values and variables are merged.
 
-The `path` argument must resolve to a string for a file path (relative or absolute), meaning if a dynamic value is used for the argument, it must be resolved first.
+The `path` argument must resolve to a string for a file path (relative or absolute), meaning if a dynamic value is used for the argument, it must be resolved first. A relative path is resolved from the directory of the file that contains the `@import`, not from the working directory. If no file exists at the path, the import fails.
 
 The referenced file is evaluated in complete isolation. Its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document, and it does not inherit anything from the scope the `@import` is called in.
 
@@ -931,10 +946,10 @@ The referenced file is evaluated in complete isolation. Its variables, directive
 The selection block is an allowlist. It may contain any mix of:
 
 - **Value selections**: a key path (bare, quoted, dotted, or indexed) that selects that value.
-- **Variable selections**: `$name`, selecting that exported variable. Only variables exported by the file can be selected.
+- **Variable selections**: `$name` or `$$name`, selecting that exported variable. Only variables exported by the file can be selected.
 - **A rest binding**: `...$name`, described in the next section.
 
-Items are selected by name. The selection block does not alias or override; to use a different name, import the file as a value and assign from the result.
+Items are selected by name. The selection block does not alias or override; to use a different name, import the file as a value and assign from the result. Selecting a value or variable that the file does not provide is an error.
 
 ```bconf
 $cfg = @import "./config.bconf"
@@ -1003,6 +1018,9 @@ server.host = $host   // "localhost"
 $cfg = @import "./config.bconf"
 server.host = $cfg.$host   // "localhost"
 server.port = $cfg.$port   // 8080
+
+// INVALID: Assuming `./missing.bconf` does not exist.
+@import "./missing.bconf"
 ```
 
 ---
@@ -1017,7 +1035,7 @@ Returns: nothing (the directive produces no node)
 @export { $host; $port }
 ```
 
-Exports variables from the current file so that other files can import them. Inside the `variables` block, a standalone variable key (`$host`) exports the variable of that name from the current scope. If that variable does not exist, it is invalid. A variable assignment (`$name = "value"`) exports a variable with that name and value. Any other statement inside the block is ignored. `@export` produces no node.
+Exports variables from the current file so that other files can import them. Inside the `variables` block, a standalone variable key (`$host`) exports the variable of that name from the current scope. If that variable does not exist, it is invalid. A variable assignment (`$name = "value"`) exports a variable with that name and value. An assigned variable exists only inside the block, so later statements in the block can use it but the rest of the file cannot. Any other statement inside the block is ignored. `@export` produces no node.
 
 All variables exported must have a unique name, it is invalid otherwise.
 
@@ -1028,10 +1046,11 @@ $port = 8080
 // Export variables that are already declared.
 @export { $host; $port }
 
-// Declare and export inline.
+// Declare and export inline. These variables exist only inside this block.
 @export {
     $env = "prod"
-    $localhost = $host    // basically aliasing $host since its just assigning it to another name
+    $$another_env = $env  // VALID: $env is declared earlier in this block
+    $localhost = $host    // basically aliasing $host since it's just assigning it to another name
     foo = "bar"           // ignored — not a variable assignment
 }
 
@@ -1055,7 +1074,7 @@ Returns: `any`
 ref("foo.bar[0]")
 ```
 
-Looks up a value in the current document by key path and returns a deep copy of it. The argument must be a string formatted as a valid bconf key path (including dotted keys and array indexes). It will _always_ search from the root of the document, so key paths must always be absolute to the root of the document. `null` is considered a defined value and is returned as-is.
+Looks up a value in the current document by key path and returns a deep copy of it. The argument must be a string formatted as a valid bconf key path (including dotted keys, array indexes, and variable keys). It will _always_ search from the root of the document, so key paths must always be absolute to the root of the document. `null` is considered a defined value and is returned as-is.
 
 Fails if no value has been assigned at the specified key path at the time of the call.
 
@@ -1067,6 +1086,10 @@ default_port = ref("server.port")   // 8080
 // Dotted paths and array indexes are supported.
 hosts[0] = "localhost"
 first_host = ref("hosts[0]")        // "localhost"
+
+// Variable keys are supported too.
+$region = "us-east"
+region = ref("$region")             // "us-east"
 
 // INVALID: No value has been assigned at this path.
 missing = ref("server.timeout")
@@ -1091,7 +1114,7 @@ Returns: `boolean`
 defined("server.timeout")
 ```
 
-Checks whether a value has been assigned at the given key path at the time of the call. The argument must be a string formatted as a valid bconf key path. Returns `true` if any value — including `null` — has been assigned at that path, and `false` if the key does not exist.
+Checks whether a value has been assigned at the given key path at the time of the call. The argument must be a string formatted as a valid bconf key path (including dotted keys, array indexes, and variable keys). Like [ref()](#ref), it always searches from the root of the document. Returns `true` if any value — including `null` — has been assigned at that path, and `false` if the key does not exist.
 
 ```bconf
 server.port = 8080
@@ -1141,8 +1164,8 @@ Converts the argument to its string representation. The argument must resolve to
 The conversion rules are:
 
 - `string`: returned as-is.
-- `integer`: the base-10 string representation, including any sign prefix (e.g. `-17` --> `"-17"`).
-- `float`: the shortest base-10 digits that round-trip to the same float. A float with no fractional part and no exponent gets a trailing `.0` (e.g. `5.0`). Values of 1e21 or larger, or smaller than 1e-6 in magnitude, use exponent form with `e+` or `e-` and no padding (e.g. `1e+21`, `1e-7`). Otherwise the decimal form is used (e.g. `3.14`, `0.000001`). Negative zero is `-0.0`.
+- `integer`: the base-10 string representation. Negative numbers keep their `-` sign, and a leading `+` sign is dropped (e.g. `-17` --> `"-17"`, `+17` --> `"17"`).
+- `float`: the shortest base-10 digits that round-trip to the same float. A float with no fractional part and no exponent gets a trailing `.0` (e.g. `5.0`). Values of 1e21 or larger, or smaller than 1e-6 in magnitude, use exponent form with `e+` or `e-` and no padding (e.g. `1e+21`, `1e-7`). Otherwise the decimal form is used (e.g. `3.14`, `0.000001`). Negative zero is `-0.0`, and a leading `+` sign is dropped.
 - `true` --> `"true"`, `false` --> `"false"`.
 - `null` --> `"null"`.
 
@@ -1245,7 +1268,7 @@ Converts the argument to a float. Blocks and arrays are always considered invali
 - `true` --> `1.0`, `false` --> `0.0`.
 - `null` --> `0.0`.
 - `string`: must strictly follow integer or float syntax. The string is first converted to its appropriate number type, then the rules below are applied.
-- `integer`: converted to its exact floating-point representation (e.g. `5` becomes `5.0`).
+- `integer`: converted to its float representation (e.g. `5` becomes `5.0`).
 
 ```bconf
 $one = 1

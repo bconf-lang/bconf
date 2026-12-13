@@ -12,7 +12,7 @@
 
 bconf = [ %xFEFF ] block-body [ comment ]  ; A single leading byte order mark is discarded
 
-identifier = 1*( %x21 / %x23 / %x25-26 / %x2A-2B / %x2D / %x30-3A / %x41-5A / %x5C / %x5E-5F / %x61-7A / %x7E / %xA1-D7FF / %xE000-FEFE / %xFF00-10FFFF ) ; No control chars or special characters (", $, ', (, ), comma, ., /, ;, <, =, >, ?, @, [, ] `, {, |, }) and no U+FEFF
+identifier = 1*( %x21 / %x23 / %x25-26 / %x2A-2B / %x2D / %x30-3A / %x41-5A / %x5C / %x5E-5F / %x61-7A / %x7E / %xA1-167F / %x1681-1FFF / %x200B-2027 / %x202A-202E / %x2030-205E / %x2060-2FFF / %x3001-D7FF / %xE000-FEFE / %xFF00-10FFFF ) ; No control chars, Unicode whitespace, or special characters (", $, ', (, ), comma, ., /, ;, <, =, >, ?, @, [, ], `, {, |, }) and no U+FEFF
 directive-ident = ATSIGN identifier
 variable-ident = 1*2DOLLARSIGN identifier  ; The prefix is part of the name: $name and $$name are different variables
 
@@ -48,7 +48,7 @@ modifier-item = value / spread
 resolver = LPAREN trivia [ PIPE ] trivia resolver-branch *( trivia PIPE trivia resolver-branch ) trivia RPAREN
 resolver-branch = [ ( boolean / dynamic-value ) trivia "=>" trivia ] value
 
-directive = directive-ident *( 1*WSP ( value / identifier ) )  ; Arguments stay on one line. Nested directives take their own arguments greedily.
+directive = directive-ident *( 1*WSP ( value / identifier ) )  ; Arguments stay on one line. Nested directives take their own arguments greedily. An argument that matches both alternatives is a value.
 
 ;
 ; Blocks and statements
