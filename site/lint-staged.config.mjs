@@ -1,5 +1,5 @@
 /** @type {import('lint-staged').Configuration} */
 export default {
-    "*": ["pnpm format"],
-    "*.{js,mjs,ts,astro}": ["eslint . --max-warnings=0"],
+    "*": ["oxfmt --no-error-on-unmatched-pattern"],
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": ["oxlint --max-warnings=0 --no-error-on-unmatched-pattern"],
 };
