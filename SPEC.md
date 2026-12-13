@@ -717,7 +717,7 @@ A modifier is only recognized as such when an identifier appears immediately bef
 
 ### Directives
 
-A **directive** is an [identifier](#identifiers) prefixed with `@`, followed by any number of whitespace separated arguments. Unlike modifier arguments, directive arguments are not limited to values and can include bare [identifiers](#identifiers) as well. An argument that could be read as either is always a value, so `123` is a number and `true` is a boolean.
+A **directive** is an [identifier](#identifiers) prefixed with `@`, followed by any number of whitespace separated arguments. Unlike modifier arguments, directive arguments are not limited to values and can include bare [identifiers](#identifiers) as well. An argument that could be read as either is always a value, so `123` is a number and `true` is a boolean. Anything else that is a valid identifier is an identifier, including a malformed number such as `007`. An unrecognized directive is invalid.
 
 ```bconf
 @allow "192.168.1.1" "192.168.1.2"
@@ -734,7 +734,9 @@ $ports = [80, 443]
 @allow $ports
 ```
 
-A directive may optionally produce a node (or the equivalent of a raw value). A directive that produces no node is distinct from one that produces a `null` node — the former has no output at all, while the latter produces an explicit [null](#null) value.
+A directive may optionally produce a node (or the equivalent of a raw value), which must be a primitive, a [block](#blocks), or an [array](#arrays). A directive that produces no node is distinct from one that produces a `null` node — the former has no output at all, while the latter produces an explicit [null](#null) value.
+
+A produced node takes the place of the directive, as if it had been written there as a literal. A block is therefore used verbatim, including the variables declared in it, and is not treated as a copy.
 
 When a directive is used as a statement and produces a **block** node, all statements from that block are merged into the parent block at the point of the directive call (including variables, comments, etc.), as if they had been written inline. If the directive produces no node, evaluation continues normally.
 
@@ -756,14 +758,16 @@ baz = $bar
 foo = "baz"
 ```
 
-When a directive produces any node other than a block (including `null`) inside another block, the node is treated as if it were written inline at the point of the directive call. If the inline value would be invalid syntax in that context, it is an error.
+When a directive is used as a statement and produces any node other than a block (including `null`), it is an error. Such a node is only valid where a value is expected.
 
 ```bconf
-// Assuming @array returns [123, "test", 321], this is invalid because
-// an array literal is not a valid statement in a block.
+// INVALID: Assuming @array returns [123, "test", 321], the array is not assigned to anything.
 foo {
     @array 123 "test" 321
 }
+
+// VALID: The array is used as a value.
+foo = @array 123 "test" 321
 ```
 
 When a directive is used as a **value**, the produced node is evaluated directly as a value. If the directive produces no node, it is treated as `null`.
@@ -1066,13 +1070,17 @@ Returns: `block`
 
 Evaluates another bconf file and makes its resolved values and its `@export` variables available in the current scope. Importing with no selection block merges all of the file's values and a selection block controls which values and variables are merged.
 
-The `path` argument must resolve to a string for a file path (relative or absolute), meaning if a dynamic value is used for the argument, it must be resolved first. A relative path is resolved from the directory of the file that contains the `@import`, not from the working directory. If no file exists at the path, the import fails.
+The `path` argument must resolve to a string for a file path (relative or absolute), meaning if a dynamic value is used for the argument, it must be resolved first. A relative path is resolved from the directory of the file that contains the `@import`, not from the working directory. If the document did not come from a file, such as one parsed from a string, a relative path is resolved from the root of the file system: the directory reached by going up until there is no parent (`/` on Linux and macOS). If no file exists at the path, the import fails.
 
 The referenced file is evaluated in complete isolation. Its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document, and it does not inherit anything from the scope the `@import` is called in.
 
+Importing a file that is still being evaluated is an error. This covers any file that imports itself, whether directly or through other files.
+
+A file is evaluated each time it is imported. Implementations may reuse a file they have already parsed, but if the file has changed since then, it must be parsed again. How changes are detected is up to the implementation.
+
 ##### Selection block
 
-The selection block is an allowlist. It may contain any mix of the following, along with comments and empty statements. Anything else is an error.
+The selection block is an allowlist. It must be written as a literal block, not a variable or other dynamic value. It may contain any mix of the following, along with comments and empty statements. Anything else is an error.
 
 - **Value selections**: a single bare or quoted key, selecting that top-level value. Dotted keys and array indexes are not allowed.
 - **Variable selections**: `$name` or `$$name`, selecting that exported variable. Only variables exported by the file can be selected.
@@ -1165,7 +1173,9 @@ Returns: nothing (the directive produces no node)
 @export { $host; $port }
 ```
 
-Exports variables from the current file so that other files can import them. Inside the `variables` block, a standalone variable key (`$host`) exports the variable of that name from the current scope. If that variable does not exist, it is invalid. The value is captured when `@export` is evaluated, so later changes to the variable are not exported. A variable assignment (`$name = "value"`) exports a variable with that name and value. An assigned variable exists only inside the block, so later statements in the block can use it but the rest of the file cannot. Comments and empty statements are allowed, and any other statement is an error. `@export` produces no node.
+Exports variables from the current file so that other files can import them. `@export` may be used in any block, and always exports from the file as a whole.
+
+The `variables` argument must be written as a literal block, not a variable or other dynamic value. Inside it, a standalone variable key (`$host`) exports the variable of that name from the current scope. If that variable does not exist, it is invalid. The value is captured when `@export` is evaluated, so later changes to the variable are not exported. A variable assignment exports a variable with that name and value. Every form of assignment counts, such as `$name = "value"`, `$name << "value"`, `$name.key = "value"`, and `$name { ... }`. Only the standalone form refers to an existing variable, so `$host = true` exports `true`. An assigned variable exists only inside the block, so later statements in the block can use it but the rest of the file cannot. Comments and empty statements are allowed, and any other statement is an error. `@export` produces no node.
 
 Exporting a name that is already exported replaces the earlier value, following the last-assign-wins rule. Constants cannot be reassigned, so exporting the same `$$name` twice is an error.
 
