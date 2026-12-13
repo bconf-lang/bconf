@@ -1095,7 +1095,9 @@ A file that is imported more than once is evaluated each time. An implementation
 
 Every document has a **base directory**, which is an absolute path. A relative import path is joined to the base directory of the document that contains the `@import`, so every import resolves to an absolute path before the file is loaded. An import path that is already absolute is used as written.
 
-An import path may also be a `file:` URL, such as `file:///etc/app.bconf`, which is always absolute. Remote files are not supported, so any other URL, such as `https://example.com/app.bconf`, is an error.
+An import path may also be a `file:` URL, which is treated as the path it contains. For example, `file:///etc/app.bconf` is the same as `/etc/app.bconf`. Any other URL, such as `https://example.com/app.bconf`, is an error, because a document cannot import remote files.
+
+This only restricts what can be written in an `@import`. How the file is then loaded is up to the implementation. For example, an implementation running in a browser may use the page's URL as the base directory and fetch `./base.bconf` over HTTPS.
 
 The base directory depends on where the document came from:
 
