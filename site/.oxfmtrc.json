@@ -1,0 +1,33 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "arrowParens": "always",
+    "tabWidth": 4,
+    "useTabs": false,
+    "trailingComma": "es5",
+    "printWidth": 120,
+    "semi": true,
+    "singleQuote": false,
+    "sortPackageJson": false,
+    "sortTailwindcss": {},
+    "astro": {},
+    "associations": [
+        {
+            "files": ["*.astro"],
+            "language": "astro"
+        }
+    ],
+    "ignorePatterns": [
+        "dist/",
+        ".astro/",
+        "node_modules/",
+        "npm-debug.log*",
+        "yarn-debug.log*",
+        "yarn-error.log*",
+        "pnpm-debug.log*",
+        ".env",
+        ".env.production",
+        ".DS_Store",
+        ".idea/",
+        "pnpm-lock.yaml"
+    ]
+}

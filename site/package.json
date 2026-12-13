@@ -9,7 +9,7 @@
         "build": "astro build",
         "preview": "astro preview",
         "astro": "astro",
-        "format": "prettier . --write",
+        "format": "oxfmt",
         "lint": "eslint .",
         "prepare": "husky"
     },
@@ -31,7 +31,7 @@
         "globals": "^17.7.0",
         "husky": "^9.1.7",
         "lint-staged": "^17.0.8",
-        "prettier": "3.9.4",
+        "oxfmt": "^0.82.0",
         "prettier-plugin-astro": "0.14.1",
         "prettier-plugin-tailwindcss": "0.8.0",
         "typescript-eslint": "^8.63.0"
