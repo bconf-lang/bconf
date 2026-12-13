@@ -297,7 +297,16 @@ app.server {
 }
 ```
 
-An array item is fully evaluated before it is added to the array, whether it is written in an array literal or pushed with `<<`. An item can therefore read the items before it, but not itself.
+Assigning to an array index works the same way. Only the item at that index is emptied and filled in.
+
+```bconf
+servers[0] = {
+    host = "localhost"
+    url = "http://${ref("servers[0].host")}"  // "http://localhost"
+}
+```
+
+An item written in an array literal or pushed with `<<` is different: it is fully evaluated before it is added to the array. It can therefore read the items before it, but not itself.
 
 ```bconf
 list = [1, 2, ref("list[0]")]  // [1, 2, 1]
@@ -740,6 +749,8 @@ A directive may optionally produce a node (or the equivalent of a raw value), wh
 
 A produced node takes the place of the directive, as if it had been written there as a literal. A block is therefore used verbatim, including the variables declared in it, and is not treated as a copy.
 
+The node itself cannot be a dynamic value, such as a variable or modifier, but it may contain them. For example, a directive may return a string with an embedded value, or a block whose values use variables. These are resolved in the scope where the directive was called. To return the result of a dynamic value, the directive must resolve it first.
+
 When a directive is used as a statement and produces a **block** node, all statements from that block are merged into the parent block at the point of the directive call (including variables, comments, etc.), as if they had been written inline. If the directive produces no node, evaluation continues normally.
 
 ```bconf
@@ -1084,6 +1095,8 @@ A file that is imported more than once is evaluated each time. An implementation
 
 Every document has a **base directory**, which is an absolute path. A relative import path is joined to the base directory of the document that contains the `@import`, so every import resolves to an absolute path before the file is loaded. An import path that is already absolute is used as written.
 
+An import path may also be a `file:` URL, such as `file:///etc/app.bconf`, which is always absolute. Remote files are not supported, so any other URL, such as `https://example.com/app.bconf`, is an error.
+
 The base directory depends on where the document came from:
 
 - **Loaded from a file**: the base directory is the directory that contains the file. This always applies to imported files.
@@ -1091,14 +1104,15 @@ The base directory depends on where the document came from:
 
 ```bconf
 // --- /app/config/main.bconf (base directory: /app/config)
-@import "./shared/base.bconf"  // /app/config/shared/base.bconf
-@import "/etc/app.bconf"       // /etc/app.bconf
+@import "./shared/base.bconf"   // /app/config/shared/base.bconf
+@import "/etc/app.bconf"        // /etc/app.bconf
+@import "file:///etc/app.bconf" // /etc/app.bconf
 
 // --- /app/config/shared/base.bconf (base directory: /app/config/shared)
-@import "./colors.bconf"       // /app/config/shared/colors.bconf
+@import "./colors.bconf"        // /app/config/shared/colors.bconf
 
 // --- A string passed to a parser, with /srv chosen as the base directory
-@import "./base.bconf"         // /srv/base.bconf
+@import "./base.bconf"          // /srv/base.bconf
 ```
 
 This specification does not define how an implementation receives documents. It may accept file paths, strings, or anything else, as long as each document has a base directory.
@@ -1107,7 +1121,7 @@ This specification does not define how an implementation receives documents. It 
 
 The selection block is an allowlist. It must be written as a literal block, not a variable or other dynamic value. It may contain any mix of the following, along with comments and empty statements. Anything else is an error.
 
-- **Value selections**: a single bare or quoted key, selecting that top-level value. Dotted keys and array indexes are not allowed.
+- **Value selections**: a single bare or quoted key, selecting that top-level value. Dotted keys and array indexes are not allowed. A quoted key may contain embedded values, which are resolved in the scope where the `@import` is called.
 - **Variable selections**: `$name` or `$$name`, selecting that exported variable. Only variables exported by the file can be selected.
 - **A rest binding**: `...$name`, described in the next section.
 
@@ -1130,6 +1144,12 @@ timeout = 30
 // --- main.bconf
 // Selects the `timeout` value and the exported `$host` variable.
 @import "./config.bconf" { timeout; $host }
+```
+
+```bconf
+// Selects the `timeout` value, using a name from the current document.
+$key = "timeout"
+@import "./config.bconf" { "${$key}" }
 ```
 
 A selection block that is empty (`{ }`) imports nothing.
@@ -1200,7 +1220,14 @@ Returns: nothing (the directive produces no node)
 
 Exports variables from the current file so that other files can import them. `@export` may be used in any block, and always exports from the file as a whole.
 
-The `variables` argument must be written as a literal block, not a variable or other dynamic value. Inside it, a standalone variable key (`$host`) exports the variable of that name from the current scope. If that variable does not exist, it is invalid. The value is captured when `@export` is evaluated, so later changes to the variable are not exported. A variable assignment exports a variable with that name and value. Every form of assignment counts, such as `$name = "value"`, `$name << "value"`, `$name.key = "value"`, and `$name { ... }`. Only the standalone form refers to an existing variable, so `$host = true` exports `true`. An assigned variable exists only inside the block, so later statements in the block can use it but the rest of the file cannot. Comments and empty statements are allowed, and any other statement is an error. `@export` produces no node.
+The `variables` argument must be written as a literal block, not a variable or other dynamic value. It may contain the following, along with comments and empty statements. Anything else is an error.
+
+- **A standalone variable key**, such as `$host`, exports the variable of that name from the scope where `@export` is called. It is an error if that variable does not exist. It must be a single variable key, so dotted keys and array indexes, such as `$cfg.host` or `$ports[0]`, are not allowed.
+- **A variable assignment**, such as `$name = "value"`, exports a new variable with that name and value. Every form of assignment counts, including `$name << "value"`, `$name.key = "value"`, and `$name { ... }`. The new variable exists only inside the `@export` block, so later statements in the block can use it but the rest of the file cannot.
+
+Inside `@export`, a standalone key is not shorthand for `true`. To export `true`, assign it explicitly: `$host = true`.
+
+Values are captured when `@export` is evaluated, so later changes to a variable are not exported.
 
 Exporting a name that is already exported replaces the earlier value, following the last-assign-wins rule. Constants cannot be reassigned, so exporting the same `$$name` twice is an error.
 
@@ -1225,6 +1252,13 @@ $port = 8080
 
 // INVALID: Only variables can be exported.
 @export { foo = "bar" }
+
+// INVALID: A standalone key must be a single variable.
+$cfg = { host = "localhost" }
+@export { $cfg.host }
+
+// VALID: Assign the nested value to a variable instead.
+@export { $cfg_host = $cfg.host }
 ```
 
 ---
