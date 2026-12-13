@@ -54,7 +54,7 @@ directive = directive-ident *( 1*WSP ( value / identifier ) )  ; Arguments stay 
 ; Blocks and statements
 ;
 block = LBRACE block-body RBRACE
-block-body = trivia *( statement-line trivia ) [ statement [ comment ] trivia ]  ; The final statement may end at "}" or the end of the document
+block-body = trivia *( statement-line trivia ) [ statement trivia ]  ; The final statement may end at "}" or the end of the document
 statement-line = [ statement ] *WSP ( SEMICOLON / [ comment ] NEWLINE )
 statement = key-value / key-path / directive / spread  ; A key-path alone is shorthand for = true
 
