@@ -14,24 +14,21 @@ const specs = sortSpecsDescending(
 ---
 
 <Switcher.Root name="version">
-    <Switcher.Trigger
-        ><span class="inline-block max-w-16 overflow-hidden text-nowrap text-ellipsis">{currVersion}</span
-        ></Switcher.Trigger
-    >
+    <Switcher.Trigger>
+        <span class="inline-block max-w-16 overflow-hidden text-nowrap text-ellipsis">{currVersion}</span>
+    </Switcher.Trigger>
     <Switcher.ItemsRoot>
-        {
-            specs.map((version) => {
-                const versionToUse = `v${version}`;
-                return (
-                    <Switcher.Item
-                        as="a"
-                        active={versionToUse === currVersion}
-                        href={`/${currLang}/specs/${versionToUse}`}
-                        value={versionToUse}
-                        text={versionToUse}
-                    />
-                );
-            })
-        }
+        {specs.map((version) => {
+            const versionToUse = `v${version}`;
+            return (
+                <Switcher.Item
+                    as="a"
+                    active={versionToUse === currVersion}
+                    href={`/${currLang}/specs/${versionToUse}`}
+                    value={versionToUse}
+                    text={versionToUse}
+                />
+            );
+        })}
     </Switcher.ItemsRoot>
 </Switcher.Root>

@@ -11,19 +11,17 @@ const { headings, indent = false } = Astro.props;
 
 <nav class="px-4 py-2" id="toc-nav">
     <ul class:list={["flex flex-col gap-2", indent && "border-l border-l-neutral-300 pl-2"]}>
-        {
-            headings.map((item) => (
-                <li>
-                    <a
-                        href={`#${item.slug}`}
-                        class="px-4 py-2 hover:font-bold hover:not-data-active:text-neutral-800 data-active:bg-neutral-200 data-active:font-bold dark:not-data-active:hover:text-neutral-50 dark:data-active:bg-neutral-200 dark:data-active:text-neutral-800"
-                    >
-                        {item.text}
-                    </a>
-                    {item.children.length > 0 && <Astro.self headings={item.children} indent />}
-                </li>
-            ))
-        }
+        {headings.map((item) => (
+            <li>
+                <a
+                    href={`#${item.slug}`}
+                    class="px-4 py-2 hover:font-bold hover:not-data-active:text-neutral-800 data-active:bg-neutral-200 data-active:font-bold dark:not-data-active:hover:text-neutral-50 dark:data-active:bg-neutral-200 dark:data-active:text-neutral-800"
+                >
+                    {item.text}
+                </a>
+                {item.children.length > 0 && <Astro.self headings={item.children} indent />}
+            </li>
+        ))}
     </ul>
 </nav>
 

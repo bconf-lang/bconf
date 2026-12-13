@@ -116,10 +116,10 @@ api_docs_header = """
                         stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        ><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path
-                            d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"
-                        ></path></svg
                     >
+                        <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"></path>
+                    </svg>
                 </span>
                 Composable
             </p>
@@ -144,10 +144,10 @@ api_docs_header = """
                         stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        ><path
-                            d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"
-                        ></path><rect x="14" y="2" width="8" height="8" rx="1"></rect></svg
                     >
+                        <path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"></path>
+                        <rect x="14" y="2" width="8" height="8" rx="1"></rect>
+                    </svg>
                 </span>
                 Flexible
             </p>
@@ -175,10 +175,11 @@ api_docs_header = """
                         stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        ><path
-                            d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
-                        ></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg
                     >
+                        <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
+                        <path d="M9 18h6"></path>
+                        <path d="M10 22h4"></path>
+                    </svg>
                 </span>
                 Simple
             </p>
@@ -243,9 +244,8 @@ multi_line = """
                 <p>
                     Resolvers are basically just if-else statements, allowing for a single key to have a different value
                     if certain criteria is met. Branches are evaluated first to last and are lazily evaluated when
-                    parsing. They are enclosed in parentheses (<code>()</code>), with branches separated by a pipe (<code
-                        >|</code
-                    >)
+                    parsing. They are enclosed in parentheses (<code>()</code>), with branches separated by a pipe (
+                    <code>|</code>)
                 </p>
                 <Code
                     code={`auth.token_expiry = (\n\t| eq(env("APP_ENV"), "prod") => "1hr"\n\t| "6hr"\n)`}
@@ -257,9 +257,8 @@ multi_line = """
                 <h3 class="text-2xl font-bold">Modifiers</h3>
                 <p>
                     Modifiers are simply function calls. They can take any arbitrary number of arguments and must always
-                    return a value. They are evaluated when parsing. Arguments are enclosed with parentheses (<code
-                        >()</code
-                    >) and must have a leading identifier
+                    return a value. They are evaluated when parsing. Arguments are enclosed with parentheses (
+                    <code>()</code>) and must have a leading identifier
                 </p>
                 <Code
                     code={`// The final value will be \`trim = "modifier example"\`\ntitle = trim("    modifier example       ")`}

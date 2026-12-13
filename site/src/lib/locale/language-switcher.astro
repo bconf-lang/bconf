@@ -36,25 +36,23 @@ for (const path of paths) {
     <Switcher.Trigger>
         <div class="flex items-center gap-1">
             <LanguagesIcon />
-            <span class="inline-block max-w-16 overflow-hidden text-nowrap text-ellipsis not-lg:hidden"
-                >{LANG_DISPLAY_TEXT[currLang] ?? currLang}</span
-            >
+            <span class="inline-block max-w-16 overflow-hidden text-nowrap text-ellipsis not-lg:hidden">
+                {LANG_DISPLAY_TEXT[currLang] ?? currLang}
+            </span>
         </div>
     </Switcher.Trigger>
     <Switcher.ItemsRoot>
-        {
-            langs.entries().map(([code, specs]) => {
-                const path = `/${code}/specs/v${getLatestSpec(Array.from(specs))}`;
-                return (
-                    <Switcher.Item
-                        as="a"
-                        active={code === currLang}
-                        href={path}
-                        value={code}
-                        text={LANG_DISPLAY_TEXT[code] ?? code}
-                    />
-                );
-            })
-        }
+        {langs.entries().map(([code, specs]) => {
+            const path = `/${code}/specs/v${getLatestSpec(Array.from(specs))}`;
+            return (
+                <Switcher.Item
+                    as="a"
+                    active={code === currLang}
+                    href={path}
+                    value={code}
+                    text={LANG_DISPLAY_TEXT[code] ?? code}
+                />
+            );
+        })}
     </Switcher.ItemsRoot>
 </Switcher.Root>
