@@ -687,7 +687,7 @@ $config.port = 8080
 
 A **modifier** is a callable expression that produces a value at evaluation time. Modifiers must resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), [null](#null), [block](#blocks), or [array](#arrays). If a modifier is unrecognized or fails to resolve, it is invalid. Implementations should allow users to register custom modifiers.
 
-The syntax is a modifier name (an [identifier](#identifiers) other than `true`, `false`, or `null`) followed immediately by parentheses enclosing zero or more comma-separated arguments. Trailing commas are allowed. Arguments may be any [value](#values) or a [spread expression](#spreads). Dynamic values used as arguments must be resolved first before the modifier is evaluated.
+The syntax is a modifier name (an [identifier](#identifiers) other than `true`, `false`, or `null`) followed immediately by parentheses enclosing zero or more comma-separated arguments. Trailing commas are allowed. Arguments may be any [value](#values) or a [spread expression](#spreads). Every argument is resolved before the modifier is evaluated, so if any argument fails, the call fails.
 
 If a spread is used as an argument, it must resolve to an array before the modifier is called. The elements of that array are then passed as individual arguments at the position of the spread, as if they had been written inline.
 
@@ -1216,9 +1216,9 @@ Returns: `any`
 ref("foo.bar[0]")
 ```
 
-Looks up a value in the current document by key path and returns a deep copy of it. The argument must be a string formatted as a valid bconf key path (including dotted keys, array indexes, and variable keys). It will _always_ search from the root of the document, so key paths must always be absolute to the root of the document. `null` is considered a defined value and is returned as-is.
+Looks up a value in the current document by key path and returns a deep copy of it. The argument must be a string formatted as a valid bconf key path (including dotted keys, array indexes, and variable keys). It will _always_ search from the root of the document, so key paths must always be absolute to the root of the document. A block or array that is still being assigned may be only partly filled in (see [Evaluation Order](#evaluation-order)). `null` is considered a defined value and is returned as-is.
 
-Fails if no value has been assigned at the specified key path at the time of the call.
+Fails if no value has been assigned at the specified key path at the time of the call, or if the string is not a valid key path.
 
 ```bconf
 server.port = 8080
@@ -1256,7 +1256,7 @@ Returns: `boolean`
 defined("server.timeout")
 ```
 
-Checks whether a value has been assigned at the given key path at the time of the call. The argument must be a string formatted as a valid bconf key path (including dotted keys, array indexes, and variable keys). Like [ref()](#ref), it always searches from the root of the document. Returns `true` if any value — including `null` — has been assigned at that path, and `false` if the key does not exist.
+Checks whether a value has been assigned at the given key path at the time of the call. The argument must be a string formatted as a valid bconf key path (including dotted keys, array indexes, and variable keys). Like [ref()](#ref), it always searches from the root of the document. Returns `true` if any value — including `null` — has been assigned at that path, and `false` if the key does not exist. Fails if the string is not a valid key path.
 
 ```bconf
 server.port = 8080
@@ -1265,13 +1265,16 @@ server.timeout = null
 has_port    = defined("server.port")     // true
 has_timeout = defined("server.timeout")  // true — null is a valid value
 has_host    = defined("server.host")     // false — key does not exist
+
+// INVALID: Not a valid key path.
+invalid = defined("server..host")
 ```
 
 ---
 
 #### env()
 
-Syntax: `env(name: string)`
+Syntax: `env(name: string, fallback?: string)`
 
 Returns: `string`
 
@@ -1279,11 +1282,14 @@ Returns: `string`
 env("APP_ENV")
 ```
 
-Reads an environment variable by name and returns its value as a string. Fails if the environment variable is not set.
+Reads an environment variable by name and returns its value as a string. If the environment variable is not set, the optional second argument is returned instead. A variable set to an empty string counts as set. Fails if the environment variable is not set and no fallback is given, or if either argument is not a string.
 
 ```bconf
 // Reads the APP_ENV environment variable.
 environment = env("APP_ENV")
+
+// Uses "8080" if PORT is not set.
+port = int(env("PORT", "8080"))
 
 // INVALID: Assuming `INVALID_NAME` does not exist
 $env = env("INVALID_NAME")
@@ -1307,7 +1313,7 @@ The conversion rules are:
 
 - `string`: returned as-is.
 - `integer`: the base-10 string representation. Negative numbers keep their `-` sign, and a leading `+` sign is dropped (e.g. `-17` --> `"-17"`, `+17` --> `"17"`).
-- `float`: the shortest base-10 digits that round-trip to the same float. A float with no fractional part and no exponent gets a trailing `.0` (e.g. `5.0`). Values of 1e21 or larger, or smaller than 1e-6 in magnitude, use exponent form with `e+` or `e-` and no padding (e.g. `1e+21`, `1e-7`). Otherwise the decimal form is used (e.g. `3.14`, `0.000001`). Negative zero is `-0.0`, and a leading `+` sign is dropped.
+- `float`: the shortest base-10 digits that round-trip to the same float. A float with no fractional part and no exponent gets a trailing `.0` (e.g. `5.0`). Nonzero values with a magnitude of 1e21 or larger, or smaller than 1e-6, use exponent form with `e+` or `e-` and no padding (e.g. `1e+21`, `1e-7`). Otherwise the decimal form is used (e.g. `3.14`, `0.000001`). Negative zero is `-0.0`, and a leading `+` sign is dropped.
 - `true` --> `"true"`, `false` --> `"false"`.
 - `null` --> `"null"`.
 
@@ -1565,7 +1571,7 @@ Returns: `boolean`
 all(true, true, false)
 ```
 
-Takes one or more boolean arguments and returns `true` if every argument is `true`. Fails if any argument is not a boolean.
+Takes one or more boolean arguments and returns `true` if every argument is `true`. Fails if there are no arguments or if any argument is not a boolean.
 
 ```bconf
 a = all(true, true, true)    // true
@@ -1590,7 +1596,7 @@ Returns: `boolean`
 some(false, false, true)
 ```
 
-Takes one or more boolean arguments and returns `true` if at least one argument is `true`. Fails if any argument is not a boolean.
+Takes one or more boolean arguments and returns `true` if at least one argument is `true`. Fails if there are no arguments or if any argument is not a boolean.
 
 ```bconf
 a = some(false, true, false)   // true
@@ -1615,7 +1621,7 @@ Returns: `any`
 coalesce(null, 123, null)
 ```
 
-Returns the first argument that does not resolve to `null`. Fails if all arguments resolve to `null`.
+Returns the first argument that does not resolve to `null`. Fails if there are no arguments or if all arguments resolve to `null`.
 
 ```bconf
 a = coalesce(null, null, "fallback")  // "fallback"
@@ -1747,7 +1753,7 @@ Returns: `[key: string, value: any] []`
 entries({ host = "localhost"; port = 8080 })
 ```
 
-Returns a two-dimensional array where each element is a two-element array of `[key, value]` for each top-level entry in the block, in the same order as [keys()](#keys-1). Only immediate entries are included — nested blocks are included but not traversed. Returns an empty array if the block has no keys. Fails if the argument is not a block.
+Returns a two-dimensional array where each element is a two-element array of `[key, value]` for each top-level entry in the block, in the same order as [keys()](#keys-1). Only immediate entries are included — nested blocks are included but not traversed. All returned values are deeply copied. Returns an empty array if the block has no keys. Fails if the argument is not a block.
 
 ```bconf
 $cfg = { host = "localhost"; port = 8080; tls { enabled } }
@@ -1798,7 +1804,7 @@ Returns: `string`
 lower("YELLING")
 ```
 
-Returns the string with all characters converted to lowercase. Fails if the argument is not a string.
+Returns the string with the ASCII letters `A` to `Z` converted to lowercase. All other characters are unchanged. Fails if the argument is not a string.
 
 ```bconf
 a = lower("Hello World")  // "hello world"
@@ -1817,7 +1823,7 @@ Returns: `string`
 upper("whispering")
 ```
 
-Returns the string with all characters converted to uppercase. Fails if the argument is not a string.
+Returns the string with the ASCII letters `a` to `z` converted to uppercase. All other characters are unchanged. Fails if the argument is not a string.
 
 ```bconf
 a = upper("hello world")  // "HELLO WORLD"
