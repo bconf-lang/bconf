@@ -1112,41 +1112,73 @@ Returns: `block`
 
 Evaluates another bconf file and makes its resolved values and its `@export` variables available in the current scope. Importing with no selection block merges all of the file's values and a selection block controls which values and variables are merged.
 
-The `path` argument is the file to import. It must be a string, or a dynamic value that resolves to one. If no file exists at the path, the import fails. See [Import paths](#import-paths) for how relative paths work.
+The `path` argument is the file to import, given as a file path or a URL. It must be a string, or a dynamic value that resolves to one. If the file does not exist or cannot be loaded, the import fails. See [Import paths](#import-paths) for the supported forms and how relative paths work, and [Remote files](#remote-files) for importing over HTTP and HTTPS.
 
 The referenced file is evaluated in complete isolation. Its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document, and it does not inherit anything from the scope the `@import` is called in.
 
 A file cannot import itself, either directly or through the files it imports. For example, if `a.bconf` imports `b.bconf`, and `b.bconf` imports `a.bconf`, the import fails.
 
-A file that is imported more than once is evaluated each time. An implementation may cache the parsed file to avoid parsing it again, but it must not use the cached version if the file has changed. How it detects changes is up to the implementation.
+A file that is imported more than once is evaluated each time. An implementation may cache the parsed file to avoid parsing it again, but it must not use the cached version if the file has changed. How it detects changes is up to the implementation. Remote files have [their own caching rule](#remote-files).
 
 ##### Import paths
 
-Every document has a **base directory**, which is an absolute path. A relative import path is joined to the base directory of the document that contains the `@import`, so every import resolves to an absolute path before the file is loaded. An import path that is already absolute is used as written.
+An import path takes one of the following forms:
 
-An import path may also be a `file:` URL, which is treated as the path it contains. For example, `file:///etc/app.bconf` is the same as `/etc/app.bconf`. Any other URL, such as `https://example.com/app.bconf`, is an error, because a document cannot import remote files.
+- **A file path**, either relative (`./base.bconf`) or absolute (`/etc/app.bconf`).
+- **A `file:` URL**, which is treated as the path it contains. For example, `file:///etc/app.bconf` is the same as `/etc/app.bconf`.
+- **An `http:` or `https:` URL**, such as `https://example.com/app.bconf`, which refers to a [remote file](#remote-files).
 
-This only restricts what can be written in an `@import`. How the file is then loaded is up to the implementation. For example, an implementation running in a browser may use the page's URL as the base directory and fetch `./base.bconf` over HTTPS.
+Any other URL, such as `ftp://example.com/app.bconf`, is an error.
 
-The base directory depends on where the document came from:
+Every document has a **base location**, which is either an absolute directory path or an `http:` or `https:` URL. File paths are resolved using the base location of the document that contains the `@import`, so every import resolves to an absolute path or a full URL before the file is loaded:
 
-- **Loaded from a file**: the base directory is the directory that contains the file. This always applies to imported files.
-- **Not loaded from a file**, such as a string passed directly to a parser: the implementation chooses the base directory. For example, it could accept one as an option, or default to the current working directory or the directory of the running program. Implementations should document what they choose.
+- **When the base location is a directory**, a relative path is joined to it, and an absolute path is used as written.
+- **When the base location is a URL**, both relative and absolute paths are resolved against it as URL references, as defined in [RFC 3986, section 5](https://datatracker.ietf.org/doc/html/rfc3986#section-5). A relative path starts from the part of the URL up to its last `/`, and an absolute path starts from the root of the same server.
+
+The base location depends on where the document came from:
+
+- **Loaded from a local file**: the base location is the directory that contains the file. This always applies to imported local files.
+- **Loaded from a URL**: the base location is the URL of the file. This always applies to imported remote files.
+- **Anything else**, such as a string passed directly to a parser: the implementation chooses the base location. For example, it could accept one as an option, default to the current working directory or the directory of the running program, or use the page's URL when running in a browser. Implementations should document what they choose.
 
 ```bconf
-// --- /app/config/main.bconf (base directory: /app/config)
-@import "./shared/base.bconf"   // /app/config/shared/base.bconf
-@import "/etc/app.bconf"        // /etc/app.bconf
-@import "file:///etc/app.bconf" // /etc/app.bconf
+// --- /app/config/main.bconf (base location: /app/config)
+@import "./shared/base.bconf"            // /app/config/shared/base.bconf
+@import "/etc/app.bconf"                 // /etc/app.bconf
+@import "file:///etc/app.bconf"          // /etc/app.bconf
+@import "https://example.com/app.bconf"  // https://example.com/app.bconf
 
-// --- /app/config/shared/base.bconf (base directory: /app/config/shared)
-@import "./colors.bconf"        // /app/config/shared/colors.bconf
+// --- /app/config/shared/base.bconf (base location: /app/config/shared)
+@import "./colors.bconf"                 // /app/config/shared/colors.bconf
 
-// --- A string passed to a parser, with /srv chosen as the base directory
-@import "./base.bconf"          // /srv/base.bconf
+// --- A string passed to a parser, with /srv chosen as the base location
+@import "./base.bconf"                   // /srv/base.bconf
 ```
 
-This specification does not define how an implementation receives documents. It may accept file paths, strings, or anything else, as long as each document has a base directory.
+This specification does not define how an implementation receives documents. It may accept file paths, URLs, strings, or anything else, as long as each document has a base location.
+
+##### Remote files
+
+A **remote file** is a file imported from an `http:` or `https:` URL. Implementations must support both. Once loaded, a remote file is treated like any other imported file.
+
+How a remote file is fetched is up to the implementation, including request headers, authentication, timeouts, and retries. An implementation may cache remote files and decide how long a cached copy is used, even if the file has since changed on the server. It may also let applications restrict remote files, for example to certain hosts. Importing a file that is not allowed is an error.
+
+The following rules always apply:
+
+- If the file cannot be fetched, or the server responds with an error status such as `404`, the import fails. The body of an error response is never used.
+- If the request is redirected, the URL of the file is the one it was finally loaded from. That URL is used as the file's base location, and when checking whether a file imports itself.
+- A document whose base location is a URL cannot import local files. File paths in it always resolve to a URL, and importing a `file:` URL from it is an error.
+
+```bconf
+// --- https://example.com/config/main.bconf
+@import "./shared/base.bconf"            // https://example.com/config/shared/base.bconf
+@import "../common.bconf"                // https://example.com/common.bconf
+@import "/app.bconf"                     // https://example.com/app.bconf
+@import "https://example.org/app.bconf"  // https://example.org/app.bconf
+
+// INVALID: A remote file cannot import a local file.
+@import "file:///etc/app.bconf"
+```
 
 ##### Selection block
 
@@ -1232,6 +1264,9 @@ server.host = $host   // "localhost"
 $cfg = @import "./config.bconf"
 server.host = $cfg.$host   // "localhost"
 server.port = $cfg.$port   // 8080
+
+// Import from a remote file.
+@import "https://example.com/config.bconf" { $host }
 
 // INVALID: Assuming `./missing.bconf` does not exist.
 @import "./missing.bconf"
