@@ -514,7 +514,7 @@ with_trivia = "Name is '${
 
 ### Numbers
 
-Numbers are either **integers** or **floats**. A leading `-` indicates a negative number. A leading `+` is also accepted for positive numbers. If neither prefix is present, the number is positive. Leading zeros are not allowed in the integer part or the exponent (e.g. `07` is invalid). Zeros are allowed in the fractional part of a float (e.g. `0.05`).
+Numbers are either **integers** or **floats**. A leading `-` indicates a negative number. A leading `+` is also accepted for positive numbers. If neither prefix is present, the number is positive. Leading zeros are not allowed in the integer part (e.g. `07` is invalid). They are allowed in the fractional part of a float (e.g. `0.05`) and in its exponent (e.g. `1e-07`).
 
 ```bconf
 int1 = 42
@@ -544,7 +544,7 @@ invalid2 = _1000
 invalid3 = 1000_
 ```
 
-Floats support scientific notation using `e` or `E` followed by an integer exponent. When both a fractional part and an exponent are present, the exponent must come after the fraction.
+Floats support scientific notation using `e` or `E` followed by an exponent, which is an optional sign and one or more digits. A number with an exponent is always a float, even if its value is whole, so `8e3` is the float `8000.0` and not the integer `8000`. When both a fractional part and an exponent are present, the exponent must come after the fraction.
 
 ```bconf
 sci1 = 1.2e10
@@ -552,8 +552,9 @@ sci2 = 1.2E10
 sci3 = -2e-2
 sci4 = 2e+2
 sci5 = -5.43e2
+sci6 = 1e-07  // Leading zeros are fine in the exponent.
 
-// INVALID: Exponent with no following integer.
+// INVALID: Exponent with no digits.
 invalid1 = 4e
 
 // INVALID: Fraction after the exponent.
@@ -573,7 +574,37 @@ invalid4 = 4.
 invalid5 = 4.e10
 ```
 
-The values `-0.0` and `+0.0` are valid floats and map according to IEEE 754. The values `+0` and `-0` are valid integers, and both are equal to `0`. Special float values such as `NaN` and `Infinity` are not supported. A numeric literal or conversion whose value would be infinite is an error. A value that underflows to zero, such as `1e-400`, is valid and becomes `0.0`. The range and precision of numbers depend on what the implementation's platform supports.
+#### Range and Precision
+
+The following rules apply to every number, whether it comes from a literal, a conversion, or a custom [modifier](#modifiers) or [directive](#directives).
+
+Integers are signed 64-bit, from `-9223372036854775808` to `9223372036854775807`. An integer outside this range is an error. Every integer inside it must be stored exactly, never rounded.
+
+Floats are IEEE 754 double-precision (64-bit). A float that cannot be represented exactly is rounded to the nearest value that can, with ties going to the even one. A float too large to represent is an error, and one that is too small rounds to `0.0`. `NaN` and `Infinity` are not supported.
+
+Zero has no sign. `-0` and `+0` are valid and equal to `0`, and `-0.0` and `+0.0` are valid and equal to `0.0`. A negative float that rounds to zero also becomes `0.0`.
+
+```bconf
+largest   = 9223372036854775807
+zero      = -0.0    // 0.0
+underflow = -1e-400 // 0.0
+
+// INVALID: Outside the range of an integer.
+invalid1 = 9223372036854775808
+
+// INVALID: Too large for a float.
+invalid2 = 1e400
+```
+
+#### Integers and Floats
+
+Integers and floats are different types. `1` is an integer, `1.0` is a float, and neither is implicitly converted to the other. [eq()](#eq) compares both type and value, so `1` and `1.0` are not equal. Use [int()](#int) or [float()](#float) to convert between them.
+
+Modifiers that order numbers, such as [lt()](#lt) and [max()](#max), accept integers and floats together and compare only their values. The comparison must be exact, so neither number may be rounded to the other's type first.
+
+The type of a number must be kept throughout evaluation. Implementations should also keep it in the resolved output, using the separate integer and float types of their language. Where a language cannot tell the two apart, the output may lose the distinction, so `5.0` may become `5`. Such an implementation must document which type it gives to a number returned by a custom modifier or directive.
+
+How an integer is represented in the output is up to the implementation, but its value must never change. For example, a JavaScript implementation may use a `number` when the integer can be held safely and a `BigInt` when it cannot.
 
 ### Booleans
 
@@ -1374,7 +1405,7 @@ The conversion rules are:
 
 - `string`: returned as-is.
 - `integer`: the base-10 string representation. Negative numbers keep their `-` sign, and a leading `+` sign is dropped (e.g. `-17` --> `"-17"`, `+17` --> `"17"`).
-- `float`: the shortest base-10 digits that round-trip to the same float. A float with no fractional part and no exponent gets a trailing `.0` (e.g. `5.0`). Nonzero values with a magnitude of 1e21 or larger, or smaller than 1e-6, use exponent form with `e+` or `e-` and no padding (e.g. `1e+21`, `1e-7`). Otherwise the decimal form is used (e.g. `3.14`, `0.000001`). Negative zero is `-0.0`, and a leading `+` sign is dropped.
+- `float`: the shortest base-10 digits that round-trip to the same float, choosing the closest to its value if there are several. The result is always in decimal form and never uses an exponent, so zeros are added where needed (e.g. `1e21` --> `"1000000000000000000000.0"`, `1e-7` --> `"0.0000001"`). There is always at least one digit after the decimal point (e.g. `5.0` --> `"5.0"`). Negative numbers keep their `-` sign, and a leading `+` sign is dropped.
 - `true` --> `"true"`, `false` --> `"false"`.
 - `null` --> `"null"`.
 
@@ -1382,10 +1413,11 @@ The conversion rules are:
 $world = "world"
 a = string(42)      // "42"
 b = string(-1.5)    // "-1.5"
-c = string(true)    // "true"
-d = string(null)    // "null"
-e = string("hello") // "hello"
-f = string($world)  // "world"
+c = string(8e3)     // "8000.0"
+d = string(true)    // "true"
+e = string(null)    // "null"
+f = string("hello") // "hello"
+g = string($world)  // "world"
 
 // INVALID: Blocks and arrays cannot be converted to strings.
 $cfg = { host = "localhost" }
@@ -1396,7 +1428,7 @@ invalid = string($cfg)
 
 #### number()
 
-Syntax: `number(arg: boolean | number | null | string)`
+Syntax: `number(arg: boolean | number | string)`
 
 Returns: `number`
 
@@ -1404,66 +1436,73 @@ Returns: `number`
 number("123")
 ```
 
-Converts the argument to a number. Blocks and arrays are always considered invalid. The conversion rules are:
+Converts the argument to a number. Blocks, arrays, and `null` are always considered invalid. The conversion rules are:
 
 - `number`: returned as-is.
 - `true` --> `1`, `false` --> `0`.
-- `null` --> `0`.
-- `string`: must strictly follow [integer](#numbers) or [float](#numbers) syntax. Any character that is not valid in a bconf number literal is invalid.
+- `string`: must strictly follow [integer](#numbers) or [float](#numbers) syntax, which decides the type of the result. Any character that is not valid in a bconf number literal is invalid, including surrounding whitespace.
 
 ```bconf
 $num = "123"
 a = number(true)    // 1
 b = number(false)   // 0
-c = number(null)    // 0
-d = number("3.14")  // 3.14
-e = number(42)      // 42
-f = number($num)    // 123
+c = number("3.14")  // 3.14
+d = number(42)      // 42
+e = number($num)    // 123
 
 // INVALID: String does not follow number syntax.
-invalid = number("12px")
+invalid1 = number("12px")
+
+// INVALID: null cannot be converted to a number.
+invalid2 = number(null)
 ```
 
 ---
 
 #### int()
 
-Syntax: `int(arg: boolean | number | null | string)`
+Syntax: `int(arg: boolean | number | string)`
 
 Returns: `integer`
 
 ```
-int("3.14")
+int("42")
 ```
 
-Converts the argument to an integer. Blocks and arrays are always considered invalid. The conversion rules are:
+Converts the argument to an integer. Blocks, arrays, and `null` are always considered invalid. The conversion rules are:
 
 - `integer`: returned as-is.
 - `true` --> `1`, `false` --> `0`.
-- `null` --> `0`.
-- `string`: must strictly follow integer or float syntax. The string is first converted to its appropriate number type, then the rules below are applied.
-- `float`: the value is truncated toward zero. Exponents are evaluated before truncation (e.g. `1.9e1` becomes `19.0`, which truncates to `19`).
+- `string`: must strictly follow [integer](#numbers) syntax. A string in float syntax is invalid, even if its value is whole (e.g. `"3.0"` or `"1e3"`). To truncate one, convert it to a float first: `int(float("3.14"))`.
+- `float`: the value is truncated toward zero. Fails if the result is outside the [range of an integer](#range-and-precision).
 
 ```bconf
 $pi = 3.14
 a = int(true)     // 1
 b = int(false)    // 0
-c = int(null)     // 0
-d = int(3.9)      // 3  — truncated, not rounded
-e = int(-3.9)     // -3 — truncated toward zero
-f = int("1.9e1")  // 19 — exponent evaluated first, then truncated
+c = int(3.9)      // 3  — truncated, not rounded
+d = int(-3.9)     // -3 — truncated toward zero
+e = int(1.9e1)    // 19
+f = int("42")     // 42
 g = int(42)       // 42
-h = int($pi)     // 3
+h = int($pi)      // 3
 
-// INVALID: String does not follow number syntax.
-invalid = int("12px")
+// INVALID: String does not follow integer syntax.
+invalid1 = int("12px")
+invalid2 = int("3.14")
+
+// INVALID: null cannot be converted to a number.
+invalid3 = int(null)
+
+// INVALID: Outside the range of an integer.
+invalid4 = int(1e300)
 ```
 
 ---
 
 #### float()
 
-Syntax: `float(arg: boolean | number | null | string)`
+Syntax: `float(arg: boolean | number | string)`
 
 Returns: `float`
 
@@ -1471,26 +1510,28 @@ Returns: `float`
 float(123)
 ```
 
-Converts the argument to a float. Blocks and arrays are always considered invalid. The conversion rules are:
+Converts the argument to a float. Blocks, arrays, and `null` are always considered invalid. The conversion rules are:
 
 - `float`: returned as-is.
 - `true` --> `1.0`, `false` --> `0.0`.
-- `null` --> `0.0`.
-- `string`: must strictly follow integer or float syntax. The string is first converted to its appropriate number type, then the rules below are applied.
-- `integer`: converted to its float representation (e.g. `5` becomes `5.0`).
+- `string`: must strictly follow [integer](#numbers) or [float](#numbers) syntax. Either one is read directly as a float, so the range of an integer does not apply.
+- `integer`: converted to its float representation (e.g. `5` becomes `5.0`). An integer that a float cannot represent exactly is [rounded](#range-and-precision).
 
 ```bconf
 $one = 1
 a = float(true)    // 1.0
 b = float(false)   // 0.0
-c = float(null)    // 0.0
-d = float(5)       // 5.0
-e = float("3.14")  // 3.14
+c = float(5)       // 5.0
+d = float("3.14")  // 3.14
+e = float("5")     // 5.0
 f = float(2.71)    // 2.71
 g = float($one)    // 1.0
 
 // INVALID: String does not follow number syntax.
-invalid = float("3.14abc")
+invalid1 = float("3.14abc")
+
+// INVALID: null cannot be converted to a number.
+invalid2 = float(null)
 ```
 
 ---
@@ -1510,7 +1551,7 @@ Converts the argument to a boolean. Blocks and arrays are always considered inva
 - `boolean`: returned as-is.
 - `null` --> `false`.
 - `string`: an empty string --> `false`; any non-empty string --> `true`.
-- `number`: `0`, `0.0`, and `-0.0` --> `false`; any other number (including negative numbers) --> `true`.
+- `number`: `0` and `0.0` --> `false`; any other number (including negative numbers) --> `true`.
 
 ```bconf
 a = bool(true)     // true
@@ -1538,7 +1579,7 @@ eq(1, 2)
 
 Returns `true` if the two arguments are equal, `false` otherwise.
 
-If the two values are of different types, they are never equal and `false` is always returned — there is no implicit coercion. An integer and a float are different types, so `eq(1, 1.0)` returns `false`. Blocks and arrays are not comparable; any comparison involving a block or array always returns `false`.
+If the two values are of different types, they are never equal and `false` is always returned — there is no implicit coercion. An integer and a float are [different types](#integers-and-floats), so `eq(1, 1.0)` returns `false`. Blocks and arrays are not comparable; any comparison involving a block or array always returns `false`.
 
 ```bconf
 a = eq("hello", "hello")   // true
@@ -1547,9 +1588,11 @@ c = eq(true, true)         // true
 d = eq(null, null)         // true
 e = eq("1", 1)             // false — different types
 f = eq(1, 2)               // false
+g = eq(1, 1.0)             // false — different types
+h = eq(float(1), 1.0)      // true
 
 $cfg = { port = 8080 }
-g = eq($cfg, $cfg)         // false — blocks are not comparable
+i = eq($cfg, $cfg)         // false — blocks are not comparable
 ```
 
 ---
@@ -1564,12 +1607,13 @@ Returns: `boolean`
 lt(1, 2)
 ```
 
-Returns `true` if `a` is less than `b`. Both arguments must be numbers. Fails if either argument is not a number - there is no implicit coercion.
+Returns `true` if `a` is less than `b`. Both arguments must be numbers, but one may be an integer and the other a float, in which case [only their values are compared](#integers-and-floats). Fails if either argument is not a number - there is no implicit coercion.
 
 ```bconf
 a = lt(1, 2)    // true
 b = lt(2, 2)    // false
 c = lt(3, 2)    // false
+d = lt(1, 1.5)  // true
 
 // INVALID: Arguments must be numbers.
 invalid = lt("1", 2)
@@ -1587,12 +1631,13 @@ Returns: `boolean`
 gt(1, 2)
 ```
 
-Returns `true` if `a` is greater than `b`. Both arguments must be numbers. Fails if either argument is not a number - there is no implicit coercion.
+Returns `true` if `a` is greater than `b`. Both arguments must be numbers, but one may be an integer and the other a float, in which case [only their values are compared](#integers-and-floats). Fails if either argument is not a number - there is no implicit coercion.
 
 ```bconf
 a = gt(3, 2)    // true
 b = gt(2, 2)    // false
 c = gt(1, 2)    // false
+d = gt(2, 1.5)  // true
 
 // INVALID: Arguments must be numbers.
 invalid = gt(1, "2")
@@ -1903,7 +1948,7 @@ Returns: `number`
 min(10, 1, 3, 4)
 ```
 
-Returns the lowest value among the arguments. At least one argument is required. Fails if any argument is not a number. The lowest argument is returned unchanged, so it keeps its type. If several arguments are equally low, the first of them is returned.
+Returns the lowest value among the arguments. Integers and floats may be mixed, and [only their values are compared](#integers-and-floats). At least one argument is required. Fails if any argument is not a number. The lowest argument is returned unchanged, so it keeps its type. If several arguments are equally low, the first of them is returned.
 
 ```bconf
 a = min(3, 1, 2)      // 1
@@ -1927,7 +1972,7 @@ Returns: `number`
 max(15, 32, 2, 12)
 ```
 
-Returns the highest value among the arguments. At least one argument is required. Fails if any argument is not a number. The highest argument is returned unchanged, so it keeps its type. If several arguments are equally high, the first of them is returned.
+Returns the highest value among the arguments. Integers and floats may be mixed, and [only their values are compared](#integers-and-floats). At least one argument is required. Fails if any argument is not a number. The highest argument is returned unchanged, so it keeps its type. If several arguments are equally high, the first of them is returned.
 
 ```bconf
 a = max(3, 1, 2)      // 3
@@ -1951,7 +1996,7 @@ Returns: `number`
 clamp(10, 1, 5)
 ```
 
-Constrains `value` to be no less than `min` and no greater than `max`. All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number, or if `min` is greater than `max`. The returned argument keeps its type.
+Constrains `value` to be no less than `min` and no greater than `max`. Integers and floats may be mixed, and [only their values are compared](#integers-and-floats). All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number, or if `min` is greater than `max`. The returned argument keeps its type.
 
 ```bconf
 a = clamp(5, 1, 10)    // 5 — within range

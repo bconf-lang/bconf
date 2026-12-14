@@ -91,8 +91,8 @@ number-prefix  = "-" / "+"
 integer        = [ number-prefix ] dec-int
 float          = [ number-prefix ] ( ( dec-int PERIOD digits [ exponent ] ) / ( dec-int exponent ) )
 dec-int        = "0" / ( %x31-39 *( [ "_" ] DIGIT ) )  ; No leading zeros
-digits         = DIGIT *( [ "_" ] DIGIT )              ; Fractional digits may have leading zeros
-exponent       = ( "e" / "E" ) integer
+digits         = DIGIT *( [ "_" ] DIGIT )              ; Fractional and exponent digits may have leading zeros
+exponent       = ( "e" / "E" ) [ number-prefix ] digits
 
 boolean = %s"true" / %s"false"
 null = %s"null"
