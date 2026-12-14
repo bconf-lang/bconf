@@ -598,9 +598,7 @@ invalid2 = 1e400
 
 #### Integers and Floats
 
-Integers and floats are different types. `1` is an integer, `1.0` is a float, and neither is implicitly converted to the other. [eq()](#eq) compares both type and value, so `1` and `1.0` are not equal. Use [int()](#int) or [float()](#float) to convert between them.
-
-Modifiers that order numbers, such as [lt()](#lt) and [max()](#max), accept integers and floats together and compare only their values. The comparison must be exact, so neither number may be rounded to the other's type first.
+Integers and floats are different types. `1` is an integer and `1.0` is a float. A number keeps its type unless it is explicitly converted, such as with [int()](#int) or [float()](#float).
 
 The type of a number must be kept throughout evaluation. Implementations should also keep it in the resolved output, using the separate integer and float types of their language. Where a language cannot tell the two apart, the output may lose the distinction, so `5.0` may become `5`. Such an implementation must document which type it gives to a number returned by a custom modifier or directive.
 
@@ -1579,7 +1577,7 @@ eq(1, 2)
 
 Returns `true` if the two arguments are equal, `false` otherwise.
 
-If the two values are of different types, they are never equal and `false` is always returned — there is no implicit coercion. An integer and a float are [different types](#integers-and-floats), so `eq(1, 1.0)` returns `false`. Blocks and arrays are not comparable; any comparison involving a block or array always returns `false`.
+If the two values are of different types, they are never equal and `false` is always returned — there is no implicit coercion. The one exception is an integer and a float, which are compared by their exact values without rounding either one, so `eq(1, 1.0)` returns `true`. Blocks and arrays are not comparable; any comparison involving a block or array always returns `false`.
 
 ```bconf
 a = eq("hello", "hello")   // true
@@ -1588,11 +1586,10 @@ c = eq(true, true)         // true
 d = eq(null, null)         // true
 e = eq("1", 1)             // false — different types
 f = eq(1, 2)               // false
-g = eq(1, 1.0)             // false — different types
-h = eq(float(1), 1.0)      // true
+g = eq(1, 1.0)             // true — numbers are compared by value
 
 $cfg = { port = 8080 }
-i = eq($cfg, $cfg)         // false — blocks are not comparable
+h = eq($cfg, $cfg)         // false — blocks are not comparable
 ```
 
 ---
@@ -1607,7 +1604,7 @@ Returns: `boolean`
 lt(1, 2)
 ```
 
-Returns `true` if `a` is less than `b`. Both arguments must be numbers, but one may be an integer and the other a float, in which case [only their values are compared](#integers-and-floats). Fails if either argument is not a number - there is no implicit coercion.
+Returns `true` if `a` is less than `b`. Both arguments must be numbers. An integer and a float are compared by their exact values, without rounding either one. Fails if either argument is not a number - there is no implicit coercion.
 
 ```bconf
 a = lt(1, 2)    // true
@@ -1631,7 +1628,7 @@ Returns: `boolean`
 gt(1, 2)
 ```
 
-Returns `true` if `a` is greater than `b`. Both arguments must be numbers, but one may be an integer and the other a float, in which case [only their values are compared](#integers-and-floats). Fails if either argument is not a number - there is no implicit coercion.
+Returns `true` if `a` is greater than `b`. Both arguments must be numbers. An integer and a float are compared by their exact values, without rounding either one. Fails if either argument is not a number - there is no implicit coercion.
 
 ```bconf
 a = gt(3, 2)    // true
@@ -1766,9 +1763,10 @@ b = contains("hello world", "xyz")     // false
 c = contains([1, 2, 3], 2)             // true
 d = contains([1, 2, 3], 4)             // false
 e = contains(["a", "b"], "a")          // true
+f = contains([1.0, 2.0], 1)            // true — numbers are compared by value
 
 $cfg = { port = 8080 }
-f = contains([1, 2], $cfg)             // false — blocks are not comparable
+g = contains([1, 2], $cfg)             // false — blocks are not comparable
 
 // INVALID: source is a string but value is not.
 invalid1 = contains("hello", 1)
@@ -1948,7 +1946,7 @@ Returns: `number`
 min(10, 1, 3, 4)
 ```
 
-Returns the lowest value among the arguments. Integers and floats may be mixed, and [only their values are compared](#integers-and-floats). At least one argument is required. Fails if any argument is not a number. The lowest argument is returned unchanged, so it keeps its type. If several arguments are equally low, the first of them is returned.
+Returns the lowest value among the arguments. Integers and floats may be mixed, and are compared by their exact values without rounding any of them. At least one argument is required. Fails if any argument is not a number. The lowest argument is returned unchanged, so it keeps its type. If several arguments are equally low, the first of them is returned.
 
 ```bconf
 a = min(3, 1, 2)      // 1
@@ -1972,7 +1970,7 @@ Returns: `number`
 max(15, 32, 2, 12)
 ```
 
-Returns the highest value among the arguments. Integers and floats may be mixed, and [only their values are compared](#integers-and-floats). At least one argument is required. Fails if any argument is not a number. The highest argument is returned unchanged, so it keeps its type. If several arguments are equally high, the first of them is returned.
+Returns the highest value among the arguments. Integers and floats may be mixed, and are compared by their exact values without rounding any of them. At least one argument is required. Fails if any argument is not a number. The highest argument is returned unchanged, so it keeps its type. If several arguments are equally high, the first of them is returned.
 
 ```bconf
 a = max(3, 1, 2)      // 3
@@ -1996,7 +1994,7 @@ Returns: `number`
 clamp(10, 1, 5)
 ```
 
-Constrains `value` to be no less than `min` and no greater than `max`. Integers and floats may be mixed, and [only their values are compared](#integers-and-floats). All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number, or if `min` is greater than `max`. The returned argument keeps its type.
+Constrains `value` to be no less than `min` and no greater than `max`. Integers and floats may be mixed, and are compared by their exact values without rounding any of them. All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number, or if `min` is greater than `max`. The returned argument keeps its type.
 
 ```bconf
 a = clamp(5, 1, 10)    // 5 — within range
