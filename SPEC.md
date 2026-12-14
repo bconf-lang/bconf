@@ -1943,11 +1943,14 @@ Returns: `string`
 lower("YELLING")
 ```
 
-Returns the string with the ASCII letters `A` to `Z` converted to lowercase. All other characters are unchanged. Fails if the argument is not a string.
+Returns the string converted to lowercase using the full mappings of Unicode's [default case conversion](https://www.unicode.org/versions/latest/core-spec/chapter-3/#G34078). Characters without a lowercase mapping are unchanged. Fails if the argument is not a string.
+
+The conversion must not depend on the system's language or locale, and language-specific mappings must not be applied. Context-dependent mappings that are not language-specific must be applied, so `Σ` becomes `ς` at the end of a word and `σ` elsewhere. A single character may convert to more than one character.
 
 ```bconf
 a = lower("Hello World")  // "hello world"
-b = lower("ABC")          // "abc"
+b = lower("ÉCOLE")        // "école"
+c = lower("ΟΔΟΣ")         // "οδος"
 ```
 
 ---
@@ -1962,11 +1965,14 @@ Returns: `string`
 upper("whispering")
 ```
 
-Returns the string with the ASCII letters `a` to `z` converted to uppercase. All other characters are unchanged. Fails if the argument is not a string.
+Returns the string converted to uppercase using the full mappings of Unicode's [default case conversion](https://www.unicode.org/versions/latest/core-spec/chapter-3/#G34078). Characters without an uppercase mapping are unchanged. Fails if the argument is not a string.
+
+The conversion must not depend on the system's language or locale, and language-specific mappings must not be applied. A single character may convert to more than one character, so `ß` becomes `SS`.
 
 ```bconf
 a = upper("hello world")  // "HELLO WORLD"
-b = upper("abc")          // "ABC"
+b = upper("école")        // "ÉCOLE"
+c = upper("straße")       // "STRASSE"
 ```
 
 ---
