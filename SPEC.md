@@ -23,6 +23,7 @@
 - [Spreads](#spreads)
 - [Built-ins](#built-ins)
     - [Directives](#built-in-directives)
+        - [@bconf](#bconf-1)
         - [@import](#import)
         - [@export](#export)
     - [Modifiers](#built-in-modifiers)
@@ -1099,6 +1100,43 @@ result = [...$first, ...$second]  // [1, 2, 3, 4, 5, 6]
 ## Built-ins
 
 ### Built-in Directives
+
+#### @bconf
+
+Syntax: `@bconf <options: block>`
+
+Returns: nothing (the directive produces no node)
+
+```bconf
+@bconf { version = "0.6" }
+```
+
+Sets options for the file it is written in. The options only apply to that file, so they have no effect on the files it imports or on a file that imports it.
+
+The `options` argument must be a block, or a dynamic value that resolves to one. The following keys are valid, all other keys are an error.
+
+##### version
+
+The version of this specification that the file is written for. If the implementation does not support that version, it must report an error. Implementations should document which versions they support.
+
+The version must be a string in the form `major.minor` or `major.minor.patch`. Leaving out the patch number is the same as writing `0`, so `"0.6"` and `"0.6.0"` are the same version.
+
+Like any other directive, `@bconf` is evaluated where it is written, so everything before it has already been evaluated when the version is checked. Writing it at the start of the file is recommended.
+
+```bconf
+@bconf { version = "0.6.1" }
+
+// INVALID: Assuming the implementation does not support version 99.0.
+@bconf { version = "99.0" }
+
+// INVALID: The version must be a string.
+@bconf { version = 0.6 }
+
+// INVALID: `name` is not an option.
+@bconf { name = "app" }
+```
+
+---
 
 #### @import
 
