@@ -14,74 +14,56 @@ bconf is designed with a single objective in mind: make it easy to compose large
 ## Example
 
 ```bconf
-// This is a bconf file
+// shared.bconf
+@export {
+    $domain = "example.com"
+    $origins = ["https://app.example.com", "https://admin.example.com"]
+}
+```
 
-@import "./base.bconf"
-@import "./secrets.bconf" { $db_user; $database_password }
+```bconf
+// app.bconf
 
-$$ENV = env("APP_ENV")
-$app_name = "An awesome app"
-$common_domains = ["https://app.example.com", "https://admin.example.com"]
+// Variables can be used anywhere in this file, but are not part of the result.
+$shared = @import "./shared.bconf"
+$env = env("APP_ENV", "dev")
+$is_prod = eq($env, "prod")
+$db = {
+    port = 5432
+    user = "app"
+    password = env("DB_PASSWORD")
+}
 
-app {
-    name = $app_name
-    environment = $$ENV
-    features {
-        auth
+// Start with the values from another file. Everything below adds to or overrides them.
+...@import "./base.bconf"
+
+environment = $env
+
+server {
+    host = "api.${$shared.$domain}"
+    port = int(env("PORT", "8080"))
+    tls  // The same as `tls = true`
+}
+
+// Change a single value in a block that comes from base.bconf.
+logging.level = ($is_prod => "warn" | "debug")
+
+database {
+    primary {
+        ...$db
+        host = "primary.db.internal"
     }
+
+    replicas = [
+        { ...$db; host = "replica1.db.internal" },
+        { ...$db; host = "replica2.db.internal" },
+    ]
 }
 
-server.http.host = "0.0.0.0"
-server.http.port = int(env("PORT"))
-
-server.tls {
-    enabled
-    cert_file = "/etc/ssl/certs/app.crt"
-    key_file = "/etc/ssl/private/app.key"
-}
-
-database.primary {
-    host = "primary.db.internal"
-    user = $db_user
-    pass = $database_password
-    pool_size = int(env("DB_POOL_SIZE"))
-}
-
-database.replicas = [
-    { host = "replica1.db.internal"; user = $db_user },
-    { host = "replica2.db.internal"; user = $db_user }
-]
-
-database.replicas[0].read_only = true
-database.replicas[1].read_only = false
-
-plugins << {
-    name = "authentication"
-    config {
-        jwt_secret = env("JWT_SECRET")
-        token_expiry = (
-            | eq($$ENV, "prod") => "1hr"
-            | "6hr"
-        )
-    }
-}
-
+// Add to a list that base.bconf started.
 plugins << {
     name = "cors"
-    config {
-        allowed_origins = [...$common_domains, "staging.example.com"]
-    }
-}
-
-api_docs_header = """
-    Welcome to the API for ${$app_name}.
-    Host: ${ref("server.http.host")}:${ref("server.http.port")}
-    Environment: ${$$ENV}
-"""
-
-@export {
-    $$ENV
-    $name = $app_name
+    allowed_origins = [...$shared.$origins, "https://staging.example.com"]
 }
 ```
 

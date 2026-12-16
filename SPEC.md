@@ -112,7 +112,7 @@ bare-key = "value"       // The key is the string "bare-key"
 
 ## Key-Value Pairs
 
-Key-value pairs are the fundamental building blocks of a bconf document. Everything in the resolved output comes from a key-value pair, whether it is written directly or merged in by a [spread](#spreads) or [directive](#directives). Pairs whose key path includes a variable key set [variables](#variables) and never appear in the output. A key-value pair consists of a [key](#keys) on the left, an [operator](#assignment-operators) in the middle, and a [value](#values) on the right.
+Key-value pairs are the fundamental building blocks of a bconf document. Everything in the resolved output comes from a key-value pair, whether it is written directly or merged in by a [spread](#spreads). Pairs whose key path includes a variable key set [variables](#variables) and never appear in the output. A key-value pair consists of a [key](#keys) on the left, an [operator](#assignment-operators) in the middle, and a [value](#values) on the right.
 
 ```bconf
 key = "value"
@@ -365,7 +365,7 @@ A value is one of the following: a **primitive**, a [block](#blocks), an [array]
 
 ### Blocks
 
-A **block** is a collection of statements enclosed in curly braces (`{}`). Valid statements inside a block are [key-value pairs](#key-value-pairs), [variable declarations](#variables), [directives](#directives), [spread expressions](#spreads), and [comments](#comments). Only key-value pairs appear in the resolved output, including those merged in by a spread or directive. Variable declarations are excluded.
+A **block** is a collection of statements enclosed in curly braces (`{}`). Valid statements inside a block are [key-value pairs](#key-value-pairs), [variable declarations](#variables), [directives](#directives), [spread expressions](#spreads), and [comments](#comments). Only key-value pairs appear in the resolved output, including those merged in by a spread. Variable declarations are excluded.
 
 Statements are separated by newlines or semicolons. Semicolons can also be used to place multiple statements on the same line. The closing `}` of a block also ends the block's final statement, so `{ host = "localhost" }` is valid. The `}` is not part of the statement. At the top level, the end of the file does the same job.
 
@@ -389,7 +389,7 @@ config {
 
 #### Scopes
 
-Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read or write them (see [Variables](#variables)). Key-value assignments and anything merged in by a directive or spread are also local to the block's scope.
+Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read or write them (see [Variables](#variables)). Key-value assignments and anything merged in by a spread are also local to the block's scope.
 
 A block inherits the scope of its parent, so variables declared in an outer block are accessible in inner blocks.
 
@@ -653,8 +653,6 @@ A **mutable variable** is prefixed with a single `$`. Its value may be reassigne
 
 A **constant** is prefixed with `$$`. Its first assignment declares it, whichever operator or path is used, so `$$LIST << 1` and `$$CONFIG.port = 8080` are both valid declarations. Once declared, its value may not be changed. This restriction applies to the variable itself as well as any nested values accessed via dotted keys or array indexes. A `?=` that is a no-op changes nothing, so it is not an error.
 
-It is also an error for a directive to merge in a constant that the current scope has already declared. For example, this happens when the same exported constant is imported twice into one block.
-
 ```bconf
 // Declaring and using a constant.
 $$CONFIG = { port = 8080 }
@@ -777,49 +775,17 @@ $ports = [80, 443]
 
 A directive may optionally produce a node (or the equivalent of a raw value), which must be a primitive, a [block](#blocks), or an [array](#arrays). A directive that produces no node is distinct from one that produces a `null` node — the former has no output at all, while the latter produces an explicit [null](#null) value.
 
-A produced node takes the place of the directive, as if it had been written there as a literal. A block is therefore used verbatim, including the variables declared in it, and is not treated as a copy.
+A directive does not know whether it is used as a statement or as a value, so it produces the same result in both. Nothing it produces is added to the document or the current scope by itself. To use a produced node, assign it to a key or variable, or insert its contents with a [spread](#spreads).
 
 The node itself cannot be a dynamic value, such as a variable or modifier, but it may contain them. For example, a directive may return a string with an embedded value, or a block whose values use variables. These are resolved in the scope where the directive was called. To return the result of a dynamic value, the directive must resolve it first.
 
-When a directive is used as a statement and produces a **block** node, all statements from that block are merged into the parent block at the point of the directive call (including variables, comments, etc.), as if they had been written inline. If the directive produces no node, evaluation continues normally.
-
-```bconf
-// --- base.bconf
-$bar = "bar"
-foo = $bar
-
-// --- main.bconf
-// Assuming a custom @insert directive parses the file and returns it as a block,
-// its statements (including variable declarations and other statements) are merged here.
-@insert "./base.bconf"
-
-// VALID: $bar is now in scope, merged in from base.bconf.
-baz = $bar
-
-// This would overwrite "bar" previously at `foo` since `foo` was defined in base.bconf
-// and had that declaration merged into the document.
-foo = "baz"
-```
-
-When a directive is used as a statement and produces any node other than a block (including `null`), it is an error. Such a node is only valid where a value is expected.
-
-```bconf
-// INVALID: Assuming @array returns [123, "test", 321], the array is not assigned to anything.
-foo {
-    @array 123 "test" 321
-}
-
-// VALID: The array is used as a value.
-foo = @array 123 "test" 321
-```
-
-When a directive is used as a **value**, the produced node is evaluated directly as a value. If the directive produces no node, it is treated as `null`.
+When a directive is used as a **value**, the produced node takes the place of the directive, as if it had been written there as a literal. A block is therefore used verbatim, including the variables declared in it, and is not treated as a copy. If the directive produces no node, it is treated as `null`.
 
 ```bconf
 // Assuming @exec returns the stdout of the command.
 $working_dir = @exec pwd
 
-// Assuming @emit produces no value, this is the same as: result = null
+// Assuming @emit produces no node, this is the same as: result = null
 result = @emit "ok"
 
 array = [
@@ -832,6 +798,45 @@ array = [
 // directive in parentheses to make it a resolver limits its arguments to those inside
 // the parentheses, e.g. `@directive 123 (@exec) pwd`.
 @directive 123 @exec pwd
+```
+
+When a directive is used as a **statement**, it runs only for its effect, such as recording which variables a file [exports](#export). Producing a node of any kind as a statement is an error, including a block or an explicit `null`, because nothing would use it.
+
+```bconf
+// VALID: Assuming @deny produces no node.
+@deny ssh
+
+// Assuming a custom @retry directive returns a block such as { limit = 3 }.
+
+// INVALID: Nothing uses the block.
+@retry 3
+
+// VALID: The block is used as a value.
+retry = @retry 3
+
+// VALID: The contents of the block are added to this one.
+http {
+    ...@retry 3
+}
+```
+
+#### Discardable results
+
+Some directives run for their effect and also produce a node that is often not needed. Such a directive may be defined as **discardable**. When a discardable directive is used as a statement, the node it produces is dropped without being resolved, instead of being an error. Used as a value, it behaves like any other directive.
+
+Whether a directive is discardable is part of its definition, so it is the same for every call. Implementations that support custom directives should let them be defined as discardable. A directive is not discardable unless it is defined as such, and none of the [built-in directives](#built-in-directives) are.
+
+```bconf
+// Assuming @exec is discardable and returns the stdout of the command.
+
+// VALID: The command runs and its output is dropped.
+@exec "./setup.sh"
+
+// VALID: The output is used.
+version = @exec "git describe"
+
+// INVALID: @import is not discardable, and nothing uses the block it returns.
+@import "./base.bconf"
 ```
 
 ### Resolvers
@@ -1145,10 +1150,24 @@ Syntax: `@import <path: string> [selection: block]`
 Returns: `block`
 
 ```bconf
-@import "./config.bconf" { host; $port; ...$rest }
+$config = @import "./config.bconf" { host; $port; ...$rest }
 ```
 
-Evaluates another bconf file and makes its resolved values and its `@export` variables available in the current scope. Importing with no selection block merges all of the file's values and a selection block controls which values and variables are merged.
+Evaluates another bconf file and returns a block with its resolved values and its `@export` variables. Importing with no selection block returns all of them, and a selection block controls which values and variables are returned.
+
+Like any other [directive](#directives), `@import` adds nothing to the document by itself. Spread the returned block to add its values, or assign it to a variable to read its values and variables from there. Since [spreads](#spreads) only insert values, the block must be assigned to use its variables.
+
+```bconf
+// Adds every value in the file.
+...@import "./base.bconf"
+
+// Reads values and variables from the file without adding anything.
+$base = @import "./base.bconf"
+server.host = $base.$host
+
+// INVALID: Nothing uses the returned block.
+@import "./base.bconf"
+```
 
 The `path` argument is the file to import, given as a file path or a URL. It must be a string, or a dynamic value that resolves to one. If the file does not exist or cannot be loaded, the import fails. See [Import paths](#import-paths) for the supported forms and how relative paths work, and [Remote files](#remote-files) for importing over HTTP and HTTPS.
 
@@ -1181,16 +1200,16 @@ The base location depends on where the document came from:
 
 ```bconf
 // --- /app/config/main.bconf (base location: /app/config)
-@import "./shared/base.bconf"            // /app/config/shared/base.bconf
-@import "/etc/app.bconf"                 // /etc/app.bconf
-@import "file:///etc/app.bconf"          // /etc/app.bconf
-@import "https://example.com/app.bconf"  // https://example.com/app.bconf
+...@import "./shared/base.bconf"            // /app/config/shared/base.bconf
+...@import "/etc/app.bconf"                 // /etc/app.bconf
+...@import "file:///etc/app.bconf"          // /etc/app.bconf
+...@import "https://example.com/app.bconf"  // https://example.com/app.bconf
 
 // --- /app/config/shared/base.bconf (base location: /app/config/shared)
-@import "./colors.bconf"                 // /app/config/shared/colors.bconf
+...@import "./colors.bconf"                 // /app/config/shared/colors.bconf
 
 // --- A string passed to a parser, with /srv chosen as the base location
-@import "./base.bconf"                   // /srv/base.bconf
+...@import "./base.bconf"                   // /srv/base.bconf
 ```
 
 This specification does not define how an implementation receives documents. It may accept file paths, URLs, strings, or anything else, as long as each document has a base location.
@@ -1209,13 +1228,13 @@ The following rules always apply:
 
 ```bconf
 // --- https://example.com/config/main.bconf
-@import "./shared/base.bconf"            // https://example.com/config/shared/base.bconf
-@import "../common.bconf"                // https://example.com/common.bconf
-@import "/app.bconf"                     // https://example.com/app.bconf
-@import "https://example.org/app.bconf"  // https://example.org/app.bconf
+...@import "./shared/base.bconf"            // https://example.com/config/shared/base.bconf
+...@import "../common.bconf"                // https://example.com/common.bconf
+...@import "/app.bconf"                     // https://example.com/app.bconf
+...@import "https://example.org/app.bconf"  // https://example.org/app.bconf
 
 // INVALID: A remote file cannot import a local file.
-@import "file:///etc/app.bconf"
+...@import "file:///etc/app.bconf"
 ```
 
 ##### Selection block
@@ -1226,7 +1245,7 @@ The selection block is an allowlist. It must be written as a literal block, not 
 - **Variable selections**: `$name` or `$$name`, selecting that exported variable. Only variables exported by the file can be selected.
 - **A rest binding**: `...$name`, described in the next section.
 
-Items are selected by name. The selection block does not alias or override; to use a different name or take a nested value, import the file as a value and assign from the result. Selecting a value or variable that the file does not provide is an error.
+Items are selected by name. The selection block does not alias or override; to use a different name or take a nested value, assign it from the returned block. Selecting a value or variable that the file does not provide is an error.
 
 ```bconf
 $cfg = @import "./config.bconf"
@@ -1244,16 +1263,18 @@ timeout = 30
 
 // --- main.bconf
 // Selects the `timeout` value and the exported `$host` variable.
-@import "./config.bconf" { timeout; $host }
+$cfg = @import "./config.bconf" { timeout; $host }
+timeout = $cfg.timeout
+server.host = $cfg.$host
 ```
 
 ```bconf
 // Selects the `timeout` value, using a name from the current document.
 $key = "timeout"
-@import "./config.bconf" { "${$key}" }
+...@import "./config.bconf" { "${$key}" }
 ```
 
-A selection block that is empty (`{ }`) imports nothing.
+A selection block that is empty (`{ }`) returns an empty block.
 
 ##### Rest binding
 
@@ -1289,25 +1310,26 @@ $port = 8080
 
 // --- main.bconf
 
-// Import the values and all exported variables into scope.
-@import "./config.bconf"
-server.host = $host   // "localhost"
-server.port = $port   // 8080
+// Add the file's values to the document.
+...@import "./config.bconf"
 
-// Import only $host.
-@import "./config.bconf" { $host }
-server.host = $host   // "localhost"
-
-// Use as a value to namespace the imports under a key.
+// Use the values and exported variables under a name.
 $cfg = @import "./config.bconf"
 server.host = $cfg.$host   // "localhost"
 server.port = $cfg.$port   // 8080
 
+// Give an imported variable a shorter name.
+$host = $cfg.$host
+
+// Import only $host.
+$selected = @import "./config.bconf" { $host }
+server.host = $selected.$host   // "localhost"
+
 // Import from a remote file.
-@import "https://example.com/config.bconf" { $host }
+$remote = @import "https://example.com/config.bconf" { $host }
 
 // INVALID: Assuming `./missing.bconf` does not exist.
-@import "./missing.bconf"
+...@import "./missing.bconf"
 ```
 
 ---
