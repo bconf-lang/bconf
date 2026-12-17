@@ -1,10 +1,18 @@
 # bconf built-ins
 
-This file defines the built-in directives and modifiers of bconf. An implementation MUST provide all of them. The [conventions](./spec.md#conventions) of spec.md apply to this file.
+This file defines the built-in directives and modifiers of bconf. An implementation MUST provide all of them. It MAY let applications replace a built-in with a custom directive or modifier of the same name, in which case the rules for that built-in do not apply to the replacement. The [conventions](./spec.md#conventions) of spec.md apply to this file.
 
 ## Notation
 
-Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks any number of arguments. `|` separates alternatives. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The type names are `any`, `string`, `integer`, `float`, `number` (an integer or a float), `boolean`, `null`, `block`, and `array`.
+Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks any number of arguments. `|` separates alternatives. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The type names are `any`, `string`, `integer`, `float`, `number` (an integer or a float), `boolean`, `null`, `block`, and `array`. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
+
+A call to a built-in MUST have every required argument, and MUST NOT have more arguments than its syntax allows.
+
+```bconf
+// INVALID: eq() takes two arguments.
+invalid1 = eq(1)
+invalid2 = eq(1, 1, 1)
+```
 
 ---
 
@@ -68,6 +76,8 @@ The `path` argument is the file to import, given as a file path or a URL. It MUS
 The referenced file is evaluated in complete isolation. Its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document, and it does not inherit anything from the scope the `@import` is called in.
 
 A file cannot import itself, either directly or through the files it imports. For example, if `a.bconf` imports `b.bconf`, and `b.bconf` imports `a.bconf`, the import fails.
+
+This specification does not limit how deeply imports can be nested. An implementation MAY have a configurable limit, which SHOULD have a default. An import that exceeds the limit fails.
 
 A file that is imported more than once is evaluated each time. An implementation MAY keep the content of a file, in any form, to avoid loading it or reading its syntax again, but MUST NOT use what it kept if the file has changed. How it detects changes is up to the implementation. Remote files have [their own caching rule](#remote-files).
 

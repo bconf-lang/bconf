@@ -105,7 +105,13 @@ The layout of every type except `block` is a normal block with those details, so
 | `values` | `array` | `[]` | An array with the type of each item, in order. These items are required. |
 | `rest` | `array` | `@type any` | The type of any further items. `@type void` means that there cannot be any. |
 
-Lengths are counted in the same way as [len()](./builtins.md#len), and values are compared in the same way as [eq()](./builtins.md#eq). A `min` that is greater than `max` is an error. The details of modifiers and directives are in [Modifier and directive types](#modifier-and-directive-types).
+Lengths are counted in the same way as [len()](./builtins.md#len), and values are compared in the same way as [eq()](./builtins.md#eq). The following rules apply to the type that results from the layout, including the details it keeps from the original type:
+
+- A `min` that is greater than `max` is an error.
+- In a `string`, `number`, `int`, or `float`, an allowed value in `values` that is outside of `min` and `max` is an error.
+- In an `array`, a `max` that is less than the number of items in `values` is an error. If `rest` is `@type void`, a `min` that is greater than that number is an error too.
+
+The details of modifiers and directives are in [Modifier and directive types](#modifier-and-directive-types).
 
 ```bconf
 $Mode = @type string : { values = ["dev", "prod"] }
@@ -121,6 +127,15 @@ $Invalid = @type boolean : { min = 1 }
 
 // INVALID: "a" is not an integer.
 $Invalid = @type int : { values = [1, "a"] }
+
+// INVALID: 1 is less than `min`.
+$Invalid = @type int : { min = 5; values = [1] }
+
+// INVALID: "prod" is longer than the new `max`.
+$Invalid = @type $Mode : { max = 3 }
+
+// INVALID: Two items are required, but `max` only allows one.
+$Invalid = @type array : { values = [@type int, @type int]; max = 1 }
 
 // INVALID: There is no colon before the layout.
 $Invalid = @type int { min = 1 }
@@ -138,7 +153,7 @@ When only the values matter, the layout can be written in a shorter way. A short
 | `@type any : (@type number \| null)` | `@type any : { values = [@type number, @type null] }` |
 | `@type any : (@type int \| "auto")` | `@type any : { values = [@type int, @type string : ("auto")] }` |
 
-For the other types, a branch can also be a type that lists its allowed values. Every value that type allows is added, so this makes a union of both:
+For the other types, a branch can also be a type that lists its allowed values and has no `min` or `max`. All of its values are added, so this makes a union of both:
 
 ```bconf
 $Mode = @type string : ("dev" | "prod")
@@ -149,6 +164,13 @@ $AnyMode = @type string : ($Mode | "staging")
 // INVALID: $String allows any string, so it has no list of values to add.
 $String = @type string
 $Invalid = @type string : ($String | "staging")
+
+// INVALID: $Short has a `max`, which does not apply to the other branch.
+$Short = @type string : { values = ["a", "b"]; max = 1 }
+$Invalid = @type string : ($Short | "staging")
+
+// VALID: The branches of an `any` stay separate types.
+$Either = @type any : ($Short | "staging")
 ```
 
 An `any` can list values next to a type that already allows them. The listed values do not change what matches, but they are kept in the type:
@@ -203,8 +225,18 @@ A literal means the same in every place a type is expected. A string cannot cont
 **A union** becomes the most specific type that describes it:
 
 - A union with one branch is the type of that branch, so `("dev")` is the same as `"dev"`.
-- If every branch is a type of the same kind that lists its allowed values, the union is a type of that kind with all of the values. This applies to `string`, `number`, `int`, `float`, and `boolean`. If the branches are different kinds of numbers, the union is a `number`.
+- If every branch is a type of the same kind that lists its allowed values and has no `min` or `max`, the union is a type of that kind with all of the values. This applies to `string`, `number`, `int`, `float`, and `boolean`. If the branches are different kinds of numbers, the union is a `number`.
 - Otherwise, it is an `any` with the type of each branch.
+
+Types of the kind `array` or `block` are never merged, because the result would match different values:
+
+```bconf
+// Matches an array of strings or an array of integers, but not ["a", 1].
+$List = @type any : ([...@type string] | [...@type int])
+
+// Matches ["a", 1] too.
+$Mixed = @type array : [...(@type string | @type int)]
+```
 
 | Union | Type |
 | --- | --- |
@@ -213,6 +245,7 @@ A literal means the same in every place a type is expected. A string cannot cont
 | `(0.5 \| 1)` | `@type number : { values = [0.5, 1] }` |
 | `("auto" \| null)` | `@type any : { values = ["auto", @type null] }` |
 | `("dev" \| @type string)` | `@type any : { values = ["dev", @type string] }` |
+| `("dev" \| $Short)`, where `$Short` has a `max` | `@type any : { values = ["dev", $Short] }` |
 
 Literals can be nested to any depth, so `@type` is only needed for the built-in types themselves, and to change the details of a type.
 
@@ -432,7 +465,7 @@ Every type has a `kind`, which is the name of a built-in type. The other keys ar
 The layout of a `block` describes its keys, so it is stored as these details:
 
 - `keys` is a block with the type of each key. The default is `{}`.
-- `optional` is an array with the names of the optional keys, in the same order as in `keys`. The default is `[]`.
+- `optional` is an array with the names of the optional keys. `@type` sorts them in the same order as the result of [keys()](./builtins.md#keys). The default is `[]`.
 - `patterns` is an array with a block for each pattern key, in the order they were written. The default is `[]`. Each block has `key`, an array with the parts of the pattern in order, where text is a string and an embedded type is its type data, and `type`, the type of the keys that match. Text between two embedded values is always a single string, and empty text is left out.
 
 ```bconf
@@ -508,7 +541,7 @@ $deny = {
 }
 ```
 
-If type data was not created by `@type`, details that are missing from it have their defaults. Using a block that is not valid type data as a type is an error. This includes one with an unknown detail.
+If type data was not created by `@type`, details that are missing from it have their defaults. Using a block that is not valid type data as a type is an error. This includes one with an unknown detail, or with details that `@type` would not allow.
 
 ---
 
