@@ -833,8 +833,6 @@ invalid = [...$label]
 @allow ...$ports
 ```
 
-In the selection block of an [@import](./builtins.md#import), `...$name` is a [rest binding](./builtins.md#rest-binding), not a spread. It captures the items that were not selected instead of inserting anything.
-
 Only values are spread into blocks, never the variables declared in the source block (see [Variables](#variables)).
 
 ### Ordering

@@ -46,11 +46,11 @@ Like any other directive, `@bconf` is evaluated where it is written, so everythi
 
 ### @import
 
-Syntax: `@import <path: string> [selection: block]`
+Syntax: `@import <path: string> [options: block]`
 
 Returns: `block`
 
-Evaluates another bconf file and returns a block with its resolved values and its `@export` variables. Importing with no selection block returns all of them, and a selection block controls which values and variables are returned.
+Evaluates another bconf file and returns a block with all of its resolved values and its [@export](#export) variables.
 
 The directive adds nothing to the document by itself: a [spread](./spec.md#spreads) of the returned block adds its values, but never its variables, and both can be read from a variable that the block is assigned to.
 
@@ -63,7 +63,7 @@ $base = @import "./base.bconf"
 server.host = $base.$host
 ```
 
-The `path` argument is the file to import, given as a file path or a URL. If the file does not exist or cannot be loaded, the import fails. See [Import paths](#import-paths) for the supported forms and how relative paths work, and [Remote files](#remote-files) for importing over HTTP and HTTPS.
+The `path` argument is the file to import, given as a file path or a URL. If the file cannot be loaded, the import fails, unless it is [optional](#import-options). See [Import paths](#import-paths) for the supported forms and how relative paths work, and [Remote files](#remote-files) for importing over HTTP and HTTPS.
 
 The referenced file is evaluated in complete isolation. Its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document, and it does not inherit anything from the scope the `@import` is called in.
 
@@ -118,7 +118,7 @@ How a remote file is fetched is up to the implementation, including request head
 
 The following rules always apply:
 
-- If the file cannot be fetched, or the server responds with an error status such as `404`, the import fails. The body of an error response is never used.
+- If the file cannot be fetched, or the server responds with an error status such as `404`, the import fails, unless it is [optional](#import-options). The body of an error response is never used.
 - If the request is redirected, the URL of the file is the one it was finally loaded from. That URL is used as the file's base location, and when checking whether a file imports itself.
 - A document whose base location is a URL cannot import local files. File paths in it always resolve to a URL, and importing a `file:` URL from it is an error.
 
@@ -133,54 +133,21 @@ The following rules always apply:
 ...@import "file:///etc/app.bconf"
 ```
 
-#### Selection block
+#### Import options
 
-The selection block is an allowlist. It MUST be written as a literal block, not a variable or other dynamic value. It MAY contain any mix of the following, along with comments and empty statements. Anything else is an error.
+The following keys are valid in `options`. Any other key is an error.
 
-- **Value selections**: a single bare or quoted key, selecting that top-level value. Dotted keys and array indexes are not allowed. A quoted key MAY contain embedded values, which are resolved in the scope where the `@import` is called.
-- **Variable selections**: `$name`, selecting that exported variable. Only variables exported by the file can be selected.
-- **A rest binding**: `...$name`, described in the next section.
+- **`optional`** is a boolean. If it is `true`, importing a file that cannot be loaded returns an empty block instead of failing. The default is `false`.
 
-Items are selected by name. A selection block cannot rename an item, change its value, or select a nested value. Selecting a value or variable that the file does not provide is an error. A selection block that is empty (`{ }`) returns an empty block.
+A file cannot be loaded if it does not exist or cannot be read, or if the request for a remote file fails or the server responds with an error status. Every other error is still an error, including a path that is not valid or not allowed, a file that imports itself, an import that is nested too deeply, and any error while evaluating the file, such as invalid syntax or a failed import in it. Implementations MAY report a warning when an optional file cannot be loaded.
 
 ```bconf
-// --- config.bconf
-$host = "localhost"
-timeout = 30
-@export { $host }
+// Adds nothing if the file cannot be loaded.
+...@import "./local.bconf" { optional }
 
-// --- main.bconf
-// Selects the `timeout` value and the exported `$host` variable.
-$cfg = @import "./config.bconf" { timeout; $host }
-timeout = $cfg.timeout
-server.host = $cfg.$host
-
-// Selects the `timeout` value, using a name from the current document.
-$key = "timeout"
-...@import "./config.bconf" { "${$key}" }
-```
-
-#### Rest binding
-
-A selection block MAY end with a **rest binding**: `...` followed by a variable key, such as `...$rest`. The rest captures everything that the selection did not take: both the remaining values and the remaining exported variables.
-
-- The rest name MUST be a variable key. A bare or quoted name is invalid.
-- The rest MUST be the last item in the selection block and MAY appear at most once.
-- The rest is stored as a variable key on the import result, so it never appears in the output by itself.
-
-```bconf
-// --- base.bconf
-$debug = true
-$level = "info"
-host = "localhost"
-port = 8080
-
-@export { $debug; $level }
-
-// --- main.bconf
-$cfg = @import "./base.bconf" { host; $level; ...$rest }
-...$cfg.$rest             // merges the unselected values, such as `port`
-debug = $cfg.$rest.$debug // reads an unselected variable
+// `port` is 8080 if the file cannot be loaded, or does not set it.
+$local = { port = 8080; ...@import "./local.bconf" { optional } }
+port = $local.port
 ```
 
 ### @export
@@ -425,15 +392,19 @@ Converts the argument to a boolean. The conversion rules are:
 
 - `boolean`: returned as-is.
 - `null` gives `false`.
-- `string`: an empty string gives `false`; any non-empty string gives `true`.
+- `string`: `"true"` gives `true`, and `"false"` gives `false`. Any other string is invalid, including an empty one.
 - `number`: `0` and `0.0` give `false`; any other number, including negative numbers, gives `true`.
 
 ```bconf
-a = bool("")       // false
-b = bool("false")  // true: the string is not empty
+a = bool("true")   // true
+b = bool("false")  // false
 c = bool(0.0)      // false
 d = bool(-1)       // true
 e = bool(null)     // false
+
+// INVALID: Only "true" and "false" can be converted.
+invalid1 = bool("yes")
+invalid2 = bool("")
 ```
 
 ### eq()
