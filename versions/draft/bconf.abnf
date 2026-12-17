@@ -4,10 +4,9 @@
 ; refer to characters by their Unicode Code Points in UTF-8 encoding as bconf documents are expected to be encoded
 ; in UTF-8.
 ;
-; While this document contains more verbose descriptions of the syntax, all implementation logic exists solely in
-; the SPEC.md file and should be considered as the source of truth if there are conflicting descriptions between the
-; two documents unless stated otherwise. ABNF cannot express every rule (for example lookahead or value ranges), so
-; those rules are described only in SPEC.md.
+; This document only describes syntax. The spec.md file next to it defines the language and takes precedence if the two
+; conflict. ABNF cannot express every rule (for example lookahead or value ranges), so those rules are described only
+; in spec.md.
 ;
 
 bconf = [ %xFEFF ] block-body [ comment ]  ; A single leading byte order mark is discarded
@@ -68,7 +67,7 @@ string = DQUOTE *string-content DQUOTE
 string =/ 3DQUOTE *( string-content / HTAB / NEWLINE ) 3DQUOTE  ; Newlines are stored as LF
 string-content = string-char / escaped-char / embedded-value
 
-string-char     = %x20-21 / %x23-5B / %x5D-7E / %xA0-D7FF / %xE000-10FFFF ; Printable chars, no control chars, `"` or `\`. A bare `$` is literal. A `$` followed by `{` starts an embedded-value, which the ABNF cannot express (see SPEC.md).
+string-char     = %x20-21 / %x23-5B / %x5D-7E / %xA0-D7FF / %xE000-10FFFF ; Printable chars, no control chars, `"` or `\`. A bare `$` is literal. A `$` followed by `{` starts an embedded-value, which the ABNF cannot express (see spec.md).
 embedded-value  = DOLLARSIGN LBRACE trivia ( primitive / dynamic-value ) trivia RBRACE  ; May span lines and contain comments
 escaped-char    = "\" (
     %x22 /          ; "    quotation mark
