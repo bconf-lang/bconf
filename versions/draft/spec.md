@@ -64,7 +64,7 @@ The root of every document is implicitly a [block](#blocks).
 
 ## Comments
 
-A comment begins with `//` and extends to the end of the line. A comment MAY contain any printable Unicode character and tabs. Other control characters MUST NOT appear in a comment. Comments are ignored during evaluation and have no effect on the output.
+A comment begins with `//` and extends to the end of the line. Inside a [string](#strings) or a [word](#words), `//` is part of the text instead. A comment MAY contain any printable Unicode character and tabs. Other control characters MUST NOT appear in a comment. Comments are ignored during evaluation and have no effect on the output.
 
 ```bconf
 key = "value"  // This is an inline comment.
@@ -86,16 +86,20 @@ foo[ // This is a comment.
 ] = "1st"
 ```
 
-Directive arguments are the exception: only whitespace can separate them, so a newline or comment ends the arguments of a directive. An individual argument, such as a block or array, can still span several lines.
+Directive arguments are the exception: only whitespace can separate them, so a newline or comment ends the arguments of a directive. They also end at `,`, `;`, `)`, `]`, `}`, `|`, or `=>`, which belong to whatever contains the directive. An individual argument, such as a block, an array, or a multi-line string, can still span several lines.
 
 ---
 
 ## Identifiers
 
-An identifier is a sequence of one or more printable Unicode characters, excluding U+FEFF (the byte order mark), any character with the Unicode `White_Space` property, and the following reserved characters:
+An identifier is the name of a key, variable, modifier, or directive. It is a sequence of one or more printable Unicode characters, excluding:
+
+- any character with the Unicode `White_Space` property;
+- any character with the Unicode `Default_Ignorable_Code_Point` property, such as U+200B (zero width space) and U+FEFF (the byte order mark);
+- the following reserved characters:
 
 ```
-"  $  '  (  )  ,  .  /  ;  <  =  >  ?  @  [  ]  `  {  |  }
+"  #  $  '  (  )  ,  .  /  :  ;  <  =  >  ?  @  [  \  ]  `  {  |  }
 ```
 
 Identifiers are always interpreted as strings. An identifier made entirely of digits (e.g. `1234`) is the string `"1234"`, not the integer `1234`.
@@ -105,6 +109,9 @@ key = "value"
 bare-key = "value"       // The key is the string "bare-key"
 1234 = "value"           // The key is the string "1234", not an integer
 サーバー設定 = "value"    // Unicode characters are valid in identifiers
+
+// INVALID: Reserved characters are only allowed in a quoted key.
+#port = 8080
 ```
 
 ---
@@ -136,12 +143,13 @@ See [Evaluation Order](#evaluation-order) for what can be read while a key is be
 A key is one of the following:
 
 - A **bare key**: any [identifier](#identifiers).
-- A **quoted key**: a [single-line string](#strings). A quoted key MUST NOT resolve to an empty string. Multi-line strings are not valid as keys.
+- A **quoted key**: a [single-line string](#strings) or a [single-line raw string](#raw-strings). A quoted key MUST NOT resolve to an empty string. Multi-line strings are not valid as keys.
 - A **variable key**: a [variable identifier](#variables), prefixed with `$`.
 
 ```bconf
 $prefix = "app"
 "${$prefix}_name" = "value"  // The key is "app_name"
+'example.com' = "value"      // The same key as "example.com"
 
 // INVALID: Empty string as a key.
 "" = "value"
@@ -342,16 +350,15 @@ There are two string types: **single-line** and **multi-line**.
 
 A **single-line string** is enclosed in double quotes (`"`). It MAY contain any Unicode character except literal control characters, a standalone backslash (`\`), double quote (`"`), or an unescaped dollar sign (`$`) followed immediately by `{` (which begins an [embedded value](#embedded-values)).
 
-A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. A double quote inside the string MUST still be escaped (`\"`), even a single one. Each newline, whether LF or CRLF, is normalized as a single LF in the string's value. Every newline is preserved, including one directly after the opening quotes or directly before the closing quotes.
+A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. A double quote inside the string MUST still be escaped (`\"`), even a single one. See [Newlines and Indentation](#newlines-and-indentation) for how its lines become the value of the string.
 
 ```bconf
 greeting = "Hello, world!"
 message = """
     This is a multi-line string.
-    Indentation and newlines are preserved as written.
 
-    Escape sequences such as \n and \" are also valid here.
-"""
+    Escape sequences such as \t and \" are also valid here.
+    """
 ```
 
 #### Escape Sequences
@@ -400,6 +407,58 @@ with_trivia = "Name is '${
 }'"
 ```
 
+#### Newlines and Indentation
+
+The following rules apply to every multi-line string and [multi-line raw string](#raw-strings):
+
+- Each newline in the text, whether LF or CRLF, is a single LF in the value.
+- A newline directly after the opening quotes is not part of the value. Every other newline is, including one directly before the closing quotes.
+- If there is a newline directly after the opening quotes, and only whitespace between the last newline and the closing quotes, that whitespace is the **indentation** of the string. It is removed from the start of every line, and is not part of the value itself. A line that does not start with exactly the same whitespace is an error, unless the line is empty or only has whitespace, in which case it becomes an empty line.
+
+These rules apply to the text as it is written. A newline from an escape sequence or an embedded value does not start a line, and neither does one between the braces of an embedded value.
+
+```bconf
+// "Hello\n  world\n"
+message = """
+    Hello
+      world
+    """
+
+// The closing quotes are not indented, so nothing is removed: "    Hello\n"
+indented = """
+    Hello
+"""
+
+// There is no newline before the closing quotes, so nothing is removed: "    Hello"
+no_newline = """
+    Hello"""
+
+// INVALID: The second line has less whitespace than the closing quotes.
+invalid = """
+    Hello
+  world
+    """
+```
+
+### Raw Strings
+
+A **raw string** is a [string](#strings) without [escape sequences](#escape-sequences) or [embedded values](#embedded-values). Every character in it is part of the text, including `\`, `"`, and `$`.
+
+A **single-line raw string** is enclosed in single quotes (`'`). It MAY contain any Unicode character except literal control characters and `'`.
+
+A **multi-line raw string** is enclosed in three single quotes (`'''`). It MAY also contain literal newlines, tab characters, and `'`, and ends at the first `'''`. Its lines follow the rules in [Newlines and Indentation](#newlines-and-indentation).
+
+```bconf
+path = 'C:\Users\me'
+pattern = '^"\d+"$'
+template = 'Hello, ${name}!'  // The text is "Hello, ${name}!"
+
+script = '''
+    #!/bin/sh
+    echo "It's ${HOME}"
+    '''
+```
+
 ### Numbers
 
 Numbers are either **integers** or **floats**. A leading `-` indicates a negative number. A leading `+` is also accepted for positive numbers. If neither prefix is present, the number is positive. Leading zeros are not allowed in the integer part (e.g. `07` is invalid). They are allowed in the fractional part of a float (e.g. `0.05`) and in its exponent (e.g. `1e-07`).
@@ -422,7 +481,7 @@ small_exp = 1e-07
 // INVALID: Consecutive underscores.
 invalid1 = 1__000
 
-// INVALID: Leading underscore (this is an identifier, not a number).
+// INVALID: Leading underscore.
 invalid2 = _1000
 
 // INVALID: Trailing underscore.
@@ -581,7 +640,7 @@ default_hosts = getHost($hosts)
 
 ### Directives
 
-A **directive** is an [identifier](#identifiers) prefixed with `@`, followed by any number of whitespace-separated arguments. Unlike modifier arguments, directive arguments are not limited to values and can include bare [identifiers](#identifiers) as well. An argument that could be read as either is always a value, so `123` is a number and `true` is a boolean. Anything else that is a valid identifier is an identifier, including a malformed number such as `007`. An unrecognized directive is invalid.
+A **directive** is an [identifier](#identifiers) prefixed with `@`, followed by any number of whitespace-separated arguments. An argument is either a [word](#words), or a string, [block](#blocks), [array](#arrays), or [dynamic value](#values). An unrecognized directive is invalid.
 
 Directive arguments are not evaluated before the call. How they are represented to the directive is up to the implementation. Implementations SHOULD let a directive evaluate its arguments on demand, in the scope where the directive was called. A variable, modifier, or resolver written as an argument is not resolved at the point of the call.
 
@@ -619,6 +678,44 @@ retry = @retry 3
 
 // VALID: The contents of the block are added to this one.
 http = { ...@retry 3 }
+```
+
+#### Words
+
+A **word** is a directive argument that is written without quotes, including a number, boolean, or null. It is a sequence of one or more printable characters, excluding:
+
+- any character with the Unicode `White_Space` or `Default_Ignorable_Code_Point` property;
+- the sequence `=>`;
+- the following reserved characters:
+
+```
+"  $  '  (  )  ,  ;  [  \  ]  `  {  |  }
+```
+
+A word continues until the first of these, and can only be followed directly by whitespace, a newline, the end of the document, `,`, `;`, `)`, `]`, `}`, `|`, or `=>`. Anything else directly after a word is an error. The one exception is an [identifier](#identifiers) followed by `(`, which is a [modifier](#modifiers).
+
+A word MUST NOT start with `=`, `?=`, or `...`. An argument that starts with `@` is a nested directive, and `//` at the start of an argument begins a [comment](#comments).
+
+If all of a word is a valid [number](#numbers), [boolean](#booleans), or [null](#null), it also has that value. Any other word has no value, including a malformed number such as `007`. It is not a [string](#strings) either, so using it where a value is required is an error. Implementations MUST let a directive read both the text of a word, exactly as it was written, and its value. A number that is out of [range](#range-and-precision) is only an error if the directive reads its value.
+
+The directives in this example are custom and produce no result.
+
+```bconf
+@run docker run -p 8080:80 nginx:latest
+@fetch https://example.com/a?b=1#top  // `//` is part of the word
+
+// The text of the last word is "1.10", and its value is the float 1.1.
+@run git tag 1.10
+
+// Strings as arguments.
+$dir = "dist"
+@run npm install "@types/node" "--prefix=${$dir}"
+
+// INVALID: A word cannot contain `$`.
+@run npm install --prefix=$dir
+
+// INVALID: @import needs a string, and a word is not one.
+$base = @import ./base.bconf
 ```
 
 #### Discardable Results

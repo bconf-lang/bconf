@@ -19,7 +19,7 @@ Types only describe. They never change a value, so they cannot be used to set de
 - **`type`** is the type to start from. It is either the name of a [built-in type](#built-in-types), or a [variable](./spec.md#variables) that holds a type, and never a [literal](#literals-as-types).
 - **`layout`** is what to add or change (see [Layouts](#layouts)). Without a layout, the type is returned as it is. The layout MUST be written directly in the call, as a block or as a short form (a [resolver](./spec.md#resolvers) or an array). It cannot be a variable or another dynamic value, so `@type int : $limits` is an error.
 
-The colon MUST have whitespace on both sides, because it is an ordinary bare identifier argument of the directive. In `@type null`, the argument is the literal `null` rather than an identifier, since an argument that could be either is always a value. `@type` accepts it as the name of the built-in type.
+The colon MUST have whitespace on both sides, because it is an ordinary [word](./spec.md#words). The name of a built-in type is the text of a word, including in `@type null`.
 
 A custom type is declared by assigning it to a variable, and is shared between files with [@export](./builtins.md#export) and [@import](./builtins.md#import) like any other value. Writing `@type` as a statement is an error, because nothing uses the type it returns.
 
@@ -61,7 +61,7 @@ Without a layout, a built-in type matches any value of its kind. `@type int` is 
 | `block` | A [block](./spec.md#blocks) | Its keys, see [Block layouts](#block-layouts) |
 | `self` | The block type it is in, see [Types that contain themselves](#types-that-contain-themselves) | None |
 | `modifier`, `directive` | Not a value, see [Modifier and directive types](#modifier-and-directive-types) | `name`, `desc`, `params`, `rest`, `returns`, and `discardable` for a directive |
-| `ident` | A bare [identifier](./spec.md#identifiers), only as a parameter of a directive | None |
+| `word` | Any [word](./spec.md#words), only in the type of a parameter of a directive | None |
 | `void` | Nothing, only as the result of a directive or the `rest` of an array | None |
 
 These names only have a meaning as the first argument of `@type` or `@schema`. Wherever else a type is expected, such as inside another type, it is written in one of three ways: as a variable that holds a type, with its own `@type`, or as a [literal](#literals-as-types).
@@ -341,7 +341,7 @@ A custom modifier or directive is described with these details:
 - **`returns`** is the type it produces. For a directive, `void` means that it produces no result, and `@type null` means that it produces an explicit `null`. The default is `@type any`.
 - **`discardable`** is `true` for a directive that is [discardable](./spec.md#discardable-results). The default is `false`. A modifier does not have it.
 
-A parameter has a `name`, a `desc`, a `type`, and `optional`, with the defaults `null`, `null`, `@type any`, and `false`. An optional parameter can be left out, and MUST come after the required ones. `rest` has the same details, except for `optional`. For a directive, the type `ident` matches an argument that is written as a bare identifier.
+A parameter has a `name`, a `desc`, a `type`, and `optional`, with the defaults `null`, `null`, `@type any`, and `false`. An optional parameter can be left out, and MUST come after the required ones. `rest` has the same details, except for `optional`. For a directive, the type `word` matches any argument that is written as a [word](./spec.md#words). Every other type matches the value of the argument, so `8080` matches both `word` and `int`.
 
 ```bconf
 // secret("db/password")
@@ -358,7 +358,7 @@ $secret = @type modifier : {
 // @deny ssh ftp
 $deny = @type directive : {
     name = "deny"
-    rest = { name = "service"; type = @type ident }
+    rest = { name = "service"; type = @type word }
     returns = @type void
 }
 
@@ -437,7 +437,7 @@ $deny = {
     name = "deny"
     desc = null
     params = []
-    rest = { name = "service"; desc = null; type = { kind = "ident" } }
+    rest = { name = "service"; desc = null; type = { kind = "word" } }
     returns = { kind = "void" }
     discardable = false
 }
