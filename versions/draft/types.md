@@ -61,7 +61,7 @@ Without a layout, a built-in type matches any value of its kind. `@type int` is 
 | `float` | A float | `min`, `max`, `values` |
 | `boolean` | `true` or `false` | `values` |
 | `null` | `null` | None |
-| `array` | An [array](./spec.md#arrays) | `min`, `max`, `values`, `rest` |
+| `array` | An [array](./spec.md#arrays) | `min`, `max`, `items`, `rest` |
 | `block` | A [block](./spec.md#blocks) | Its keys, see [Block layouts](#block-layouts) |
 | `self` | The block type it is in, see [Types that contain themselves](#types-that-contain-themselves) | None |
 | `modifier`, `directive` | Not a value, see [Modifier and directive types](#modifier-and-directive-types) | `name`, `desc`, `params`, `rest`, `returns`, and `discardable` for a directive |
@@ -102,14 +102,14 @@ The layout of every type except `block` is a normal block with those details, so
 | `min`, `max` | `string`, `number`, `int`, `float`, `array` | `null` | Limits the value of a number, the length of a string, or the number of items in an array. Both are inclusive, and `null` means no limit. |
 | `values` | `string`, `number`, `int`, `float`, `boolean` | `null` | An array of the allowed values, which MUST match the type themselves. `null` allows every value. |
 | `values` | `any` | `null` | An array of types. The value MUST match at least one of them. `null` allows every value. |
-| `values` | `array` | `[]` | An array with the type of each item, in order. These items are required. |
+| `items` | `array` | `[]` | An array with the type of each item, in order. These items are required. |
 | `rest` | `array` | `@type any` | The type of any further items. `@type void` means that there cannot be any. |
 
 Lengths are counted in the same way as [len()](./builtins.md#len), and values are compared in the same way as [eq()](./builtins.md#eq). The following rules apply to the type that results from the layout, including the details it keeps from the original type:
 
 - A `min` that is greater than `max` is an error.
 - In a `string`, `number`, `int`, or `float`, an allowed value in `values` that is outside of `min` and `max` is an error.
-- In an `array`, a `max` that is less than the number of items in `values` is an error. If `rest` is `@type void`, a `min` that is greater than that number is an error too.
+- In an `array`, a `max` that is less than the number of types in `items` is an error. If `rest` is `@type void`, a `min` that is greater than that number is an error too.
 
 The details of modifiers and directives are in [Modifier and directive types](#modifier-and-directive-types).
 
@@ -135,7 +135,7 @@ $Invalid = @type int : { min = 5; values = [1] }
 $Invalid = @type $Mode : { max = 3 }
 
 // INVALID: Two items are required, but `max` only allows one.
-$Invalid = @type array : { values = [@type int, @type int]; max = 1 }
+$Invalid = @type array : { items = [@type int, @type int]; max = 1 }
 
 // INVALID: There is no colon before the layout.
 $Invalid = @type int { min = 1 }
@@ -143,7 +143,7 @@ $Invalid = @type int { min = 1 }
 
 ### Short forms
 
-When only the values matter, the layout can be written in a shorter way. A short form always expands to the details above, so the type that is stored is the same. All other details are kept as they are.
+A layout that only sets `values`, or the `items` and `rest` of an array, can be written in a shorter way. A short form always expands to the details above, so the type that is stored is the same. All other details are kept as they are.
 
 **Allowed values** are written as a [resolver](./spec.md#resolvers). It lists every value and is not resolved to one of them, so its branches cannot have conditions. For most types, each branch is a single value. For `any`, each branch is a type, and can be written as a [literal](#literals-as-types).
 
@@ -190,9 +190,9 @@ mode = 1
 
 | Short form | Expands to |
 | --- | --- |
-| `@type array : [...@type string]` | `@type array : { values = []; rest = @type string }` |
-| `@type array : [@type int, ...@type string]` | `@type array : { values = [@type int]; rest = @type string }` |
-| `@type array : [@type int, @type int]` | `@type array : { values = [@type int, @type int]; rest = @type void }` |
+| `@type array : [...@type string]` | `@type array : { items = []; rest = @type string }` |
+| `@type array : [@type int, ...@type string]` | `@type array : { items = [@type int]; rest = @type string }` |
+| `@type array : [@type int, @type int]` | `@type array : { items = [@type int, @type int]; rest = @type void }` |
 
 Because every detail is always there, they can be read from a variable without knowing how the type was written:
 
@@ -485,7 +485,7 @@ $Server = {
             kind = "array"
             min = null
             max = null
-            values = []
+            items = []
             rest = { kind = "string"; min = null; max = null; values = null }
         }
     }
