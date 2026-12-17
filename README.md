@@ -39,7 +39,7 @@ $db = {
 
 environment = $env
 
-server {
+server = {
     host = "api.${$shared.$domain}"
     port = int(env("PORT", "8080"))
     tls  // The same as `tls = true`
@@ -48,8 +48,8 @@ server {
 // Change a single value in a block that comes from base.bconf.
 logging.level = ($is_prod => "warn" | "debug")
 
-database {
-    primary {
+database = {
+    primary = {
         ...$db
         host = "primary.db.internal"
     }
@@ -61,17 +61,20 @@ database {
 }
 
 // Add to a list that base.bconf started.
-plugins << {
-    name = "cors"
-    allowed_origins = [...$shared.$origins, "https://staging.example.com"]
-}
+plugins = [
+    ...ref("plugins"),
+    {
+        name = "cors"
+        allowed_origins = [...$shared.$origins, "https://staging.example.com"]
+    },
+]
 ```
 
 ## Compared to Other Languages
 
 bconf sits somewhere between a data-serialization format and a programming language. At its core, it is a data-serialization format since only a hash map is produced from a document. Unlike other formats though, there is an emphasis on features that are more programming language like, such as variables, directives and modifiers. However, basically everything else is missing from what you'd expect a full-featured programming language to have, such as arithmetic and equality operators.
 
-Unlike other data-serialization formats, bconf does not require a strict hierarchy of values to define deeply nested values. Values can be assigned using nested keys and array indexes. Keys can have values conditionally assigned if no value is present at the key, and arrays can also have values pushed to them with an append operator.
+Unlike other data-serialization formats, bconf does not require a strict hierarchy of values to define deeply nested values. Values can be assigned using nested keys and array indexes. Keys can have values conditionally assigned if no value is present at the key, and new values can be built from existing ones with spreads.
 
 Features often used in tandem when creating configuration with data-serialization formats, such as extending files and referencing other values, are typically implementation specific and non-portable. However, features like this are standardized in bconf, ensuring the same set of features can be used regardless of parser or language.
 

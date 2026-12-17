@@ -138,7 +138,7 @@ The following rules always apply:
 The selection block is an allowlist. It MUST be written as a literal block, not a variable or other dynamic value. It MAY contain any mix of the following, along with comments and empty statements. Anything else is an error.
 
 - **Value selections**: a single bare or quoted key, selecting that top-level value. Dotted keys and array indexes are not allowed. A quoted key MAY contain embedded values, which are resolved in the scope where the `@import` is called.
-- **Variable selections**: `$name` or `$$name`, selecting that exported variable. Only variables exported by the file can be selected.
+- **Variable selections**: `$name`, selecting that exported variable. Only variables exported by the file can be selected.
 - **A rest binding**: `...$name`, described in the next section.
 
 Items are selected by name. A selection block cannot rename an item, change its value, or select a nested value. Selecting a value or variable that the file does not provide is an error. A selection block that is empty (`{ }`) returns an empty block.
@@ -162,7 +162,7 @@ $key = "timeout"
 
 #### Rest binding
 
-A selection block MAY end with a **rest binding**: `...` followed by a variable key, such as `...$rest` or `...$$rest`. The rest captures everything that the selection did not take: both the remaining values and the remaining exported variables.
+A selection block MAY end with a **rest binding**: `...` followed by a variable key, such as `...$rest`. The rest captures everything that the selection did not take: both the remaining values and the remaining exported variables.
 
 - The rest name MUST be a variable key. A bare or quoted name is invalid.
 - The rest MUST be the last item in the selection block and MAY appear at most once.
@@ -194,13 +194,13 @@ Exports variables from the current file so that other files can import them. `@e
 The `variables` argument MUST be written as a literal block, not a variable or other dynamic value. It MAY contain the following, along with comments and empty statements. Anything else is an error.
 
 - **A standalone variable key**, such as `$host`, exports the variable of that name from the scope where `@export` is called. It is an error if that variable does not exist. It MUST be a single variable key, so dotted keys and array indexes, such as `$cfg.host` or `$ports[0]`, are not allowed.
-- **A variable assignment**, such as `$name = "value"`, exports a new variable with that name and value. Every form of assignment counts, including `$name << "value"`, `$name.key = "value"`, and `$name { ... }`. The new variable exists only inside the `@export` block, so later statements in the block can use it but the rest of the file cannot.
+- **A variable assignment**, such as `$name = "value"`, exports a new variable with that name and value. Every form of assignment counts, including `$name ?= "value"` and `$name.key = "value"`. The new variable exists only inside the `@export` block, so later statements in the block can use it but the rest of the file cannot.
 
 Inside `@export`, a standalone key is not shorthand for `true`. The value `true` is only exported by an explicit assignment, such as `$host = true`.
 
 Values are captured when `@export` is evaluated, so later changes to a variable are not exported.
 
-Exporting a name that is already exported replaces the earlier value, following the last-assign-wins rule. Constants cannot be reassigned, so exporting the same `$$name` twice is an error.
+Exporting a name that is already exported replaces the earlier value, following the last-assign-wins rule.
 
 ```bconf
 $host = "localhost"
@@ -212,7 +212,7 @@ $port = 8080
 // Declare and export inline. These variables exist only inside this block.
 @export {
     $env = "prod"
-    $$another_env = $env  // VALID: $env is declared earlier in this block
+    $another_env = $env  // VALID: $env is declared earlier in this block
 }
 
 // VALID: Replaces the $host exported above.
@@ -252,7 +252,7 @@ Syntax: `ref(key: string)`
 
 Returns: `any`
 
-Looks up a value in the current document by key path and returns a [copy](./spec.md#terminology) of it. The `key` argument is a bconf key path, which can include dotted keys, array indexes, and variable keys. It always starts from the root of the document. A block or array that is still being assigned can be only partly filled in (see [Evaluation Order](./spec.md#evaluation-order)). `null` is considered a defined value and is returned as-is.
+Looks up a value in the current document by key path and returns a [copy](./spec.md#terminology) of it. The `key` argument is a key path with the same syntax as the key of a [key-value pair](./spec.md#key-value-pairs). It always starts from the root of the document, so a variable at its start is one that is declared at the top level. A block or array that is still being evaluated cannot be read (see [Evaluation Order](./spec.md#evaluation-order)). `null` is considered a defined value and is returned as-is.
 
 Fails if no value has been assigned at the specified key path at the time of the call, or if the string is not a valid key path.
 
@@ -260,9 +260,9 @@ Fails if no value has been assigned at the specified key path at the time of the
 $region = "us-east"
 region = ref("$region")  // "us-east"
 
-config {
-    server.timeout = 20
-    delay = ref("config.server.timeout")  // 20, the path is absolute to the root.
+config.server.timeout = 20
+config.client = {
+    timeout = ref("config.server.timeout")  // 20, the path is absolute to the root.
 
     // INVALID: No value has been assigned at this path.
     missing = ref("server.timeout")
@@ -570,7 +570,7 @@ Returns: `string []`
 Returns the top-level keys of the block, sorted in ascending order by Unicode code point. Keys of nested blocks are not included. Returns an empty array if the block has no keys.
 
 ```bconf
-$cfg = { host = "localhost"; port = 8080; tls { enabled = true } }
+$cfg = { host = "localhost"; port = 8080; tls = { enabled = true } }
 k = keys($cfg)   // ["host", "port", "tls"]
 ```
 
@@ -596,7 +596,7 @@ Returns: `[key: string, value: any] []`
 Returns a `[key, value]` array for each top-level entry of the block. The same rules as for [values()](#values) apply to the order, nested blocks, copies, and a block with no keys.
 
 ```bconf
-$cfg = { host = "localhost"; port = 8080; tls { enabled } }
+$cfg = { host = "localhost"; port = 8080; tls = { enabled } }
 
 // [["host", "localhost"], ["port", 8080], ["tls", { enabled = true }]]
 e = entries($cfg)

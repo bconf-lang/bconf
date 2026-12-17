@@ -13,23 +13,22 @@ bconf = [ %xFEFF ] block-body [ comment ]  ; A single leading byte order mark is
 
 identifier = 1*( %x21 / %x23 / %x25-26 / %x2A-2B / %x2D / %x30-3A / %x41-5A / %x5C / %x5E-5F / %x61-7A / %x7E / %xA1-167F / %x1681-1FFF / %x200B-2027 / %x202A-202E / %x2030-205E / %x2060-2FFF / %x3001-D7FF / %xE000-FEFE / %xFF00-10FFFF ) ; No control chars, Unicode whitespace, or special characters (", $, ', (, ), comma, ., /, ;, <, =, >, ?, @, [, ], `, {, |, }) and no U+FEFF
 directive-ident = ATSIGN identifier
-variable-ident = 1*2DOLLARSIGN identifier  ; The prefix is part of the name: $name and $$name are different variables
+variable-ident = DOLLARSIGN identifier
 
 ;
 ; Statements
 ;
 comment = "//" *( HTAB / %x20-7E / %xA0-D7FF / %xE000-10FFFF )  ; Tab + printable chars, no controls
-key-value = key-path *WSP ( "=" / "?=" / "<<" ) *WSP value
-key-value =/ key-path *WSP block
+key-value = key-path *WSP ( "=" / "?=" ) *WSP value
 spread = 3PERIOD spread-source
 spread-source = dynamic-value / array / block
 
 ;
 ; Keys
 ;
-key = ( identifier / variable-ident )
+key = identifier / variable-ident
 key =/ DQUOTE 1*string-content DQUOTE  ; Must not resolve to an empty string
-key-path = key *( index / ( PERIOD key ) )  ; Variable keys may appear at any position, for reads and writes
+key-path = key *( index / ( PERIOD key ) )  ; Variable keys may appear at any position
 index = LBRACKET trivia integer trivia RBRACKET  ; Trivia may appear inside the brackets
 
 ;
@@ -39,7 +38,7 @@ value = primitive / dynamic-value / block / array
 primitive = string / number / boolean / null
 dynamic-value = modifier / variable-path / resolver / directive
 
-variable-path = variable-ident *( index / ( PERIOD key ) )  ; May appear as a value or as the start of an assignment target
+variable-path = variable-ident *( index / ( PERIOD key ) )  ; A path used as a value
 
 modifier = identifier LPAREN trivia [ modifier-item *( trivia COMMA trivia modifier-item ) [ trivia COMMA ] ] trivia RPAREN  ; The name may not be true, false, or null
 modifier-item = value / spread

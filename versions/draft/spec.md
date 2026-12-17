@@ -78,10 +78,12 @@ C-style block comments (`/* ... */`) are not supported.
 Trivia MAY appear inside blocks, index brackets, arrays, modifier argument lists, resolvers, and embedded values (`${...}`).
 
 ```bconf
-// The same as: foo[0] = "first"
+foo = ["first", "second"]
+
+// The same as: foo[0] = "1st"
 foo[ // This is a comment.
     0
-] = "first"
+] = "1st"
 ```
 
 Directive arguments are the exception: only whitespace can separate them, so a newline or comment ends the arguments of a directive. An individual argument, such as a block or array, can still span several lines.
@@ -111,17 +113,19 @@ bare-key = "value"       // The key is the string "bare-key"
 
 A key-value pair consists of a [key](#keys) on the left, an [operator](#assignment-operators) in the middle, and a [value](#values) on the right. Everything in the output comes from a key-value pair, whether it is written directly or merged in by a [spread](#spreads). Pairs whose key path includes a variable key set [variables](#variables) and never appear in the output.
 
-There are two shorthands. The assignment operator MAY be omitted when the value is a [block](#blocks): the block follows the key directly. A standalone key with no operator at all is shorthand for assigning `true` to that key.
+A standalone key with no operator and no value is shorthand for assigning `true` to that key. Every other value requires an operator.
 
 ```bconf
 // Shorthand for: enabled = true
 enabled
 
-// Shorthand for: config = { host = "localhost"; port = 8080 }
+config = { host = "localhost"; port = 8080 }
+
+// INVALID: There is no operator.
 config { host = "localhost"; port = 8080 }
 ```
 
-In every form, the key, the operator (if any), and the start of the value MUST be on the same line, separated only by optional whitespace. The value itself MAY span several lines. Newlines MAY also appear inside a key's index brackets and embedded values.
+The key, the operator (if any), and the start of the value MUST be on the same line, separated only by optional whitespace. The value itself MAY span several lines. Newlines MAY also appear inside a key's index brackets and embedded values.
 
 Assigning a key that already has a value is valid. The new value replaces the old one. This is referred to as the **last-assign-wins** rule.
 
@@ -133,7 +137,7 @@ A key is one of the following:
 
 - A **bare key**: any [identifier](#identifiers).
 - A **quoted key**: a [single-line string](#strings). A quoted key MUST NOT resolve to an empty string. Multi-line strings are not valid as keys.
-- A **variable key**: a [variable identifier](#variables), prefixed with `$` or `$$`.
+- A **variable key**: a [variable identifier](#variables), prefixed with `$`.
 
 ```bconf
 $prefix = "app"
@@ -159,7 +163,7 @@ The identifiers `true`, `false`, and `null` are valid bare keys. When used as a 
 
 #### Dotted Keys
 
-Bare and quoted keys can be chained with dots (`.`) to create **dotted keys**. Each segment separated by a dot creates a nested block at that level if one does not already exist. If the existing value at that level is not a block, it is replaced with a new block. The value is assigned at the depth of the final key.
+Bare and quoted keys can be chained with dots (`.`) to create **dotted keys**. The value is assigned at the depth of the final key. Every segment before it refers to a block, which is created if the key has no value yet. If the key already has a value that is not a block, including `null`, the assignment is an error.
 
 ```bconf
 // Equivalent to: a = { b = { c = "value" } }
@@ -167,53 +171,51 @@ a.b.c = "value"
 
 // Quoted and bare keys can be mixed in a chain.
 a."b".c = "value"
+
+// INVALID: `name` holds a string, not a block.
+name = "demo"
+name.first = "value"
 ```
 
-Variable keys MAY also appear at any position in a key path. See [Variable Paths](#variable-paths) for what they refer to and when they can be written.
+Variable keys MAY also appear at any position in a key path. See [Variable Paths](#variable-paths).
 
 #### Array Indexes
 
-An **array index** can follow any key segment to assign a value at a specific position in an array. The syntax is the key followed by an integer wrapped in square brackets (`[0]`). Indexes can be chained for multi-dimensional access.
+An **array index** can follow any key segment to assign to an existing item of an array. The syntax is the key followed by an integer wrapped in square brackets (`[0]`). Indexes can be chained for multi-dimensional access.
 
-Indexes are zero-based. Positive indexes count from the start of the array; negative indexes count from the end. The `+` prefix is allowed on positive indexes. If the key does not already hold an array, one is created. If the index is beyond the current length of the array, the array is extended and padded with `null` as needed. This applies to both positive and negative out-of-bounds indexes.
+Indexes are zero-based. Positive indexes count from the start of the array; negative indexes count from the end, so `-1` is the last item. The `+` prefix is allowed on positive indexes.
 
-Negative indexes can also be read, so `$arr[-1]` is the last item of `$arr`. Unlike assigning, reading never extends the array. Reading a position that has no item, such as `$arr[-2]` when `$arr` has one item, is an error.
+An index MUST refer to an item that exists. It is an error if the key does not hold an array, or if the array has no item at that position. The same applies when an index is read.
 
 ```bconf
-// Creates an array and assigns at index 0: ["first"]
-foo[0] = "first"
+foo = ["first", "second", "third"]
+foo[1] = "2nd"   // ["first", "2nd", "third"]
+foo[-1] = "3rd"  // ["first", "2nd", "3rd"]
 
-// Appends to the existing array: ["first", "second"]
-foo[1] = "second"
+// Multi-dimensional access: [[1, 2], [0, 4]]
+multi = [[1, 2], [3, 4]]
+multi[1][0] = 0
 
-// Index 4 is out of bounds, so the array is padded:
-// ["first", "second", null, null, "third"]
-foo[4] = "third"
+// Dotted keys can follow an index: [{ host = "localhost"; port = 8080 }]
+servers = [{ host = "localhost" }]
+servers[0].port = 8080
 
-// Negative index: counts from the end, so -2 replaces position 3 here.
-// ["first", "second", null, "fourth", "third"]
-foo[-2] = "fourth"
+// INVALID: The last item of foo is at index 2.
+foo[3] = "4th"
 
-// Negative index out of bounds: array is padded at the front.
-// ["fifth", null, "first", "second", null, "fourth", "third"]
-foo[-7] = "fifth"
-
-// Multi-dimensional access: [null, [null, "nested"]]
-multi[1][1] = "nested"
+// INVALID: bar does not hold an array.
+bar[0] = "first"
 ```
 
 ### Assignment Operators
 
 The **assignment** operator (`=`) assigns the value to the key, replacing any existing value.
 
-The **push** operator (`<<`) appends a value to the end of an array held at the key. If the key does not already hold an array, a new one is created first, replacing any existing value if needed.
-
 The **conditional assignment** operator (`?=`) assigns the value to the key only if the key has not already been assigned a value. If the key already has a value, including `null`, the statement is a no-op and the value on the right is not evaluated.
 
 ```bconf
-key = "value"
-key << "first"       // key is ["first"]
-key << "second"      // key is ["first", "second"]
+key = "first"
+key = "second"       // key is now "second"
 mode ?= "default"    // mode has no prior value, so it is "default"
 mode ?= "ignored"    // mode remains "default"
 empty = null
@@ -226,93 +228,41 @@ port ?= int(env("PORT"))
 
 ### Evaluation Order
 
-Regular keys and [variables](#variables) differ in what can be read while a new value is being assigned.
-
-**Regular keys are places in the document.** When a block or array literal is written directly as the value of a regular key, the key is set to an empty block or array first, and is then filled in as each statement or item is evaluated. [ref()](./builtins.md#ref) and [defined()](./builtins.md#defined) see the document exactly as it is at that moment, including the part filled in so far. The key's previous value is already gone.
+A value is fully evaluated before it is assigned. Until then, the key or [variable](#variables) being assigned keeps its previous value. If it has none, reading it is an error, and [defined()](./builtins.md#defined) returns `false`. This applies to every kind of value and every key path.
 
 ```bconf
-config { a = 1; b = 2 }
-
-config {
-    b = 3
-    c = ref("config.b")     // 3
-    copy = ref("config")    // { b = 3; c = 3 }, the block so far
-
-    // INVALID: The block that held a was replaced.
-    d = ref("config.a")
-}
-```
-
-Only the key being assigned is emptied. Blocks around it are unchanged.
-
-```bconf
-app { name = "demo"; server { port = 80 } }
-
-app.server {
-    title = ref("app.name")        // "demo"
-
-    // INVALID: app.server was replaced, so it has no port.
-    port = ref("app.server.port")
-}
-```
-
-Assigning to an array index works the same way. Only the item at that index is emptied and filled in.
-
-```bconf
-servers[0] = {
-    host = "localhost"
-    url = "http://${ref("servers[0].host")}"  // "http://localhost"
-}
-```
-
-An item written in an array literal or pushed with `<<` is different: it is fully evaluated before it is added to the array. It can therefore read the items before it, but not itself.
-
-```bconf
-list = [1, 2, ref("list[0]")]  // [1, 2, 1]
-
-jobs = [
-    { id = 1 },
-    { id = 2; needs = ref("jobs[-1].id") },  // needs is 1, from the item before it
-]
-
 ports = [80]
+ports = [...ref("ports"), 443]  // [80, 443]
 
-// The old array is already gone, so this is [443]. `ports << 443` appends instead.
-ports = [...ref("ports"), 443]
-```
-
-Every other kind of value, such as a modifier, directive, or resolver, is fully evaluated before it is assigned. It can read the key's previous value, but not itself. The same is true of any blocks or arrays inside it.
-
-```bconf
-config { host = "localhost" }
-config = ref("config.host")  // config is now "localhost"
-```
-
-**Variables are values.** A variable only changes once its new value has been fully evaluated, even when that value is a block or array. Until then, reading the variable gives the value it had before the statement. If the statement [shadows](#scopes) a variable from an outer block, that is the outer variable's value. If there is no earlier value, reading the variable is an error, and [defined()](./builtins.md#defined) returns `false`.
-
-The same rules apply when a variable is read with [ref()](./builtins.md#ref), and when assigning to any key path that includes a variable key, such as `$x.a`.
-
-```bconf
 $name = "DEMO"
-$name = lower($name)          // "demo"
-
-$ports = [80]
-$ports = [...$ports, 443]     // [80, 443]
+$name = lower($name)            // "demo"
 
 $x = { host = "localhost" }
-$x = { ...$x; port = 80 }     // { host = "localhost"; port = 80 }
-
-inner {
-    $x = { host = "example.com"; previous = $x.host }
-    previous = $x.previous    // "localhost", read from the outer $x
-}
+$x = { ...$x; port = 80 }       // { host = "localhost"; port = 80 }
 
 // INVALID: $y and $list have no value until the whole block or array has been evaluated.
 $y = { a = 1; b = $y.a }
 $list = [1, $list[0]]
+```
 
-// VALID: A variable inside the block can be used instead.
-$z = { $a = 1; a = $a; b = $a }
+The statements of a block are evaluated in order, in the [scope](#scopes) of that block. A block or array becomes part of the document when it is assigned, and [ref()](./builtins.md#ref) and [defined()](./builtins.md#defined) cannot read it before then.
+
+```bconf
+app = {
+    $name = "demo"
+    name = $name            // "demo"
+    server = { id = $name }
+
+    // INVALID: app has no value until the whole block has been evaluated.
+    title = ref("app.name")
+}
+
+// VALID: app has been assigned.
+title = ref("app.name")     // "demo"
+app.server = {
+    title = ref("app.name") // "demo"
+    previous = ref("app.server.id")  // "demo", app.server is still the block from above
+}
 ```
 
 ---
@@ -328,7 +278,7 @@ A **block** is a collection of statements enclosed in curly braces (`{}`). Valid
 Statements are separated by newlines or semicolons. The closing `}` of a block, or the end of the file at the top level, also ends the final statement. A semicolon MAY also appear on its own, any number of times in a row. This is an **empty statement**, which is valid anywhere a statement is and has no effect.
 
 ```bconf
-config {
+config = {
     host = "localhost"           // Newline-delimited statement.
     port = 8080; debug = false   // Semicolon-delimited on one line.
     ;;;;                         // Empty statements produce no output.
@@ -337,12 +287,12 @@ config {
 
 #### Scopes
 
-Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read or write them (see [Variable Paths](#variable-paths)). Key-value assignments and anything merged in by a spread are also local to the block's scope.
+Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read and write them (see [Variable Paths](#variable-paths)). Key-value assignments and anything merged in by a spread are also local to the block's scope.
 
 ```bconf
 $env = "prod"
 
-server {
+server = {
     $timeout = 30
     timeout = $timeout  // VALID: Declared in this block.
     active = $env       // VALID: Inherited from the parent scope.
@@ -352,18 +302,18 @@ server {
 default_timeout = $timeout
 ```
 
-An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. The new variable starts with no value, and nothing is copied from the outer one. Until it is declared, including in the value being assigned to it, the name still refers to the outer variable. This applies to every assignment operator and to nested paths such as `$x.a = 1`. It applies to constants too: the first assignment in the inner block declares a new constant, and any later change to it is an error.
+An assignment to a variable from an inner block declares a new variable in that block when the same name is visible from an outer block (shadowing). The outer variable is unchanged. The new variable starts with no value, and nothing is copied from the outer one. Until it is declared, including in the value being assigned to it, the name still refers to the outer variable. This applies to every assignment operator and to nested paths such as `$x.a = 1`.
 
 ```bconf
 $ports = [80]
 
-inner {
-    before = $ports  // [80], $ports is not declared in this block yet
-    $ports << 443    // declares a new $ports in this block
-    after = $ports   // [443]
+inner = {
+    before = $ports            // [80], $ports is not declared in this block yet
+    $ports = [...$ports, 443]  // Declares a new $ports, using the value of the outer one
+    after = $ports             // [80, 443]
 }
 
-outer = $ports       // [80]
+outer = $ports                 // [80]
 ```
 
 ### Arrays
@@ -545,15 +495,13 @@ An implementation where `null` has no natural equivalent MAY choose its own repr
 
 ### Variables
 
-A **variable** is an [identifier](#identifiers) prefixed with `$` or `$$`. The prefix is part of the name, so `$x` and `$$x` are different variables. Variables are declared using the same syntax as [key-value pairs](#key-value-pairs) but are **not** included in the output. Using a variable as a value always produces a [copy](#terminology) of its value.
+A **variable** is an [identifier](#identifiers) prefixed with `$`. Variables are declared using the same syntax as [key-value pairs](#key-value-pairs) but are **not** included in the output. Using a variable as a value always produces a [copy](#terminology) of its value.
 
-A variable MUST be declared before it is used, and follows the rules in [Scopes](#scopes). Variable declarations accept the same [assignment operators](#assignment-operators) as keys, including `<<` and `?=`.
-
-A variable prefixed with a single `$` is **mutable**. Its value MAY be reassigned any number of times after the initial declaration. A variable prefixed with `$$` is a [constant](#constants).
+A variable MUST be declared before it is used, and follows the rules in [Scopes](#scopes). Variable declarations accept the same [assignment operators](#assignment-operators) as keys. The value of a variable MAY be reassigned any number of times after it is declared.
 
 ```bconf
 $domain = "localhost"
-$domain = "example.com"  // VALID: Mutable variables can be reassigned.
+$domain = "example.com"  // VALID: Variables can be reassigned.
 
 // INVALID: $host is used before it is declared.
 server.host = $host
@@ -570,40 +518,21 @@ a = $base.$name  // "base", read directly from the original block
 // INVALID: $copy only has `host`.
 b = $copy.$name
 
-server {
+server = {
     ...$base             // Only adds `host`.
     $name = $base.$name  // Brings the variable into this block.
 }
-```
-
-#### Constants
-
-A **constant** is prefixed with `$$`. Its first assignment declares it, whichever operator or path is used, so `$$LIST << 1` and `$$CONFIG.port = 8080` are both valid declarations. Once declared, its value MUST NOT be changed, including any nested values accessed via dotted keys or array indexes. A `?=` that is a no-op changes nothing, so it is not an error.
-
-```bconf
-$$CONFIG = { port = 8080 }
-server.port = $$CONFIG.port  // 8080
-
-// INVALID: Cannot reassign a constant.
-$$CONFIG = { port = 443 }
-
-// INVALID: Cannot modify a constant's nested values.
-$$CONFIG.port = 443
-
-// VALID: $mutable_config is a copy, so it can be changed.
-$mutable_config = $$CONFIG
-$mutable_config.port = 443
 ```
 
 #### Variable Paths
 
 A path used as a value MUST begin with a variable, so `config.$subkey` is invalid as a value.
 
-After the leading variable, the path MAY use any key type at any position, including variable keys. A variable key refers to a variable declared in the block the path leads to, not in the scope that contains it. For example, `$cfg.$host` reads `$host` from the block that `$cfg` holds (such as an imported block), and `$c.a.$b` reads `$b` from the block `a` inside `$c`. If the block does not declare that variable, it is an error. A bare key in the same position reads from the block's output instead.
+After the leading variable, a path used as a value MAY use any key type at any position, including variable keys. A variable key refers to a variable declared in the block the path leads to, not in the scope that contains it. For example, `$cfg.$host` reads `$host` from the block that `$cfg` holds (such as an imported block), and `$c.a.$b` reads `$b` from the block `a` inside `$c`. If the block does not declare that variable, it is an error. A bare key in the same position reads from the block's output instead.
 
-Variable keys can also be written. The same assignment operators apply at any position: `$cfg.$host = "example.com"`, `$cfg.$ports << 443`, and `$cfg.$timeout ?= 30` are all valid. Writing to a variable that the block does not declare is an error, so `$cfg.$new = 1` fails when `$cfg` does not declare `$new`. Constants still cannot be reassigned or have their nested values changed.
+A path that is assigned to MAY also contain variable keys at any position. A variable key after the first segment assigns the variable of that name in the block before it, and declares it there if that block does not declare it yet.
 
-Reading a key or index that does not exist, such as `$cfg.missing` or `$arr[10]`, is an error. When a path is assigned to instead, missing bare keys, quoted keys, and indexes are created following the same rules as [dotted keys](#dotted-keys) and [array indexes](#array-indexes).
+Reading a key or index that does not exist, such as `$cfg.missing` or `$arr[10]`, is an error. A path that is assigned to follows the same rules as [dotted keys](#dotted-keys) and [array indexes](#array-indexes).
 
 ```bconf
 $config = { $subkey = 123; host = "localhost" }
@@ -660,7 +589,7 @@ A directive MAY produce a result, which MUST be a primitive, a [block](#blocks),
 
 A result MUST NOT itself be a dynamic value, such as a variable or modifier, but it MAY contain them. For example, it can be a string with an embedded value, or a block whose values use variables. These are resolved in the scope where the directive was called. To produce the value of a dynamic value, the directive MUST resolve it first.
 
-When a directive is used as a **value**, its result is the value of the expression. A block or array it produces is evaluated like any other dynamic value (see [Evaluation Order](#evaluation-order)). A produced block is used as it is and not as a copy, so variables declared in it are kept. If the directive produces no result, the value is `null`.
+When a directive is used as a **value**, its result is the value of the expression. A produced block is used as it is and not as a copy, so variables declared in it are kept. If the directive produces no result, the value is `null`.
 
 ```bconf
 // Assuming @exec returns the stdout of the command.
@@ -689,7 +618,7 @@ When a directive is used as a **statement**, it is evaluated only for its effect
 retry = @retry 3
 
 // VALID: The contents of the block are added to this one.
-http { ...@retry 3 }
+http = { ...@retry 3 }
 ```
 
 #### Discardable Results
@@ -769,7 +698,7 @@ This specification does not limit how deeply resolvers can be nested. An impleme
 
 A **spread expression** inserts the contents of a value into the array, block, or modifier argument list that contains it. The syntax is three dots (`...`) followed immediately by a **spread source**. A spread source MUST be one of the following:
 
-- A [variable](#variables), [modifier](#modifiers), [directive](#directives), or [resolver](#resolvers) that produces an array or block.
+- A [variable](#variables) or [variable path](#variable-paths), [modifier](#modifiers), [directive](#directives), or [resolver](#resolvers) that produces an array or block.
 - An inline [array](#arrays) literal (`[...]`).
 - An inline [block](#blocks) literal (`{ ... }`).
 
@@ -786,7 +715,7 @@ dynamic = [...getPorts(), 9000]
 more_ports = [...[8080, 8443], 9000]  // [8080, 8443, 9000]
 
 // VALID: Block spread into a block, including an inline block literal.
-server {
+server = {
     ...$config
     ...{ port = 8080 }
 }
@@ -795,7 +724,7 @@ server {
 @allow [...$ports, "extra.com"]
 
 // INVALID: Array spread into a block.
-server { ...$ports }
+server = { ...$ports }
 
 // INVALID: Block spread into an array.
 all = [...$config, "extra"]
@@ -821,9 +750,9 @@ For arrays, spread elements are inserted at the position of the expression, pres
 $base = { host = "localhost"; port = 8080 }
 $override = { port = 9000 }
 
-server { ...$base; ...$override }  // port is 9000, from $override
-server { ...$base; port = 443 }    // port is 443
-server { port = 443; ...$base }    // port is 8080, from $base
+server = { ...$base; ...$override }  // port is 9000, from $override
+server = { ...$base; port = 443 }    // port is 443
+server = { port = 443; ...$base }    // port is 8080, from $base
 
 $extras = [4, 5, 6]
 result = [1, 2, 3, ...$extras, 7]  // [1, 2, 3, 4, 5, 6, 7]

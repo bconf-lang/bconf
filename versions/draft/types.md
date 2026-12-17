@@ -41,7 +41,7 @@ $Config = @type block : { servers = [...$Server] }
 $types = @import "./types.bconf"
 @schema $types.$Config
 
-servers << { host = "localhost"; port = 8080 }
+servers = [{ host = "localhost"; port = 8080 }]
 ```
 
 ### Built-in types
@@ -213,7 +213,7 @@ Literals can be nested to any depth, so `@type` is only needed for the built-in 
 ```bconf
 $Server = @type block : {
     host = @type string
-    tls { cert = @type string }
+    tls = { cert = @type string }
 }
 
 $Address = @type any : (
@@ -237,7 +237,7 @@ $Example = @type block : {
 }
 
 @schema $Example
-size { min = 1 }
+size = { min = 1 }
 modes = ["dev", "prod"]
 
 // INVALID: Only 8080 matches.
@@ -267,7 +267,7 @@ $Server = @type block : { host ?= @type string; tls = $Tls }
 
 $Replaced = @type $Server : {
     host = @type string         // Now required
-    tls { key = @type string }  // Only has `key`
+    tls = { key = @type string }  // Only has `key`
 }
 
 $Expanded = @type $Server : {
@@ -460,7 +460,7 @@ $Server = @type block : { host = @type string; port ?= @type int }
 
 @schema block : { server = $Server; debug ?= @type boolean }
 
-server {
+server = {
     host = "localhost"
     port = 8080
 }
@@ -480,7 +480,7 @@ Schemas are only checked if the application turns checking on. This applies to t
 
 All schemas are checked together, in one step after the whole document has been evaluated, including the files it imports. Each block is compared with its type as it is at that point:
 
-- Changes made after the `@schema` are included, such as through a [dotted key](./spec.md#dotted-keys) or `<<`. Where in the block the `@schema` is written does not matter, except that the variables it uses MUST already be declared.
+- Changes made after the `@schema` are included, such as through a [dotted key](./spec.md#dotted-keys). Where in the block the `@schema` is written does not matter, except that the variables it uses MUST already be declared.
 - Only the values of the block are checked, not the variables declared in it.
 - A block that has several schemas MUST match all of them.
 - An `@schema` in a [resolver](./spec.md#resolvers) branch that is never reached is not checked.
@@ -490,7 +490,7 @@ A schema belongs to the block it is written in. A copy of that block does not ha
 ```bconf
 $Server = @type block : { host = @type string; port ?= @type int }
 
-server {
+server = {
     @schema $Server
     host = "localhost"
 }
@@ -525,7 +525,7 @@ $Server = @type block : { host = @type string; port ?= @type int }
 
 @schema block : { server = $Server } { strict }
 
-server {
+server = {
     host = "localhost"
 
     // INVALID: The type has no key named `prot`.
