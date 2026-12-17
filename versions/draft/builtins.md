@@ -4,14 +4,15 @@ This file defines the built-in directives and modifiers of bconf. An implementat
 
 ## Notation
 
-Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks any number of arguments. `|` separates alternatives. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The type names are `any`, `string`, `integer`, `float`, `number` (an integer or a float), `boolean`, `null`, `block`, and `array`. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
+Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks one or more arguments. `|` separates alternatives, and a quoted string such as `"start"` is exactly that string. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The type names are `any`, `string`, `integer`, `float`, `number` (an integer or a float), `boolean`, `null`, `block`, and `array`. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
 
-A call to a built-in MUST have every required argument, and MUST NOT have more arguments than its syntax allows.
+A call to a built-in MUST have every required argument, and MUST NOT have more arguments than its syntax allows. An argument whose value does not match its type is an error, and there is no implicit coercion. Arguments of a directive can be dynamic values that resolve to the given type, unless the description requires a literal value.
+
+Wherever a built-in compares an integer with a float, their exact values are compared, without rounding either one.
 
 ```bconf
 // INVALID: eq() takes two arguments.
-invalid1 = eq(1)
-invalid2 = eq(1, 1, 1)
+invalid = eq(1, 1, 1)
 ```
 
 ---
@@ -26,7 +27,7 @@ Returns: nothing (the directive produces no result)
 
 Sets options for the file it is written in. The options only apply to that file, so they have no effect on the files it imports or on a file that imports it.
 
-The `options` argument MUST be a block, or a dynamic value that resolves to one. The following keys are valid. Any other key is an error.
+The following keys are valid in `options`. Any other key is an error.
 
 #### version
 
@@ -41,12 +42,6 @@ Like any other directive, `@bconf` is evaluated where it is written, so everythi
 
 // INVALID: Assuming the implementation does not support version 99.0.
 @bconf { version = "99.0" }
-
-// INVALID: The version must be a string.
-@bconf { version = 0.6 }
-
-// INVALID: `name` is not an option.
-@bconf { name = "app" }
 ```
 
 ### @import
@@ -57,7 +52,7 @@ Returns: `block`
 
 Evaluates another bconf file and returns a block with its resolved values and its `@export` variables. Importing with no selection block returns all of them, and a selection block controls which values and variables are returned.
 
-Like any other [directive](./spec.md#directives), `@import` adds nothing to the document by itself. A [spread](./spec.md#spreads) of the returned block adds its values, but never its variables. Both can be read from a variable that the block is assigned to.
+The directive adds nothing to the document by itself: a [spread](./spec.md#spreads) of the returned block adds its values, but never its variables, and both can be read from a variable that the block is assigned to.
 
 ```bconf
 // Adds every value in the file.
@@ -66,12 +61,9 @@ Like any other [directive](./spec.md#directives), `@import` adds nothing to the 
 // Reads values and variables from the file without adding anything.
 $base = @import "./base.bconf"
 server.host = $base.$host
-
-// INVALID: Nothing uses the returned block.
-@import "./base.bconf"
 ```
 
-The `path` argument is the file to import, given as a file path or a URL. It MUST be a string, or a dynamic value that resolves to one. If the file does not exist or cannot be loaded, the import fails. See [Import paths](#import-paths) for the supported forms and how relative paths work, and [Remote files](#remote-files) for importing over HTTP and HTTPS.
+The `path` argument is the file to import, given as a file path or a URL. If the file does not exist or cannot be loaded, the import fails. See [Import paths](#import-paths) for the supported forms and how relative paths work, and [Remote files](#remote-files) for importing over HTTP and HTTPS.
 
 The referenced file is evaluated in complete isolation. Its variables, directives, and other dynamic expressions are resolved within that file's own scope and have no effect on the current document, and it does not inherit anything from the scope the `@import` is called in.
 
@@ -149,29 +141,24 @@ The selection block is an allowlist. It MUST be written as a literal block, not 
 - **Variable selections**: `$name` or `$$name`, selecting that exported variable. Only variables exported by the file can be selected.
 - **A rest binding**: `...$name`, described in the next section.
 
-Items are selected by name. A selection block cannot rename an item, change its value, or select a nested value. Selecting a value or variable that the file does not provide is an error.
+Items are selected by name. A selection block cannot rename an item, change its value, or select a nested value. Selecting a value or variable that the file does not provide is an error. A selection block that is empty (`{ }`) returns an empty block.
 
 ```bconf
 // --- config.bconf
 $host = "localhost"
-$port = 8080
 timeout = 30
-@export { $host; $port }
+@export { $host }
 
 // --- main.bconf
 // Selects the `timeout` value and the exported `$host` variable.
 $cfg = @import "./config.bconf" { timeout; $host }
 timeout = $cfg.timeout
 server.host = $cfg.$host
-```
 
-```bconf
 // Selects the `timeout` value, using a name from the current document.
 $key = "timeout"
 ...@import "./config.bconf" { "${$key}" }
 ```
-
-A selection block that is empty (`{ }`) returns an empty block.
 
 #### Rest binding
 
@@ -192,7 +179,6 @@ port = 8080
 
 // --- main.bconf
 $cfg = @import "./base.bconf" { host; $level; ...$rest }
-
 ...$cfg.$rest             // merges the unselected values, such as `port`
 debug = $cfg.$rest.$debug // reads an unselected variable
 ```
@@ -227,13 +213,10 @@ $port = 8080
 @export {
     $env = "prod"
     $$another_env = $env  // VALID: $env is declared earlier in this block
-    $localhost = $host
 }
 
 // VALID: Replaces the $host exported above.
-@export {
-    $host = "example.com"
-}
+@export { $host = "example.com" }
 
 // INVALID: Only variables can be exported.
 @export { foo = "bar" }
@@ -241,9 +224,6 @@ $port = 8080
 // INVALID: A standalone key must be a single variable.
 $cfg = { host = "localhost" }
 @export { $cfg.host }
-
-// VALID: The nested value is assigned to a variable.
-@export { $cfg_host = $cfg.host }
 ```
 
 ### @type
@@ -272,31 +252,20 @@ Syntax: `ref(key: string)`
 
 Returns: `any`
 
-Looks up a value in the current document by key path and returns a [copy](./spec.md#terminology) of it. The argument MUST be a string formatted as a valid bconf key path, including dotted keys, array indexes, and variable keys. It always searches from the root of the document, so key paths are always absolute to the root of the document. A block or array that is still being assigned can be only partly filled in (see [Evaluation Order](./spec.md#evaluation-order)). `null` is considered a defined value and is returned as-is.
+Looks up a value in the current document by key path and returns a [copy](./spec.md#terminology) of it. The `key` argument is a bconf key path, which can include dotted keys, array indexes, and variable keys. It always starts from the root of the document. A block or array that is still being assigned can be only partly filled in (see [Evaluation Order](./spec.md#evaluation-order)). `null` is considered a defined value and is returned as-is.
 
 Fails if no value has been assigned at the specified key path at the time of the call, or if the string is not a valid key path.
 
 ```bconf
-server.port = 8080
-
-default_port = ref("server.port")   // 8080
-
-// Dotted paths and array indexes are supported.
-hosts[0] = "localhost"
-first_host = ref("hosts[0]")        // "localhost"
-
-// Variable keys are supported too.
 $region = "us-east"
-region = ref("$region")             // "us-east"
-
-// INVALID: No value has been assigned at this path.
-missing = ref("server.timeout")
+region = ref("$region")  // "us-east"
 
 config {
     server.timeout = 20
+    delay = ref("config.server.timeout")  // 20, the path is absolute to the root.
 
-    // Key path must always be absolute to the root
-    delay = ref("config.server.timeout")
+    // INVALID: No value has been assigned at this path.
+    missing = ref("server.timeout")
 }
 ```
 
@@ -306,18 +275,13 @@ Syntax: `defined(key: string)`
 
 Returns: `boolean`
 
-Checks whether a value has been assigned at the given key path at the time of the call. The argument MUST be a string formatted as a valid bconf key path, including dotted keys, array indexes, and variable keys. Like [ref()](#ref), it always searches from the root of the document. Returns `true` if any value, including `null`, has been assigned at that path, and `false` if the key does not exist. Fails if the string is not a valid key path.
+Returns `true` if any value, including `null`, has been assigned at the given key path at the time of the call, and `false` if the key does not exist. The `key` argument is a key path with the same syntax, root behavior, and failure on an invalid key path as [ref()](#ref).
 
 ```bconf
-server.port = 8080
 server.timeout = null
 
-has_port    = defined("server.port")     // true
-has_timeout = defined("server.timeout")  // true: null is a valid value
-has_host    = defined("server.host")     // false: key does not exist
-
-// INVALID: Not a valid key path.
-invalid = defined("server..host")
+has_timeout = defined("server.timeout")  // true: null is a value
+has_host    = defined("server.host")     // false
 ```
 
 ### env()
@@ -326,14 +290,11 @@ Syntax: `env(name: string, fallback?: string)`
 
 Returns: `string`
 
-Reads an environment variable by name and returns its value as a string. If the environment variable is not set, the optional second argument is returned instead. A variable set to an empty string counts as set. Fails if the environment variable is not set and no fallback is given, or if either argument is not a string.
+Reads an environment variable by name and returns its value as a string. If the environment variable is not set, the optional second argument is returned instead. A variable set to an empty string counts as set. Fails if the environment variable is not set and no fallback is given.
 
 ```bconf
-// Reads the APP_ENV environment variable.
 environment = env("APP_ENV")
-
-// Uses "8080" if PORT is not set.
-port = int(env("PORT", "8080"))
+port = int(env("PORT", "8080"))  // Uses "8080" if PORT is not set.
 
 // INVALID: Assuming `INVALID_NAME` does not exist.
 $env = env("INVALID_NAME")
@@ -345,25 +306,26 @@ Syntax: `string(arg: boolean | number | null | string)`
 
 Returns: `string`
 
-Converts the argument to its string representation. The argument MUST resolve to a primitive value: blocks and arrays are always invalid.
-
-The conversion rules are:
+Converts the argument to its string representation. The conversion rules are:
 
 - `string`: returned as-is.
-- `integer`: the base-10 string representation. Negative numbers keep their `-` sign, and a leading `+` sign is dropped (for example, `-17` gives `"-17"`, and `+17` gives `"17"`).
-- `float`: the shortest base-10 digits that round-trip to the same float, choosing the closest to its value if there are several. The result is always in decimal form and never uses an exponent, so zeros are added where needed (for example, `1e21` gives `"1000000000000000000000.0"`, and `1e-7` gives `"0.0000001"`). There is always at least one digit after the decimal point (for example, `5.0` gives `"5.0"`). Negative numbers keep their `-` sign, and a leading `+` sign is dropped.
+- `integer`: the base-10 string representation. Negative numbers keep their `-` sign, and a leading `+` sign is dropped.
+- `float`: the shortest base-10 digits that round-trip to the same float, choosing the closest to its value if there are several. The result is always in decimal form and never uses an exponent, so zeros are added where needed. There is always at least one digit after the decimal point. Negative numbers keep their `-` sign, and a leading `+` sign is dropped.
 - `true` gives `"true"`, and `false` gives `"false"`.
 - `null` gives `"null"`.
 
 ```bconf
 $world = "world"
 a = string(42)      // "42"
-b = string(-1.5)    // "-1.5"
-c = string(8e3)     // "8000.0"
-d = string(true)    // "true"
-e = string(null)    // "null"
-f = string("hello") // "hello"
-g = string($world)  // "world"
+b = string(+17)     // "17"
+c = string(-1.5)    // "-1.5"
+d = string(8e3)     // "8000.0"
+e = string(1e21)    // "1000000000000000000000.0"
+f = string(1e-7)    // "0.0000001"
+g = string(true)    // "true"
+h = string(null)    // "null"
+i = string("hello") // "hello"
+j = string($world)  // "world"
 
 // INVALID: Blocks and arrays cannot be converted to strings.
 $cfg = { host = "localhost" }
@@ -376,25 +338,20 @@ Syntax: `number(arg: boolean | number | string)`
 
 Returns: `number`
 
-Converts the argument to a number. Blocks, arrays, and `null` are always invalid. The conversion rules are:
+Converts the argument to a number. The conversion rules are:
 
 - `number`: returned as-is.
 - `true` gives `1`, and `false` gives `0`.
 - `string`: MUST strictly follow [integer](./spec.md#numbers) or [float](./spec.md#numbers) syntax, which decides the type of the result. Any character that is not valid in a bconf number literal is invalid, including surrounding whitespace.
 
 ```bconf
-$num = "123"
-a = number(true)    // 1
-b = number(false)   // 0
-c = number("3.14")  // 3.14
-d = number(42)      // 42
-e = number($num)    // 123
+a = number("42")    // 42
+b = number("42.0")  // 42.0: float syntax gives a float
+c = number(1.5)     // 1.5
+d = number(true)    // 1
 
-// INVALID: String does not follow number syntax.
-invalid1 = number("12px")
-
-// INVALID: null cannot be converted to a number.
-invalid2 = number(null)
+// INVALID: Surrounding whitespace is not allowed.
+invalid = number(" 42 ")
 ```
 
 ### int()
@@ -403,30 +360,29 @@ Syntax: `int(arg: boolean | number | string)`
 
 Returns: `integer`
 
-Converts the argument to an integer. Blocks, arrays, and `null` are always invalid. The conversion rules are:
+Converts the argument to an integer. The conversion rules are:
 
 - `integer`: returned as-is.
 - `true` gives `1`, and `false` gives `0`.
-- `string`: MUST strictly follow [integer](./spec.md#numbers) syntax. A string in float syntax is invalid, even if its value is whole (for example, `"3.0"` or `"1e3"`). A string that is converted to a float first is truncated like any other float, as in `int(float("3.14"))`.
+- `string`: MUST strictly follow [integer](./spec.md#numbers) syntax. A string in float syntax is invalid, even if its value is whole.
 - `float`: the value is truncated toward zero. Fails if the result is outside the [range of an integer](./spec.md#range-and-precision).
 
 ```bconf
 $pi = 3.14
-a = int(true)     // 1
-b = int(false)    // 0
-c = int(3.9)      // 3: truncated, not rounded
-d = int(-3.9)     // -3: truncated toward zero
-e = int(1.9e1)    // 19
-f = int("42")     // 42
-g = int(42)       // 42
-h = int($pi)      // 3
+a = int(true)           // 1
+b = int(false)          // 0
+c = int(3.9)            // 3: truncated, not rounded
+d = int(-3.9)           // -3: truncated toward zero
+e = int(1.9e1)          // 19
+f = int("42")           // 42
+g = int(42)             // 42
+h = int($pi)            // 3
+i = int(float("3.14"))  // 3: the string is converted to a float first
 
 // INVALID: String does not follow integer syntax.
 invalid1 = int("12px")
 invalid2 = int("3.14")
-
-// INVALID: null cannot be converted to a number.
-invalid3 = int(null)
+invalid3 = int("3.0")
 
 // INVALID: Outside the range of an integer.
 invalid4 = int(1e300)
@@ -438,12 +394,12 @@ Syntax: `float(arg: boolean | number | string)`
 
 Returns: `float`
 
-Converts the argument to a float. Blocks, arrays, and `null` are always invalid. The conversion rules are:
+Converts the argument to a float. The conversion rules are:
 
 - `float`: returned as-is.
 - `true` gives `1.0`, and `false` gives `0.0`.
 - `string`: MUST strictly follow [integer](./spec.md#numbers) or [float](./spec.md#numbers) syntax. Either one is read directly as a float, so the range of an integer does not apply.
-- `integer`: converted to its float representation (for example, `5` becomes `5.0`). An integer that a float cannot represent exactly is [rounded](./spec.md#range-and-precision).
+- `integer`: converted to its float representation. An integer that a float cannot represent exactly is [rounded](./spec.md#range-and-precision).
 
 ```bconf
 $one = 1
@@ -457,9 +413,6 @@ g = float($one)    // 1.0
 
 // INVALID: String does not follow number syntax.
 invalid1 = float("3.14abc")
-
-// INVALID: null cannot be converted to a number.
-invalid2 = float(null)
 ```
 
 ### bool()
@@ -468,7 +421,7 @@ Syntax: `bool(arg: boolean | number | null | string)`
 
 Returns: `boolean`
 
-Converts the argument to a boolean. Blocks and arrays are always invalid. The conversion rules are:
+Converts the argument to a boolean. The conversion rules are:
 
 - `boolean`: returned as-is.
 - `null` gives `false`.
@@ -476,15 +429,11 @@ Converts the argument to a boolean. Blocks and arrays are always invalid. The co
 - `number`: `0` and `0.0` give `false`; any other number, including negative numbers, gives `true`.
 
 ```bconf
-a = bool(true)     // true
-b = bool(false)    // false
-c = bool(null)     // false
-d = bool("")       // false
-e = bool("hello")  // true
-f = bool(0)        // false
-g = bool(0.0)      // false
-h = bool(-1)       // true
-i = bool(42)       // true
+a = bool("")       // false
+b = bool("false")  // true: the string is not empty
+c = bool(0.0)      // false
+d = bool(-1)       // true
+e = bool(null)     // false
 ```
 
 ### eq()
@@ -493,21 +442,11 @@ Syntax: `eq(a: any, b: any)`
 
 Returns: `boolean`
 
-Returns `true` if the two arguments are equal, and `false` otherwise.
-
-If the two values are of different types, they are never equal and `false` is always returned. There is no implicit coercion. The one exception is an integer and a float, which are compared by their exact values without rounding either one, so `eq(1, 1.0)` returns `true`. Blocks and arrays are not comparable; any comparison involving a block or array always returns `false`.
+Returns `true` if the two arguments are equal, and `false` otherwise. Values of different types are never equal, except that an integer and a float are compared by value. Blocks and arrays are not comparable, so any comparison involving one returns `false`.
 
 ```bconf
-a = eq("hello", "hello")   // true
-b = eq(1, 1)               // true
-c = eq(true, true)         // true
-d = eq(null, null)         // true
-e = eq("1", 1)             // false: different types
-f = eq(1, 2)               // false
-g = eq(1, 1.0)             // true: numbers are compared by value
-
-$cfg = { port = 8080 }
-h = eq($cfg, $cfg)         // false: blocks are not comparable
+a = eq(1, 1.0)                            // true: numbers are compared by value
+b = eq({ port = 8080 }, { port = 8080 })  // false: blocks are not comparable
 ```
 
 ### lt()
@@ -516,16 +455,11 @@ Syntax: `lt(a: number, b: number)`
 
 Returns: `boolean`
 
-Returns `true` if `a` is less than `b`. Both arguments MUST be numbers. An integer and a float are compared by their exact values, without rounding either one. Fails if either argument is not a number. There is no implicit coercion.
+Returns `true` if `a` is less than `b`, and `false` otherwise.
 
 ```bconf
-a = lt(1, 2)    // true
-b = lt(2, 2)    // false
-c = lt(3, 2)    // false
-d = lt(1, 1.5)  // true
-
-// INVALID: Arguments must be numbers.
-invalid = lt("1", 2)
+a = lt(1, 1.5)  // true
+b = lt(2, 2.0)  // false: the values are equal
 ```
 
 ### gt()
@@ -534,16 +468,11 @@ Syntax: `gt(a: number, b: number)`
 
 Returns: `boolean`
 
-Returns `true` if `a` is greater than `b`. Both arguments MUST be numbers. An integer and a float are compared by their exact values, without rounding either one. Fails if either argument is not a number. There is no implicit coercion.
+Returns `true` if `a` is greater than `b`, and `false` otherwise.
 
 ```bconf
-a = gt(3, 2)    // true
-b = gt(2, 2)    // false
-c = gt(1, 2)    // false
-d = gt(2, 1.5)  // true
-
-// INVALID: Arguments must be numbers.
-invalid = gt(1, "2")
+a = gt(1.5, 1)  // true
+b = gt(2, 2.0)  // false: the values are equal
 ```
 
 ### not()
@@ -552,14 +481,11 @@ Syntax: `not(arg: boolean)`
 
 Returns: `boolean`
 
-Returns the logical negation of the argument. Fails if the argument is not a boolean.
+Returns the logical negation of the argument.
 
 ```bconf
-a = not(true)   // false
-b = not(false)  // true
-
-// INVALID: Argument must be a boolean.
-invalid = not(1)
+a = not(true)          // false
+b = not(eq("a", "b"))  // true
 ```
 
 ### all()
@@ -568,17 +494,12 @@ Syntax: `all(...args: boolean)`
 
 Returns: `boolean`
 
-Takes one or more boolean arguments and returns `true` if every argument is `true`. Fails if there are no arguments or if any argument is not a boolean.
+Returns `true` if every argument is `true`, and `false` otherwise.
 
 ```bconf
-a = all(true, true, true)    // true
-b = all(true, false, true)   // false
-
 $flags = [true, true]
-c = all(...$flags, true)     // true
-
-// INVALID: All arguments must be booleans.
-invalid = all(true, 1)
+a = all(...$flags, true)   // true
+b = all(...$flags, false)  // false
 ```
 
 ### some()
@@ -587,17 +508,12 @@ Syntax: `some(...args: boolean)`
 
 Returns: `boolean`
 
-Takes one or more boolean arguments and returns `true` if at least one argument is `true`. Fails if there are no arguments or if any argument is not a boolean.
+Returns `true` if at least one argument is `true`, and `false` otherwise.
 
 ```bconf
-a = some(false, true, false)   // true
-b = some(false, false, false)  // false
-
 $flags = [false, false]
-c = some(...$flags, true)      // true
-
-// INVALID: All arguments must be booleans.
-invalid = some(false, 0)
+a = some(...$flags, true)   // true
+b = some(...$flags, false)  // false
 ```
 
 ### coalesce()
@@ -606,14 +522,13 @@ Syntax: `coalesce(...args: any)`
 
 Returns: `any`
 
-Returns the first argument that does not resolve to `null`. Fails if there are no arguments or if all arguments resolve to `null`.
+Returns the first argument that does not resolve to `null`. Fails if all arguments resolve to `null`.
 
 ```bconf
-a = coalesce(null, null, "fallback")  // "fallback"
-b = coalesce("first", "second")       // "first"
-c = coalesce(null, 42)                // 42
+a = coalesce(null, "first", "second")  // "first"
+b = coalesce(null, false, true)        // false: only null is skipped
 
-// INVALID: All arguments resolve to null.
+// INVALID: Every argument is null.
 invalid = coalesce(null, null)
 ```
 
@@ -623,31 +538,13 @@ Syntax: `contains(source: string, value: string) | contains(source: array, value
 
 Returns: `boolean`
 
-Returns `true` if `source` contains `value`.
+Returns `true` if `source` contains `value`. If `source` is a string, the result is `true` if `value` is a substring of it.
 
-If `source` is a string, `value` MUST also be a string. Returns `true` if `value` is a substring of `source`. Fails if `value` is not a string.
-
-If `source` is an array, `value` can be any value. Returns `true` if any element in the array is equal to `value`, using the same equality rules as [eq()](#eq). Because blocks and arrays are not comparable, passing a block or array as `value` when `source` is an array always returns `false`.
-
-Fails if `source` is not a string or array.
+If `source` is an array, `value` can be any value. The result is `true` if any element in the array is equal to `value`, using the same equality rules as [eq()](#eq), so a block or array is never found.
 
 ```bconf
-a = contains("hello world", "world")   // true
-b = contains("hello world", "xyz")     // false
-
-c = contains([1, 2, 3], 2)             // true
-d = contains([1, 2, 3], 4)             // false
-e = contains(["a", "b"], "a")          // true
-f = contains([1.0, 2.0], 1)            // true: numbers are compared by value
-
-$cfg = { port = 8080 }
-g = contains([1, 2], $cfg)             // false: blocks are not comparable
-
-// INVALID: source is a string but value is not.
-invalid1 = contains("hello", 1)
-
-// INVALID: source must be a string or array.
-invalid2 = contains(42, "hello")
+a = contains("hello world", "world")  // true
+b = contains([1.0, 2.0], 1)           // true: numbers are compared by value
 ```
 
 ### len()
@@ -656,16 +553,12 @@ Syntax: `len(source: string | array)`
 
 Returns: `integer`
 
-Returns the number of Unicode code points in a string or the number of elements in an array. Fails if the argument is not a string or array.
+Returns the number of Unicode code points in a string or the number of elements in an array.
 
 ```bconf
-a = len("hello")           // 5
-b = len("")                // 0
-c = len([1, 2, 3])         // 3
-d = len([])                // 0
-
-// INVALID: Argument must be a string or array.
-invalid = len(42)
+a = len("hello")      // 5
+b = len("👍")         // 1: a single code point
+c = len([1, [2, 3]])  // 2: nested items are not counted
 ```
 
 ### keys()
@@ -674,15 +567,11 @@ Syntax: `keys(arg: block)`
 
 Returns: `string []`
 
-Returns an array of strings containing the top-level keys of the block, sorted in ascending order by Unicode code point. Only the immediate keys of the block are included; keys from nested blocks are not traversed. Returns an empty array if the block has no keys. Fails if the argument is not a block.
+Returns the top-level keys of the block, sorted in ascending order by Unicode code point. Keys of nested blocks are not included. Returns an empty array if the block has no keys.
 
 ```bconf
 $cfg = { host = "localhost"; port = 8080; tls { enabled = true } }
-
 k = keys($cfg)   // ["host", "port", "tls"]
-
-// INVALID: Argument must be a block.
-invalid = keys([1, 2, 3])
 ```
 
 ### values()
@@ -691,15 +580,11 @@ Syntax: `values(arg: block)`
 
 Returns: `any []`
 
-Returns an array of the values from the block, in the same order as [keys()](#keys). Only the immediate values are included. Nested blocks are included but not traversed. All returned values are [copies](./spec.md#terminology). Returns an empty array if the block has no keys. Fails if the argument is not a block.
+Returns the top-level values of the block, in the same order as [keys()](#keys). Nested blocks are included but not traversed. All returned values are [copies](./spec.md#terminology). Returns an empty array if the block has no keys.
 
 ```bconf
 $cfg = { host = "localhost"; port = 8080; tls = { enabled } }
-
 v = values($cfg)   // ["localhost", 8080, { enabled = true }]
-
-// INVALID: Argument must be a block.
-invalid = values([1, 2, 3])
 ```
 
 ### entries()
@@ -708,16 +593,13 @@ Syntax: `entries(arg: block)`
 
 Returns: `[key: string, value: any] []`
 
-Returns a two-dimensional array where each element is a two-element array of `[key, value]` for each top-level entry in the block, in the same order as [keys()](#keys). Only immediate entries are included. Nested blocks are included but not traversed. All returned values are [copies](./spec.md#terminology). Returns an empty array if the block has no keys. Fails if the argument is not a block.
+Returns a `[key, value]` array for each top-level entry of the block. The same rules as for [values()](#values) apply to the order, nested blocks, copies, and a block with no keys.
 
 ```bconf
 $cfg = { host = "localhost"; port = 8080; tls { enabled } }
 
-e = entries($cfg)
 // [["host", "localhost"], ["port", 8080], ["tls", { enabled = true }]]
-
-// INVALID: Argument must be a block.
-invalid = entries([1, 2, 3])
+e = entries($cfg)
 ```
 
 ### trim()
@@ -726,19 +608,14 @@ Syntax: `trim(arg: string, side?: "start" | "end" | "both")`
 
 Returns: `string`
 
-Removes leading and/or trailing Unicode whitespace from the string. Unicode whitespace is any character with the Unicode `White_Space` property, including newline characters. The optional second argument specifies which side to trim: `"start"` trims only the start, `"end"` trims only the end, and `"both"` trims both sides. If the second argument is omitted, `"both"` is used. Fails if the first argument is not a string, or if the second argument is present but does not exactly match one of the three allowed strings.
+Removes leading and/or trailing Unicode whitespace from the string. Unicode whitespace is any character with the Unicode `White_Space` property, including newline characters. The optional second argument specifies which side to trim: `"start"` trims only the start, `"end"` trims only the end, and `"both"` trims both sides. If it is omitted, `"both"` is used.
 
 ```bconf
-a = trim("  hello  ")            // "hello"
-b = trim("  hello  ", "start")   // "hello  "
-c = trim("  hello  ", "end")     // "  hello"
-d = trim("  hello  ", "both")    // "hello"
+a = trim("  hello  ", "start")  // "hello  "
+b = trim("  hello  ", "end")    // "  hello"
 
 // INVALID: Second argument must be "start", "end", or "both".
-invalid1 = trim("  hello  ", "all")
-
-// INVALID: First argument must be a string.
-invalid2 = trim(42)
+invalid = trim("  hello  ", "all")
 ```
 
 ### lower()
@@ -747,14 +624,10 @@ Syntax: `lower(arg: string)`
 
 Returns: `string`
 
-Returns the string converted to lowercase using the full mappings of Unicode's [default case conversion](https://www.unicode.org/versions/latest/core-spec/chapter-3/#G34078). Characters without a lowercase mapping are unchanged. Fails if the argument is not a string.
-
-The conversion MUST NOT depend on the system's language or locale, and language-specific mappings MUST NOT be applied. Context-dependent mappings that are not language-specific MUST be applied, so `Σ` becomes `ς` at the end of a word and `σ` elsewhere. A single character can convert to more than one character.
+Returns the string converted to lowercase using the full mappings of Unicode's [default case conversion](https://www.unicode.org/versions/latest/core-spec/chapter-3/#G34078). Characters without a lowercase mapping are unchanged. The conversion MUST NOT depend on the system's language or locale, and language-specific mappings MUST NOT be applied. Context-dependent mappings that are not language-specific MUST be applied, so `Σ` becomes `ς` at the end of a word and `σ` elsewhere. A single character can convert to more than one character.
 
 ```bconf
-a = lower("Hello World")  // "hello world"
-b = lower("ÉCOLE")        // "école"
-c = lower("ΟΔΟΣ")         // "οδος"
+a = lower("ΟΔΟΣ")   // "οδος"
 ```
 
 ### upper()
@@ -763,14 +636,10 @@ Syntax: `upper(arg: string)`
 
 Returns: `string`
 
-Returns the string converted to uppercase using the full mappings of Unicode's [default case conversion](https://www.unicode.org/versions/latest/core-spec/chapter-3/#G34078). Characters without an uppercase mapping are unchanged. Fails if the argument is not a string.
-
-The conversion MUST NOT depend on the system's language or locale, and language-specific mappings MUST NOT be applied. A single character can convert to more than one character, so `ß` becomes `SS`.
+Returns the string converted to uppercase using the full mappings of Unicode's [default case conversion](https://www.unicode.org/versions/latest/core-spec/chapter-3/#G34078), with the same language and locale rules as [lower()](#lower). Characters without an uppercase mapping are unchanged. A single character can convert to more than one character, so `ß` becomes `SS`.
 
 ```bconf
-a = upper("hello world")  // "HELLO WORLD"
-b = upper("école")        // "ÉCOLE"
-c = upper("straße")       // "STRASSE"
+a = upper("straße")   // "STRASSE"
 ```
 
 ### min()
@@ -779,16 +648,11 @@ Syntax: `min(...args: number)`
 
 Returns: `number`
 
-Returns the lowest value among the arguments. Integers and floats can be mixed, and are compared by their exact values without rounding any of them. At least one argument is required. Fails if any argument is not a number. The lowest argument is returned unchanged, so it keeps its type. If several arguments are equally low, the first of them is returned.
+Returns the lowest argument. Integers and floats can be mixed, and the argument is returned unchanged, so it keeps its type. If several arguments are equally low, the first of them is returned.
 
 ```bconf
-a = min(3, 1, 2)      // 1
-b = min(-5, 0, 5)     // -5
-c = min(3.14, 2.71)   // 2.71
-d = min(1, 2.5)       // 1
-
-// INVALID: All arguments must be numbers.
-invalid = min("1", 2)
+a = min(3, 1.5, 2)  // 1.5
+b = min(1, 1.0)     // 1: the first of two equal arguments
 ```
 
 ### max()
@@ -797,16 +661,11 @@ Syntax: `max(...args: number)`
 
 Returns: `number`
 
-Returns the highest value among the arguments. Integers and floats can be mixed, and are compared by their exact values without rounding any of them. At least one argument is required. Fails if any argument is not a number. The highest argument is returned unchanged, so it keeps its type. If several arguments are equally high, the first of them is returned.
+Returns the highest argument, following the same rules as [min()](#min) for types and equal arguments.
 
 ```bconf
-a = max(3, 1, 2)      // 3
-b = max(-5, 0, 5)     // 5
-c = max(3.14, 2.71)   // 3.14
-d = max(1.5, 3)       // 3
-
-// INVALID: All arguments must be numbers.
-invalid = max(1, "2")
+a = max(3, 1.5, 2)  // 3
+b = max(1.0, 1)     // 1.0: the first of two equal arguments
 ```
 
 ### clamp()
@@ -815,17 +674,9 @@ Syntax: `clamp(value: number, min: number, max: number)`
 
 Returns: `number`
 
-Constrains `value` to be no less than `min` and no greater than `max`. Integers and floats can be mixed, and are compared by their exact values without rounding any of them. All three arguments are required. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if any argument is not a number, or if `min` is greater than `max`. The returned argument keeps its type.
+Constrains `value` to be no less than `min` and no greater than `max`. Integers and floats can be mixed. If `value` is below `min`, `min` is returned. If `value` is above `max`, `max` is returned. Otherwise `value` is returned unchanged. Fails if `min` is greater than `max`. The returned argument keeps its type.
 
 ```bconf
-a = clamp(5, 1, 10)    // 5: within range
-b = clamp(0, 1, 10)    // 1: below min
-c = clamp(15, 1, 10)   // 10: above max
-d = clamp(1, 1, 10)    // 1: equal to min
-e = clamp(10, 1, 10)   // 10: equal to max
-f = clamp(5, 1.0, 10)  // 5: returned as the integer provided
-g = clamp(25, 1, 10.0) // 10.0: returned as the float provided
-
-// INVALID: All arguments must be numbers.
-invalid = clamp("5", 1, 10)
+a = clamp(5, 1.0, 10)   // 5: returned as the integer provided
+b = clamp(25, 1, 10.0)  // 10.0: returned as the float provided
 ```

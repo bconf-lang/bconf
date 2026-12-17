@@ -67,9 +67,8 @@ The root of every document is implicitly a [block](#blocks).
 A comment begins with `//` and extends to the end of the line. A comment MAY contain any printable Unicode character and tabs. Other control characters MUST NOT appear in a comment. Comments are ignored during evaluation and have no effect on the output.
 
 ```bconf
-// This is a full-line comment.
 key = "value"  // This is an inline comment.
-another = "// This is not a comment because it is inside a string."
+url = "// This is not a comment because it is inside a string."
 ```
 
 C-style block comments (`/* ... */`) are not supported.
@@ -112,10 +111,6 @@ bare-key = "value"       // The key is the string "bare-key"
 
 A key-value pair consists of a [key](#keys) on the left, an [operator](#assignment-operators) in the middle, and a [value](#values) on the right. Everything in the output comes from a key-value pair, whether it is written directly or merged in by a [spread](#spreads). Pairs whose key path includes a variable key set [variables](#variables) and never appear in the output.
 
-```bconf
-key = "value"
-```
-
 There are two shorthands. The assignment operator MAY be omitted when the value is a [block](#blocks): the block follows the key directly. A standalone key with no operator at all is shorthand for assigning `true` to that key.
 
 ```bconf
@@ -123,20 +118,12 @@ There are two shorthands. The assignment operator MAY be omitted when the value 
 enabled
 
 // Shorthand for: config = { host = "localhost"; port = 8080 }
-config {
-    host = "localhost"
-    port = 8080
-}
+config { host = "localhost"; port = 8080 }
 ```
 
 In every form, the key, the operator (if any), and the start of the value MUST be on the same line, separated only by optional whitespace. The value itself MAY span several lines. Newlines MAY also appear inside a key's index brackets and embedded values.
 
 Assigning a key that already has a value is valid. The new value replaces the old one. This is referred to as the **last-assign-wins** rule.
-
-```bconf
-foo = "bar"       // foo is "bar"
-foo = "replaced"  // foo is now "replaced"
-```
 
 See [Evaluation Order](#evaluation-order) for what can be read while a key is being assigned.
 
@@ -149,9 +136,8 @@ A key is one of the following:
 - A **variable key**: a [variable identifier](#variables), prefixed with `$` or `$$`.
 
 ```bconf
-key = "value"                  // Bare key
-"another key" = "value"        // Quoted key with a space
-"${$prefix}_name" = "value"    // Quoted key with an embedded value
+$prefix = "app"
+"${$prefix}_name" = "value"  // The key is "app_name"
 
 // INVALID: Empty string as a key.
 "" = "value"
@@ -159,28 +145,17 @@ key = "value"                  // Bare key
 // INVALID: Quoted key resolves to an empty string.
 $empty = ""
 "${$empty}" = "value"
-```
 
-Bare and quoted keys are equivalent in the output. `example` and `"example"` refer to the same key and follow the last-assign-wins rule. Variable keys are never equivalent to quoted keys because they do not appear in the output.
-
-```bconf
-// Equivalent keys: the second overwrites the first.
-example = "first"
-"example" = "second"
-
-// No conflict. $env is a variable and is not in the output.
-// The quoted key "$env" is a regular key and is included in the output.
+// No conflict: $env is a variable and is not in the output, while "$env" is a regular key.
 $env = "prod"
 "$env" = "staging"
+
+null = null  // VALID: `null` as a key and as its value
 ```
+
+Bare and quoted keys are equivalent in the output. `example` and `"example"` refer to the same key and follow the last-assign-wins rule. A variable key is never equivalent to a quoted key.
 
 The identifiers `true`, `false`, and `null` are valid bare keys. When used as a key they are always treated as an identifier, never as a value.
-
-```bconf
-true = "value"   // VALID: `true` used as a key
-false = false    // VALID: `false` as a key and as its value
-null = null      // VALID: `null` as a key and as its value
-```
 
 #### Dotted Keys
 
@@ -194,7 +169,7 @@ a.b.c = "value"
 a."b".c = "value"
 ```
 
-Variable keys MAY appear at any position in a key path, for both reads and writes. For example, `$x.a = 1` is valid, and so is `$x.$y = 1` if the block held by `$x` already declares `$y`. Variables never appear in the output (see [Variables](#variables)).
+Variable keys MAY also appear at any position in a key path. See [Variable Paths](#variable-paths) for what they refer to and when they can be written.
 
 #### Array Indexes
 
@@ -210,7 +185,6 @@ foo[0] = "first"
 
 // Appends to the existing array: ["first", "second"]
 foo[1] = "second"
-foo[+1] = "second"  // The + prefix is allowed.
 
 // Index 4 is out of bounds, so the array is padded:
 // ["first", "second", null, null, "third"]
@@ -230,34 +204,20 @@ multi[1][1] = "nested"
 
 ### Assignment Operators
 
-There are three assignment operators.
-
 The **assignment** operator (`=`) assigns the value to the key, replacing any existing value.
 
-```bconf
-key = "value"
-```
-
 The **push** operator (`<<`) appends a value to the end of an array held at the key. If the key does not already hold an array, a new one is created first, replacing any existing value if needed.
-
-```bconf
-key << "first"   // key is ["first"]
-key << "second"  // key is ["first", "second"]
-```
 
 The **conditional assignment** operator (`?=`) assigns the value to the key only if the key has not already been assigned a value. If the key already has a value, including `null`, the statement is a no-op and the value on the right is not evaluated.
 
 ```bconf
-// key has no prior value, so this assigns "default".
-key ?= "default"
-
-// assigned already has a value, so this is ignored.
-assigned = "original"
-assigned ?= "ignored"  // assigned remains "original"
-
-// null is a value, so this is ignored too.
+key = "value"
+key << "first"       // key is ["first"]
+key << "second"      // key is ["first", "second"]
+mode ?= "default"    // mode has no prior value, so it is "default"
+mode ?= "ignored"    // mode remains "default"
 empty = null
-empty ?= "ignored"  // empty remains null
+empty ?= "ignored"   // empty remains null
 
 // VALID: port already has a value, so env() is never called, even if PORT is not set.
 port = 8080
@@ -363,45 +323,29 @@ A value is one of the following: a **primitive**, a [block](#blocks), an [array]
 
 ### Blocks
 
-A **block** is a collection of statements enclosed in curly braces (`{}`). Valid statements inside a block are [key-value pairs](#key-value-pairs), [variable declarations](#variables), [directives](#directives), [spread expressions](#spreads), and [comments](#comments). Only key-value pairs appear in the output, including those merged in by a spread. Variable declarations are excluded.
+A **block** is a collection of statements enclosed in curly braces (`{}`). Valid statements inside a block are [key-value pairs](#key-value-pairs), [variable declarations](#variables), [directives](#directives), [spread expressions](#spreads), and empty statements.
 
-Statements are separated by newlines or semicolons. Semicolons can also be used to place multiple statements on the same line. The closing `}` of a block also ends the block's final statement, so `{ host = "localhost" }` is valid. The `}` is not part of the statement. At the top level, the end of the file does the same job.
-
-```bconf
-config {
-    host = "localhost"
-    port = 8080          // newline-delimited
-    tls = true; debug = false  // semicolon-delimited on one line
-}
-```
-
-A semicolon MAY appear on its own with no preceding content, forming an **empty statement**. Empty statements are valid anywhere a statement is allowed and produce no output. Any number of consecutive semicolons is valid and has no effect.
+Statements are separated by newlines or semicolons. The closing `}` of a block, or the end of the file at the top level, also ends the final statement. A semicolon MAY also appear on its own, any number of times in a row. This is an **empty statement**, which is valid anywhere a statement is and has no effect.
 
 ```bconf
 config {
-    host = "localhost";;;  // Trailing semicolons after a statement are valid.
-    ;;;;                   // Standalone semicolons with no content are also valid.
-    port = 8080
+    host = "localhost"           // Newline-delimited statement.
+    port = 8080; debug = false   // Semicolon-delimited on one line.
+    ;;;;                         // Empty statements produce no output.
 }
 ```
 
 #### Scopes
 
-Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read or write them (see [Variables](#variables)). Key-value assignments and anything merged in by a spread are also local to the block's scope.
-
-A block inherits the scope of its parent, so variables declared in an outer block are accessible in inner blocks.
+Every block creates a new **scope**. Variables declared inside a block are accessible only within that block and any blocks nested inside it. They are not visible to the parent block by name, but a variable path can still read or write them (see [Variable Paths](#variable-paths)). Key-value assignments and anything merged in by a spread are also local to the block's scope.
 
 ```bconf
 $env = "prod"
 
 server {
     $timeout = 30
-
-    // VALID: $env is accessible from the parent scope.
-    active = (eq($env, "prod") => true | false)
-
-    // VALID: $timeout is declared in this block.
-    timeout = $timeout
+    timeout = $timeout  // VALID: Declared in this block.
+    active = $env       // VALID: Inherited from the parent scope.
 }
 
 // INVALID: $timeout is not in scope here.
@@ -429,7 +373,6 @@ An **array** is an ordered list of values enclosed in square brackets (`[]`). It
 Arrays do not create a new scope.
 
 ```bconf
-// An array of strings.
 colors = ["red", "yellow", "green"]
 
 // A mixed-type array spanning multiple lines.
@@ -449,14 +392,10 @@ There are two string types: **single-line** and **multi-line**.
 
 A **single-line string** is enclosed in double quotes (`"`). It MAY contain any Unicode character except literal control characters, a standalone backslash (`\`), double quote (`"`), or an unescaped dollar sign (`$`) followed immediately by `{` (which begins an [embedded value](#embedded-values)).
 
-```bconf
-greeting = "Hello, world!"
-escaped = "A quote: \" and a backslash: \\"
-```
-
 A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. A double quote inside the string MUST still be escaped (`\"`), even a single one. Each newline, whether LF or CRLF, is normalized as a single LF in the string's value. Every newline is preserved, including one directly after the opening quotes or directly before the closing quotes.
 
 ```bconf
+greeting = "Hello, world!"
 message = """
     This is a multi-line string.
     Indentation and newlines are preserved as written.
@@ -486,7 +425,7 @@ The codepoint provided to `\uXXXX` or `\UXXXXXXXX` MUST be a valid [Unicode scal
 
 #### Embedded Values
 
-A value can be embedded directly inside a string using the syntax `${...}`. The sequence begins with `${` and ends with `}`. Dynamic values can be used inside the embedded expression, but the value MUST resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), or [null](#null). The result is converted to text using the same rules as [string()](./builtins.md#string). Blocks and arrays are not valid inside an embedded sequence. An embedded sequence MAY contain trivia, even inside a single-line string. Trivia inside an embedded value has no effect on the string itself. Only the content of the value is evaluated and inserted.
+A value can be embedded in a string by writing it between `${` and `}`. It can be a dynamic value, but it MUST resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), or [null](#null), and is converted to text using the same rules as [string()](./builtins.md#string). Trivia MAY appear between the braces, even in a single-line string, and is not part of the resulting string.
 
 A bare `$` not immediately followed by `{` is treated as a literal dollar sign character and does not require escaping.
 
@@ -503,9 +442,9 @@ price = "The total is $10.99"
 $config = { host = "localhost" }
 invalid = "Value: ${$config}"
 
-// Spanning multiple lines: the resolved value is just "Name is 'world'", and trivia in the embedded value is irrelevant.
+// Resolves to "Name is 'world'"; trivia in the embedded value has no effect.
 with_trivia = "Name is '${
-    // Comments can appear in embedded values, as can additional newlines and whitespace.
+    // Comments, additional newlines, and whitespace are allowed here.
     $name
 
 }'"
@@ -515,23 +454,20 @@ with_trivia = "Name is '${
 
 Numbers are either **integers** or **floats**. A leading `-` indicates a negative number. A leading `+` is also accepted for positive numbers. If neither prefix is present, the number is positive. Leading zeros are not allowed in the integer part (e.g. `07` is invalid). They are allowed in the fractional part of a float (e.g. `0.05`) and in its exponent (e.g. `1e-07`).
 
-```bconf
-int1 = 42
-int2 = 0
-int3 = -17
-int4 = +17
-
-float1 = 3.14
-float2 = -1.0
-float3 = +1.0
-float4 = 0.05
-```
-
 Underscores (`_`) MAY be used as digit separators for readability. An underscore is only allowed directly between two digits, so it MUST NOT appear at the start or end of a number, next to a sign, decimal point, or exponent marker, or beside another underscore.
 
+Floats support scientific notation using `e` or `E` followed by an exponent, which is an optional sign and one or more digits. A number with an exponent is always a float, even if its value is whole, so `8e3` is the float `8000.0` and not the integer `8000`. When both a fractional part and an exponent are present, the exponent MUST come after the fraction.
+
+The integer and fractional parts of a float MUST each have at least one digit on their respective sides of the decimal point.
+
 ```bconf
-readable_int   = 1_000_000
+negative = -17
+plus = +17
+small = 0.05
+readable_int = 1_000_000
 readable_float = 5_349.123_456
+sci = 1.2E10
+small_exp = 1e-07
 
 // INVALID: Consecutive underscores.
 invalid1 = 1__000
@@ -541,36 +477,21 @@ invalid2 = _1000
 
 // INVALID: Trailing underscore.
 invalid3 = 1000_
-```
-
-Floats support scientific notation using `e` or `E` followed by an exponent, which is an optional sign and one or more digits. A number with an exponent is always a float, even if its value is whole, so `8e3` is the float `8000.0` and not the integer `8000`. When both a fractional part and an exponent are present, the exponent MUST come after the fraction.
-
-```bconf
-sci1 = 1.2e10
-sci2 = 1.2E10
-sci3 = -2e-2
-sci4 = 2e+2
-sci5 = -5.43e2
-sci6 = 1e-07  // Leading zeros are allowed in the exponent.
 
 // INVALID: Exponent with no digits.
-invalid1 = 4e
+invalid4 = 4e
 
 // INVALID: Fraction after the exponent.
-invalid2 = 4e1.2
-```
+invalid5 = 4e1.2
 
-The integer and fractional parts of a float MUST each have at least one digit on their respective sides of the decimal point. Leading and trailing decimal points are not allowed.
-
-```bconf
 // INVALID: Leading decimal point.
-invalid3 = .4
+invalid6 = .4
 
 // INVALID: Trailing decimal point.
-invalid4 = 4.
+invalid7 = 4.
 
 // INVALID: Trailing decimal point before an exponent.
-invalid5 = 4.e10
+invalid8 = 4.e10
 ```
 
 #### Range and Precision
@@ -626,33 +547,40 @@ An implementation where `null` has no natural equivalent MAY choose its own repr
 
 A **variable** is an [identifier](#identifiers) prefixed with `$` or `$$`. The prefix is part of the name, so `$x` and `$$x` are different variables. Variables are declared using the same syntax as [key-value pairs](#key-value-pairs) but are **not** included in the output. Using a variable as a value always produces a [copy](#terminology) of its value.
 
-Copying an existing block only copies its values. Variables declared in the block, or in blocks nested inside it, are left out. This applies however the block is read, including through a variable, a [spread](#spreads), or [ref()](./builtins.md#ref). Such a variable is only available elsewhere if it is assigned there explicitly.
+A variable MUST be declared before it is used, and follows the rules in [Scopes](#scopes). Variable declarations accept the same [assignment operators](#assignment-operators) as keys, including `<<` and `?=`.
+
+A variable prefixed with a single `$` is **mutable**. Its value MAY be reassigned any number of times after the initial declaration. A variable prefixed with `$$` is a [constant](#constants).
+
+```bconf
+$domain = "localhost"
+$domain = "example.com"  // VALID: Mutable variables can be reassigned.
+
+// INVALID: $host is used before it is declared.
+server.host = $host
+$host = "localhost"
+```
+
+Copying an existing block only copies its values. Variables declared in the block, or in blocks nested inside it, are left out. This applies however the block is read, including through a variable or [ref()](./builtins.md#ref). It also applies to every [spread](#spreads), even one of an inline block or a directive. Such a variable is only available elsewhere if it is assigned there explicitly.
 
 ```bconf
 $base = { $name = "base"; host = "localhost" }
 $copy = $base
-
 a = $base.$name  // "base", read directly from the original block
 
 // INVALID: $copy only has `host`.
 b = $copy.$name
 
 server {
-    ...$base
+    ...$base             // Only adds `host`.
     $name = $base.$name  // Brings the variable into this block.
 }
 ```
 
-A variable MUST be declared before it is used.
+#### Constants
 
-There are two kinds of variables:
-
-A **mutable variable** is prefixed with a single `$`. Its value MAY be reassigned any number of times after the initial declaration.
-
-A **constant** is prefixed with `$$`. Its first assignment declares it, whichever operator or path is used, so `$$LIST << 1` and `$$CONFIG.port = 8080` are both valid declarations. Once declared, its value MUST NOT be changed. This restriction applies to the variable itself as well as any nested values accessed via dotted keys or array indexes. A `?=` that is a no-op changes nothing, so it is not an error.
+A **constant** is prefixed with `$$`. Its first assignment declares it, whichever operator or path is used, so `$$LIST << 1` and `$$CONFIG.port = 8080` are both valid declarations. Once declared, its value MUST NOT be changed, including any nested values accessed via dotted keys or array indexes. A `?=` that is a no-op changes nothing, so it is not an error.
 
 ```bconf
-// Declaring and using a constant.
 $$CONFIG = { port = 8080 }
 server.port = $$CONFIG.port  // 8080
 
@@ -662,37 +590,16 @@ $$CONFIG = { port = 443 }
 // INVALID: Cannot modify a constant's nested values.
 $$CONFIG.port = 443
 
-// Declaring and reassigning a mutable variable.
-$domain = "localhost"
-$domain = "example.com"  // VALID: mutable variables can be reassigned.
-
-// INVALID: $host is used before it is declared.
-server.host = $host
-$host = "localhost"
-
-// VALID: $name already has a value, so it can be used in its own reassignment.
-$name = "SOME NAME"
-$name = lower($name)  // $name is now "some name"
-
-// INVALID: $other is only now being declared, so it has no value to read yet.
-$other = $other
-
-// The push and conditional assignment operators also apply to variable declarations.
-$ports << 8080    // $ports is [8080]
-$ports << 443     // $ports is [8080, 443]
-
-$env ?= "dev"     // $env is "dev" if not already set
-
-// Variables can be assigned to other variables.
+// VALID: $mutable_config is a copy, so it can be changed.
 $mutable_config = $$CONFIG
-$mutable_config.port = 443 // VALID: $$CONFIG was deeply copied to a mutable variable
+$mutable_config.port = 443
 ```
 
-Variables are declared in the scope of their block and follow the same scoping rules as other block declarations. See [Scopes](#scopes).
+#### Variable Paths
 
-When using a variable as a value, the path MUST always begin with a variable identifier. A path that starts with a bare key is always invalid as a value, even if it later references a variable.
+A path used as a value MUST begin with a variable, so `config.$subkey` is invalid as a value.
 
-After the leading variable, a variable path MAY use any key type at any position, including variable keys. A variable key refers to a variable declared in the block the path leads to, not in the scope that contains it. For example, `$cfg.$host` reads `$host` from the block that `$cfg` holds (such as an imported block), and `$c.a.$b` reads `$b` from the block `a` inside `$c`. If the block does not declare that variable, it is an error. A bare key in the same position reads from the block's output instead.
+After the leading variable, the path MAY use any key type at any position, including variable keys. A variable key refers to a variable declared in the block the path leads to, not in the scope that contains it. For example, `$cfg.$host` reads `$host` from the block that `$cfg` holds (such as an imported block), and `$c.a.$b` reads `$b` from the block `a` inside `$c`. If the block does not declare that variable, it is an error. A bare key in the same position reads from the block's output instead.
 
 Variable keys can also be written. The same assignment operators apply at any position: `$cfg.$host = "example.com"`, `$cfg.$ports << 443`, and `$cfg.$timeout ?= 30` are all valid. Writing to a variable that the block does not declare is an error, so `$cfg.$new = 1` fails when `$cfg` does not declare `$new`. Constants still cannot be reassigned or have their nested values changed.
 
@@ -701,22 +608,18 @@ Reading a key or index that does not exist, such as `$cfg.missing` or `$arr[10]`
 ```bconf
 $config = { $subkey = 123; host = "localhost" }
 
-// VALID: Path begins with a variable, and a bare key reads the block's output.
+// VALID: A bare key reads the block's output, and a variable key reads a variable declared in the block.
 host = $config.host
-
-// VALID: A variable key reads a variable declared in the block.
 key = $config.$subkey
 
 // INVALID: Path begins with a bare key, not a variable.
 host = config.$subkey
 
-// VALID: A variable key can be written through the path.
-$config.$subkey = 456
-
 // INVALID: Reading a key that does not exist.
 port = $config.port
 
-// VALID: Assigning to a key that does not exist creates it.
+// VALID: Variable keys and regular keys can both be written through the path.
+$config.$subkey = 456
 $config.port = 8080
 ```
 
@@ -724,16 +627,13 @@ $config.port = 8080
 
 A **modifier** is an expression that calls a named function with arguments and produces a value. Modifiers MUST resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), [null](#null), [block](#blocks), or [array](#arrays). If a modifier is unrecognized or fails to resolve, the call is invalid. Implementations SHOULD allow applications to register custom modifiers.
 
-The syntax is a modifier name (an [identifier](#identifiers) other than `true`, `false`, or `null`) followed immediately by parentheses enclosing zero or more comma-separated arguments. Trailing commas are allowed. An argument can be any [value](#values) or a [spread expression](#spreads). Every argument is resolved before the modifier is evaluated, so if any argument fails, the call fails.
+The syntax is a modifier name (an [identifier](#identifiers) other than `true`, `false`, or `null`) followed immediately by parentheses enclosing zero or more comma-separated arguments. Parentheses without a name directly before them are a [resolver](#resolvers). Trailing commas are allowed. An argument can be any [value](#values) or a [spread expression](#spreads). Every argument is resolved before the modifier is evaluated, so if any argument fails, the call fails.
 
 If a spread is used as an argument, it MUST resolve to an array before the modifier is called. The elements of that array are then passed as individual arguments at the position of the spread, as if they had been written inline.
 
-Except for [ref()](./builtins.md#ref), the modifiers in this example are custom, not built in.
+The modifiers in this example are custom, not built in.
 
 ```bconf
-// A modifier with a single argument.
-default_port = ref("server.port")
-
 // A modifier with multiple arguments. A trailing comma is allowed.
 timestamp = date("2025-10-09", "UTC",)
 
@@ -742,41 +642,25 @@ connections = getNumActiveConnections()
 
 // Using a spread to expand an array into arguments.
 $hosts = ["localhost", "test.com"]
+
 // Equivalent to: getHost("localhost", "test.com", "example.com")
 host = getHost(...$hosts, "example.com")
 
-// $hosts is evaluated first, so the argument provided
-// is the array and not the variable identifier
+// $hosts is evaluated first, so the argument is the array and not the variable identifier.
 default_hosts = getHost($hosts)
 ```
-
-A modifier is only recognized as such when an identifier appears immediately before the opening parenthesis. Parentheses without a preceding identifier are a [resolver](#resolvers), not a modifier.
 
 ### Directives
 
 A **directive** is an [identifier](#identifiers) prefixed with `@`, followed by any number of whitespace-separated arguments. Unlike modifier arguments, directive arguments are not limited to values and can include bare [identifiers](#identifiers) as well. An argument that could be read as either is always a value, so `123` is a number and `true` is a boolean. Anything else that is a valid identifier is an identifier, including a malformed number such as `007`. An unrecognized directive is invalid.
 
-```bconf
-@allow "192.168.1.1" "192.168.1.2"
-@deny ssh
-```
-
 Directive arguments are not evaluated before the call. How they are represented to the directive is up to the implementation. Implementations SHOULD let a directive evaluate its arguments on demand, in the scope where the directive was called. A variable, modifier, or resolver written as an argument is not resolved at the point of the call.
 
-```bconf
-$ports = [80, 443]
-
-// The argument of @allow is the variable $ports, not its value.
-@allow $ports
-```
-
-A directive MAY produce a result, which MUST be a primitive, a [block](#blocks), or an [array](#arrays). A directive that produces no result is distinct from one that produces `null`: the former has no output at all, while the latter produces an explicit [null](#null) value.
-
-A directive does not know whether it is used as a statement or as a value, so it produces the same result in both. The result is not added to the document or the current scope by itself. A result is used by assigning it to a key or variable, or by inserting its contents with a [spread](#spreads).
+A directive MAY produce a result, which MUST be a primitive, a [block](#blocks), or an [array](#arrays). A directive that produces no result is distinct from one that produces `null`: the former has no output at all, while the latter produces an explicit [null](#null) value. A directive does not know whether it is used as a statement or as a value, so it produces the same result in both. The result is not added to the document or the current scope by itself. A result is used by assigning it to a key or variable, or by inserting its contents with a [spread](#spreads).
 
 A result MUST NOT itself be a dynamic value, such as a variable or modifier, but it MAY contain them. For example, it can be a string with an embedded value, or a block whose values use variables. These are resolved in the scope where the directive was called. To produce the value of a dynamic value, the directive MUST resolve it first.
 
-When a directive is used as a **value**, its result is the value of the expression. A directive is a dynamic value, so a block or array it produces is fully evaluated before it is assigned, and while it is being evaluated the key still has its previous value (see [Evaluation Order](#evaluation-order)). A produced block is used as it is and not as a copy, so variables declared in it are kept. If the directive produces no result, the value is `null`.
+When a directive is used as a **value**, its result is the value of the expression. A block or array it produces is evaluated like any other dynamic value (see [Evaluation Order](#evaluation-order)). A produced block is used as it is and not as a copy, so variables declared in it are kept. If the directive produces no result, the value is `null`.
 
 ```bconf
 // Assuming @exec returns the stdout of the command.
@@ -784,16 +668,10 @@ $working_dir = @exec pwd
 
 // Assuming @emit produces no result, this is the same as: result = null
 result = @emit "ok"
+array = [@emit "first"]  // A directive is a regular value, so this item is null.
 
-array = [
-    // Directives are also regular values. Here the value is `null`.
-    @emit "first",
-]
-
-// Directives can be used as arguments inside other directives. An inner directive
-// takes the arguments that follow it, so `pwd` belongs to `@exec`. Wrapping the inner
-// directive in parentheses to make it a resolver limits its arguments to those inside
-// the parentheses, e.g. `@directive 123 (@exec) pwd`.
+// An inner directive takes the arguments that follow it, so `pwd` belongs to `@exec`.
+// Parentheses make a resolver, limiting an inner directive's arguments to those inside: `@directive 123 (@exec) pwd`.
 @directive 123 @exec pwd
 ```
 
@@ -804,7 +682,6 @@ When a directive is used as a **statement**, it is evaluated only for its effect
 @deny ssh
 
 // Assuming a custom @retry directive returns a block such as { limit = 3 }.
-
 // INVALID: Nothing uses the block.
 @retry 3
 
@@ -812,9 +689,7 @@ When a directive is used as a **statement**, it is evaluated only for its effect
 retry = @retry 3
 
 // VALID: The contents of the block are added to this one.
-http {
-    ...@retry 3
-}
+http { ...@retry 3 }
 ```
 
 #### Discardable Results
@@ -823,31 +698,15 @@ Some directives are evaluated for their effect and also produce a result that is
 
 Whether a directive is discardable is part of its definition, so it is the same for every call. An implementation that supports custom directives SHOULD allow them to be defined as discardable. A directive is not discardable unless it is defined as such, and none of the [built-in directives](./builtins.md#directives) are.
 
-```bconf
-// Assuming @exec is discardable and returns the stdout of the command.
-
-// VALID: The command is executed and its output is dropped.
-@exec "./setup.sh"
-
-// VALID: The output is used.
-version = @exec "git describe"
-
-// INVALID: @import is not discardable, and nothing uses the block it returns.
-@import "./base.bconf"
-```
-
 ### Resolvers
 
-A **resolver** is an expression containing one or more alternative **branches** that are evaluated in order. The resolver produces the value of the first branch whose condition is met, and fails if no branch produces a value. Resolvers are enclosed in parentheses (`()`), with branches separated by a pipe (`|`). A leading pipe is allowed. Unlike simple alternation, a branch can be conditional, and evaluation stops at the first branch that produces a value.
+A **resolver** is an expression containing one or more alternative **branches**. Branches are evaluated strictly left to right. The resolver produces the value of the first branch whose condition is met, and later branches are not evaluated. It fails if no branch produces a value. Resolvers are enclosed in parentheses (`()`), with branches separated by a pipe (`|`). A leading pipe is allowed, and branches can span lines with or without one.
 
 ```bconf
 // A resolver with a single branch, which always resolves to "value".
 result = ("value")
 
-// A resolver with multiple branches.
-result = ("branch_a" | "branch_b" | "branch_c")
-
-// A leading pipe is allowed for multi-line formatting.
+// A resolver with multiple branches. A leading pipe is allowed.
 result = (
     | "branch_a"
     | "branch_b"
@@ -865,66 +724,31 @@ result = ("branch_a"
 
 A branch can be made conditional by prefixing it with a **condition** followed by `=>`. The condition MUST be an expression that produces a boolean: a [boolean literal](#booleans), a [variable](#variables) holding a boolean, or a [modifier](#modifiers), [directive](#directives), or another [resolver](#resolvers) that produces a boolean. Conditions that resolve to any other type (string, number, null, etc.) are invalid. Conditions are never truthy or falsy.
 
-A branch with no condition is always evaluated as if the condition has been met.
+A branch with no condition is evaluated as if its condition had been met, so it can be used as a fallback.
 
 ```bconf
 $env = "prod"
 $is_prod = eq($env, "prod")
 
-// A conditional branch with a boolean variable as the condition.
+// A conditional branch with a boolean variable as the condition, then a fallback.
 port = ($is_prod => 443 | 8080)
 
 // An unconditional branch, which always resolves to 80.
 port = (80)
 
-// eq($env, "staging") => 3000 is unreachable because the unconditional branch above it always wins.
-port = (
-    | $is_prod => 443
-    | 8080
-    | eq($env, "staging") => 3000
-)
+// eq($env, "staging") => 3000 is unreachable because 8080 above always wins.
+port = ($is_prod => 443 | 8080 | eq($env, "staging") => 3000)
 
 // INVALID: $env contains a string, not a boolean.
 port = ($env => 3000 | 8080)
-```
 
-Branches are evaluated strictly left to right. Evaluation stops as soon as a branch produces a value; remaining branches are never evaluated.
-
-```bconf
-// The last branch is an unconditional fallback.
-port = (
-    | eq($env, "prod")     => 443
-    | eq($env, "staging")  => 3000
-    | 8080
-)
-
-// Without a fallback, this resolver can fail to produce a value.
-// If $env is neither "prod" nor "staging", evaluation fails.
-port = (
-    | eq($env, "prod")     => 443
-    | eq($env, "staging")  => 3000
-)
-```
-
-A resolver used as a condition MUST itself resolve to a boolean.
-
-```bconf
-// VALID: The inner resolver produces a boolean.
-port = (
-    | (eq($env, "prod") => true | false) => 443
-    | 8080
-)
-
-// INVALID: The inner resolver produces a number, not a boolean.
-port = (
-    | (eq($env, "prod") => 443 | 8080) => 9000
-    | 3000
-)
+// Without a fallback, evaluation fails if $env is neither "prod" nor "staging".
+port = (eq($env, "prod") => 443 | eq($env, "staging") => 3000)
 ```
 
 #### Nested Resolvers
 
-A branch value can itself be a resolver, allowing conditions to be chained to any depth. Each resolver is self-contained: it has no awareness of its parent. If a nested resolver has no fallback and no condition is met, evaluation fails immediately. The parent resolver does not continue to its remaining branches.
+A branch value can itself be a resolver, allowing conditions to be chained to any depth. If a nested resolver fails, its parent fails too, and does not continue to its remaining branches.
 
 ```bconf
 // If $env is "prod" but $region is not "us-east", evaluation fails.
@@ -935,20 +759,7 @@ result = (
 )
 ```
 
-Once a resolver used as a branch value produces a value, that value is also the result of the enclosing resolver, and no remaining branches are evaluated at any level. A resolver used as a condition only decides whether its branch is taken.
-
-```bconf
-// If $env is "prod" and $region is "us-east", the result is "us-east.example.com".
-// The "staging" branch and "localhost" fallback are never evaluated.
-result = (
-    | eq($env, "prod") => (
-        | eq($region, "us-east") => "us-east.example.com"
-        | "prod.example.com"
-    )
-    | eq($env, "staging") => "staging.example.com"
-    | "localhost"
-)
-```
+Once a resolver used as a branch value produces a value, that value is also the result of the enclosing resolver. A resolver used as a condition only decides whether its branch is taken.
 
 This specification does not limit how deeply resolvers can be nested. An implementation MAY have a configurable limit, which SHOULD have a default.
 
@@ -962,138 +773,59 @@ A **spread expression** inserts the contents of a value into the array, block, o
 - An inline [array](#arrays) literal (`[...]`).
 - An inline [block](#blocks) literal (`{ ... }`).
 
-```bconf
-$ports = [8080, 8443]
-
-// Spreading a variable into an array.
-all_ports = [...$ports, 9000]           // [8080, 8443, 9000]
-
-// Spreading the result of a modifier into an array.
-dynamic = [...getPorts(), 9000]
-
-// Spreading an inline array literal.
-more_ports = [...[8080, 8443], 9000]    // [8080, 8443, 9000]
-
-// Spreading an inline block literal into a block.
-server {
-    ...{ host = "localhost"; timeout = 30 }
-    port = 8080
-}
-```
-
-The type of the spread source MUST match the context it is spread into: a block for a block, and an array for an array or [modifier](#modifiers) argument list. Spreading an array into a block, or a block into an array or argument list, is invalid. Spreading any other type (a string, a number, etc.) is always invalid regardless of context. There is no implicit coercion.
+The type of the spread source MUST match the context it is spread into: a block for a block, and an array for an array or [modifier](#modifiers) argument list. There is no implicit coercion. Spreads are not valid as an argument to a [directive](#directives).
 
 ```bconf
 $ports  = [8080, 8443]
-$config = { host = "localhost" }
+$config = { host = "localhost"; timeout = 30 }
+$label  = "main"
 
-// VALID: Array spread into an array.
-all_ports = [...$ports, 9000]
+// VALID: Variable, modifier, and inline literal sources into arrays.
+all_ports = [...$ports, 9000]         // [8080, 8443, 9000]
+dynamic = [...getPorts(), 9000]
+more_ports = [...[8080, 8443], 9000]  // [8080, 8443, 9000]
 
-// VALID: Block spread into a block.
+// VALID: Block spread into a block, including an inline block literal.
 server {
     ...$config
-    port = 8080
+    ...{ port = 8080 }
 }
 
+// VALID: A spread inside an array argument is not a direct directive argument.
+@allow [...$ports, "extra.com"]
+
 // INVALID: Array spread into a block.
-server {
-    ...$ports
-}
+server { ...$ports }
 
 // INVALID: Block spread into an array.
 all = [...$config, "extra"]
 
 // INVALID: A string is not a valid spread source.
-$label = "main"
 invalid = [...$label]
-```
-
-Spreads are not valid as an argument to a [directive](#directives).
-
-```bconf
-$hosts = ["localhost", "example.com"]
 
 // INVALID: Spread directly as a directive argument.
-@allow ...$hosts
-
-// VALID: Spread inside an array, which is the argument.
-@allow [...$hosts, "extra.com"]
+@allow ...$ports
 ```
 
 In the selection block of an [@import](./builtins.md#import), `...$name` is a [rest binding](./builtins.md#rest-binding), not a spread. It captures the items that were not selected instead of inserting anything.
 
-Only values are spread into blocks. Variables declared in the source block are never carried over, even when the source is an inline block or a directive.
-
-```bconf
-$config = {
-    // These variables are not carried over when this block is spread.
-    $$PORT = 8080
-    $$HOST = "localhost"
-
-    host = $$HOST
-    port = 8080
-}
-
-// The resolved value has only the keys for `env`, `host`, and `port`.
-server {
-    env = "dev"
-    ...$config
-
-    // INVALID: `$$HOST` is not defined in this block.
-    host = $$HOST
-}
-```
+Only values are spread into blocks, never the variables declared in the source block (see [Variables](#variables)).
 
 ### Ordering
 
-Spread expressions are evaluated in the order they appear. Inside a block, the [last-assign-wins](#key-value-pairs) rule applies across all spreads and explicit assignments together, so position relative to other statements determines which value wins.
-
-```bconf
-$base = { host = "localhost"; port = 8080 }
-
-// The explicit `port` after the spread overwrites the one from $base.
-server {
-    ...$base
-    port = 9000  // port is 9000
-}
-
-// The explicit `port` before the spread is overwritten by $base.
-server {
-    port = 7000  // overridden
-    ...$base     // port becomes 8080
-}
-```
+Spread expressions are evaluated in the order they appear. Multiple spread expressions are allowed in the same array or block. Inside a block, the [last-assign-wins](#key-value-pairs) rule applies across all spreads and explicit assignments together, so position relative to other statements determines which value wins.
 
 For arrays, spread elements are inserted at the position of the expression, preserving their internal order.
 
 ```bconf
+$base = { host = "localhost"; port = 8080 }
+$override = { port = 9000 }
+
+server { ...$base; ...$override }  // port is 9000, from $override
+server { ...$base; port = 443 }    // port is 443
+server { port = 443; ...$base }    // port is 8080, from $base
+
 $extras = [4, 5, 6]
 result = [1, 2, 3, ...$extras, 7]  // [1, 2, 3, 4, 5, 6, 7]
-```
-
-### Multiple Spreads
-
-Multiple spread expressions are allowed in the same array or block. Each is evaluated in order, with the last-assign-wins rule continuing to apply across all of them.
-
-```bconf
-$a = { host = "localhost" }
-$b = { port = 8080 }
-$c = { timeout = 30; port = 9000 }
-
-// $b sets port to 8080, then $c overrides it to 9000.
-// Result: { host = "localhost", port = 9000, timeout = 30 }
-server {
-    ...$a
-    ...$b
-    ...$c
-}
-```
-
-```bconf
-$first  = [1, 2, 3]
-$second = [4, 5, 6]
-
-result = [...$first, ...$second]  // [1, 2, 3, 4, 5, 6]
 ```
 
