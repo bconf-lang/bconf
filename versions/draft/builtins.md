@@ -6,7 +6,7 @@ This file defines the built-in directives and modifiers of bconf. An implementat
 
 Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks one or more arguments. `|` separates alternatives, and a quoted string such as `"start"` is exactly that string. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The type names are `any`, `string`, `integer`, `float`, `number` (an integer or a float), `boolean`, `null`, `block`, and `array`. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
 
-A call to a built-in MUST have every required argument, and MUST NOT have more arguments than its syntax allows. An argument whose value does not match its type is an error, and there is no implicit coercion. Arguments of a directive can be dynamic values that resolve to the given type, unless the description requires a literal value.
+A call to a built-in MUST have every required argument, and MUST NOT have more arguments than its syntax allows. An argument whose value does not match its type is an error, and there is no implicit coercion. Arguments of a directive can be dynamic values that resolve to the given type in the scope where the directive is called, unless the description requires a literal value.
 
 Wherever a built-in compares an integer with a float, their exact values are compared, without rounding either one.
 
