@@ -5,7 +5,7 @@ import { LanguageSwitcher } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/specs/config";
 import { getSpecUrl, getVersionsForLang } from "@lib/specs/entries";
 import { getAllPages, GRAMMAR_PAGE } from "@lib/specs/pages";
-import { getGeneralResourceLinks } from "@lib/specs/resources";
+import { getGeneralResourceLinks, getVersionFileUrl } from "@lib/specs/resources";
 import { getSpecVersionBadge, summarizeSpecVersions, type SpecVersionBadge } from "@lib/specs/versions";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
@@ -37,7 +37,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
         title: "Resources",
         links: [
             { label: "Grammar", href: getSpecUrl({ lang, version: resourceVersion, page: GRAMMAR_PAGE }) },
-            { label: "TextMate grammar", href: `/specs/${resourceVersion}/bconf.tmLanguage.json` },
+            { label: "TextMate grammar", href: getVersionFileUrl(resourceVersion, "bconf.tmLanguage.json") },
             ...general.map((link) => ({ label: link.label, href: link.href })),
         ],
     },

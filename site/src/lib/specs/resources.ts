@@ -33,7 +33,13 @@ function getRepoRoot(): string {
     return resolve(getVersionsDir(), "..");
 }
 
-// The non-markdown files of one version, linked through the `/specs/<version>/<file>` endpoint.
+// The URL of one non-markdown file of a version. Files are the same in every language, so they live under
+// `/resources/` instead of a language.
+export function getVersionFileUrl(version: string, file: string): string {
+    return `/resources/${version}/${file}`;
+}
+
+// The non-markdown files of one version, linked through the `/resources/<version>/<file>` endpoint.
 export function getVersionResourceLinks(version: string): ResourceLink[] {
     return listVersionAssets()
         .filter((asset) => asset.version === version)
@@ -41,7 +47,7 @@ export function getVersionResourceLinks(version: string): ResourceLink[] {
         .map((asset) => ({
             label: VERSION_FILE_LABELS[asset.file] ?? asset.file,
             fileName: asset.file,
-            href: `/specs/${asset.version}/${asset.file}`,
+            href: getVersionFileUrl(asset.version, asset.file),
         }));
 }
 

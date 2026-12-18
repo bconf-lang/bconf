@@ -6,7 +6,7 @@ Source code for [bconf-lang.org](https://bconf-lang.org) built with [Astro](http
 
 The specification markdown is not stored in this site. It comes from the repository's [`versions/`](../versions) directory, which is loaded as the `specs` content collection in [`src/content.config.ts`](./src/content.config.ts).
 
-Each version is a folder such as `versions/v0.5.2/` or `versions/draft/`. English pages live directly in the version folder (`versions/v0.5.2/spec.md`); a translation can live in a locale folder (`versions/v0.5.2/fr/spec.md`) for a locale configured in the site's i18n settings. `spec.md` is the version's root page; other `.md` files become pages under the same version. Non-markdown files in a version folder (for example `bconf.abnf`) are served at `/specs/<version>/<file>`.
+Each version is a folder such as `versions/v0.5.2/` or `versions/draft/`. English pages live directly in the version folder (`versions/v0.5.2/spec.md`); a translation can live in a locale folder (`versions/v0.5.2/fr/spec.md`) for a locale configured in the site's i18n settings. `spec.md` is the version's root page; other `.md` files become pages under the same version. Non-markdown files in a version folder (for example `bconf.abnf`) are served at `/resources/<version>/<file>`, since they are the same in every language.
 
 Relative links between markdown files and to supporting files are rewritten at build time by [`plugins/rehype/rewriteLinks.js`](./plugins/rehype/rewriteLinks.js). Broken relative links fail the build.
 

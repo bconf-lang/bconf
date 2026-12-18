@@ -4,7 +4,8 @@ import "@layouts/spec/components/grammar/grammar.css";
 import SpecShell from "@layouts/spec/shell.astro";
 import AbnfRule from "@layouts/spec/components/grammar/abnf-rule.astro";
 import { getAbnfHeadings, parseAbnf } from "@lib/abnf";
-import { getAllPages, readGrammarSource, type SpecPage } from "@lib/specs/pages";
+import { getAllPages, GRAMMAR_FILE, readGrammarSource, type SpecPage } from "@lib/specs/pages";
+import { getVersionFileUrl } from "@lib/specs/resources";
 
 export async function getStaticPaths() {
     const pages = await getAllPages();
@@ -21,7 +22,7 @@ const { page } = Astro.props;
 const source = readGrammarSource(page.version);
 const document = parseAbnf(source);
 const headings = getAbnfHeadings(source);
-const rawHref = `/specs/${page.version}/bconf.abnf`;
+const rawHref = getVersionFileUrl(page.version, GRAMMAR_FILE);
 
 const URL_PATTERN = /(https?:\/\/[^\s)]+)/g;
 const intro = document.intro.map((paragraph) =>

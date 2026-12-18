@@ -94,7 +94,7 @@ export function rehypeRewriteLinks({ versionsDir, locales = ["en"], defaultLocal
             throw new Error(`Cannot map relative link "${href}" in ${filePath} to a spec file`);
         }
 
-        return `/specs/${version}/${file}${hash}`;
+        return `/resources/${version}/${file}${hash}`;
     }
 
     function walk(node, filePath) {

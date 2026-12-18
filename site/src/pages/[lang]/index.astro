@@ -1,13 +1,17 @@
 ---
 import Button from "@lib/components/button.astro";
 import CodeExample from "@lib/components/code-example.astro";
-import { DEFAULT_LOCALE } from "@lib/specs/config";
+import { LOCALES } from "@lib/specs/config";
 import { getLatestSpec } from "@lib/specs/entries";
 import Feature from "@layouts/home/components/feature.astro";
 import TourCard from "@layouts/home/components/tour-card.astro";
 import HomeShell from "@layouts/home/shell.astro";
 
-const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
+export function getStaticPaths() {
+    return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params;
 const { version: latestSpecVersion, url: latestSpecUrl } = await getLatestSpec(lang);
 
 const heroExample = `// app.bconf
