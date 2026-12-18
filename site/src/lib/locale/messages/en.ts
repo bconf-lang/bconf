@@ -136,6 +136,7 @@ export const en = {
         pagesLabel: "Spec pages",
         pageTitle: "bconf {version}",
         pageTitleWithLabel: "bconf {version} · {label}",
+        description: "{title} — bconf {version} specification",
         lastUpdated: "Last updated",
         released: "Released",
         resources: {

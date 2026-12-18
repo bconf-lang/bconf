@@ -8,6 +8,10 @@ export const LOCALES = ["en"];
 export const LOCALE_LABELS: Record<string, string> = {
     en: "English",
 };
+// Open Graph locale values (language_TERRITORY). Unknown locales fall back to their bare code.
+export const OG_LOCALES: Record<string, string> = {
+    en: "en_US",
+};
 
 // The order of this list controls the order of pages in the sidebar and
 // previous/next navigation. Unknown pages are appended alphabetically.

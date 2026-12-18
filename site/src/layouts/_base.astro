@@ -1,25 +1,49 @@
 ---
 import "../styles/global.css";
 import { getMessages } from "@lib/locale";
-import { DEFAULT_LOCALE } from "@lib/specs/config";
+import type { SeoAlternate } from "@lib/seo";
+import { DEFAULT_LOCALE, OG_LOCALES } from "@lib/specs/config";
 
 type Props = {
+    lang: string;
     title?: string;
+    description: string;
+    canonical: string;
+    alternates: SeoAlternate[];
 };
 
-const { title } = Astro.props;
-const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
+const { lang, title, description, canonical, alternates } = Astro.props;
 const messages = getMessages(lang);
+const pageTitle = title ?? messages.common.siteTitle;
+const ogLocale = OG_LOCALES[lang] ?? lang;
+const xDefault = alternates.find((alternate) => alternate.lang === DEFAULT_LOCALE);
 ---
 
 <!doctype html>
-<html lang={Astro.currentLocale} class="group/root">
+<html lang={lang} class="group/root">
     <head>
         <meta charset="utf-8" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="generator" content={Astro.generator} />
-        <title>{title ?? messages.common.siteTitle}</title>
+        <title>{pageTitle}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={canonical} />
+        {alternates.map((alternate) => (
+            <link rel="alternate" hreflang={alternate.lang} href={alternate.href} />
+        ))}
+        {xDefault && <link rel="alternate" hreflang="x-default" href={xDefault.href} />}
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="bconf" />
+        <meta property="og:locale" content={ogLocale} />
+        {alternates
+            .filter((alternate) => alternate.lang !== lang)
+            .map((alternate) => (
+                <meta property="og:locale:alternate" content={OG_LOCALES[alternate.lang] ?? alternate.lang} />
+            ))}
         <slot name="head" />
 
         <script is:inline>

@@ -3,6 +3,7 @@ import { LinkIcon } from "@lib/icons";
 import "@layouts/spec/components/grammar/grammar.css";
 import SpecShell from "@layouts/spec/shell.astro";
 import AbnfRule from "@layouts/spec/components/grammar/abnf-rule.astro";
+import { getSpecSeo } from "@lib/seo";
 import { getAbnfHeadings, parseAbnf } from "@lib/abnf";
 import { format, getMessages } from "@lib/locale";
 import { getAllPages, GRAMMAR_FILE, readGrammarSource, type SpecPage } from "@lib/specs/pages";
@@ -20,6 +21,7 @@ type Props = {
 };
 
 const { page } = Astro.props;
+const seo = await getSpecSeo(page, Astro.site);
 const messages = getMessages(page.lang);
 const source = readGrammarSource(page.version);
 const document = parseAbnf(source);
@@ -35,7 +37,7 @@ const intro = document.intro.map((paragraph) =>
 );
 ---
 
-<SpecShell page={page} headings={headings}>
+<SpecShell page={page} headings={headings} seo={seo}>
     <h1>{messages.grammar.title}</h1>
     {intro.map((parts) => (
         <p>{parts.map((part) => (part.isUrl ? <a href={part.text}>{part.text}</a> : part.text))}</p>

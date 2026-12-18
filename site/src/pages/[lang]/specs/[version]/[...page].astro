@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import SpecShell from "@layouts/spec/shell.astro";
+import { getSpecSeo } from "@lib/seo";
 import { getAllPages, type SpecPage } from "@lib/specs/pages";
 
 export async function getStaticPaths() {
@@ -22,9 +23,10 @@ type Props = {
 };
 
 const { page } = Astro.props;
+const seo = await getSpecSeo(page, Astro.site);
 const { Content, headings } = await render(page.spec!.entry);
 ---
 
-<SpecShell page={page} headings={headings}>
+<SpecShell page={page} headings={headings} seo={seo}>
     <Content />
 </SpecShell>

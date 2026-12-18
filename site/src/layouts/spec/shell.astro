@@ -2,6 +2,8 @@
 import "../../styles/specs.css";
 
 import type { MarkdownHeading } from "astro";
+import { format, getMessages } from "@lib/locale";
+import type { Seo } from "@lib/seo";
 import BaseShell from "../_base.astro";
 import CodeCopy from "./components/code-copy.astro";
 import MobileHeader from "./components/mobile-header.astro";
@@ -16,9 +18,12 @@ import { isDraftSpecVersion } from "@lib/specs/versions";
 type Props = {
     page: SpecPage;
     headings: MarkdownHeading[];
+    seo: Seo;
 };
 
-const { page, headings } = Astro.props;
+const { page, headings, seo } = Astro.props;
+const messages = getMessages(page.lang);
+const description = format(messages.spec.description, { title: page.label, version: page.version });
 const allPages = await getAllPages();
 const versionPages = getVersionPages(allPages, page.lang, page.version);
 const currentIndex = versionPages.findIndex((entry) => entry.page === page.page);
@@ -37,7 +42,13 @@ const notice = getSpecNotice(page, allPages);
 const isDraft = isDraftSpecVersion(page.version);
 ---
 
-<BaseShell title={page.title}>
+<BaseShell
+    lang={page.lang}
+    title={page.title}
+    description={description}
+    canonical={seo.canonical}
+    alternates={seo.alternates}
+>
     {isDraft && <meta name="robots" content="noindex" slot="head" />}
     <div class="grid grid-cols-1 bg-inherit lg:grid-cols-[minmax(0px,1fr)_auto]">
         <MobileHeader

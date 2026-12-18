@@ -7,6 +7,7 @@ import { getLatestSpec } from "@lib/specs/entries";
 import Feature from "@layouts/home/components/feature.astro";
 import TourCard from "@layouts/home/components/tour-card.astro";
 import HomeShell from "@layouts/home/shell.astro";
+import { getHomeSeo } from "@lib/seo";
 
 export function getStaticPaths() {
     return LOCALES.map((lang) => ({ params: { lang } }));
@@ -15,6 +16,8 @@ export function getStaticPaths() {
 const { lang } = Astro.params;
 const messages = getMessages(lang);
 const { version: latestSpecVersion, url: latestSpecUrl } = await getLatestSpec(lang);
+const seo = await getHomeSeo(lang, Astro.site);
+const description = messages.home.hero.tagline;
 
 const heroExample = `// app.bconf
 $defaults = @import "./defaults.bconf"
@@ -90,7 +93,7 @@ server = {
 const tourCards = tourCardData.map((card) => ({ ...card, ...messages.home.tour.cards[card.id] }));
 ---
 
-<HomeShell>
+<HomeShell lang={lang} description={description} seo={seo}>
     <section class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
         <div class="flex flex-col items-start gap-6">
             <h1 class="text-6xl font-bold sm:text-8xl">{messages.home.hero.title}</h1>
