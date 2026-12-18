@@ -1,6 +1,7 @@
 ---
 import Badge from "@lib/components/badge.astro";
 import GithubLink from "@lib/components/github-link.astro";
+import { LanguageSwitcher } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/specs/config";
 import { getSpecUrl, getVersionsForLang } from "@lib/specs/entries";
 import { getAllPages, GRAMMAR_PAGE } from "@lib/specs/pages";
@@ -83,6 +84,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
                 </a>
             </p>
             <div class="flex items-center gap-3">
+                <LanguageSwitcher />
                 <ThemeSwitcher />
                 <GithubLink size={28} />
             </div>

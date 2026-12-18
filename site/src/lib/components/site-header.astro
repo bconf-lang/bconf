@@ -1,6 +1,5 @@
 ---
 import GithubLink from "@lib/components/github-link.astro";
-import { LanguageSwitcher } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/specs/config";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
@@ -20,7 +19,6 @@ const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
             >
                 Versions
             </a>
-            <LanguageSwitcher />
             <ThemeSwitcher />
             <GithubLink size={24} />
         </nav>
