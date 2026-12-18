@@ -41,7 +41,10 @@ const isDraft = isDraftSpecVersion(page.version);
     {isDraft && <meta name="robots" content="noindex" slot="head" />}
     <div class="grid grid-cols-1 bg-inherit lg:grid-cols-[minmax(0px,1fr)_auto]">
         <MobileHeader pageLabel={page.label} firstSection={headings.find((heading) => heading.depth > 1)?.text} />
-        <main class="px-8 pb-4">
+        <main class="px-8 pb-4" data-pagefind-body>
+            <span hidden data-pagefind-meta={`label:${page.label}`}></span>
+            <span hidden data-pagefind-meta={`version:${page.version}`}></span>
+            <span hidden data-pagefind-filter={`version:${page.version}`}></span>
             <VersionNotice notice={notice} />
             <PageMeta page={page} />
             <slot />
