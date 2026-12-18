@@ -1,8 +1,16 @@
 ---
 import type { SpecPage } from "@lib/specs/pages";
+import { getPageDate } from "@lib/specs/history";
 
-// Placeholder for the line of dates under the notice. Replaced by the metadata work.
 type Props = {
     page: SpecPage;
 };
+
+const date = getPageDate(Astro.props.page);
 ---
+
+{date && (
+    <p class="mt-3 text-sm text-neutral-500 dark:text-neutral-400" data-pagefind-ignore>
+        {date.label} <time datetime={date.iso}>{date.text}</time>
+    </p>
+)}

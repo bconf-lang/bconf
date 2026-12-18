@@ -34,5 +34,6 @@ function hrefForVersion(version: string): string {
                 text={version}
             />
         ))}
+        <Switcher.Item as="a" href={`/${spec.lang}/specs`} value="all-versions" text="All versions" />
     </Switcher.ItemsRoot>
 </Switcher.Root>
