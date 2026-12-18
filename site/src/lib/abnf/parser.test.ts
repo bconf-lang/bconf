@@ -178,15 +178,6 @@ describe("repository grammar files", () => {
         }))
         .sort((a, b) => a.version.localeCompare(b.version));
 
-    // Known typos in the historical grammar files, left untouched here so tests do not edit spec sources:
-    // - v0.2.0 and v0.3.0: rule "text-key" references undefined "singleline-strinr".
-    // - v0.4.0: rule "value" references undefined "object".
-    const knownUndefinedReferences: Record<string, string[]> = {
-        "v0.2.0": ["text-key -> singleline-strinr"],
-        "v0.3.0": ["text-key -> singleline-strinr"],
-        "v0.4.0": ["value -> object"],
-    };
-
     function undefinedReferences(source: string): string[] {
         const doc = parseAbnf(source);
         return doc.rules.flatMap((rule) =>
@@ -226,16 +217,9 @@ describe("repository grammar files", () => {
                 }
             });
 
-            const known = knownUndefinedReferences[grammar.version];
-            if (known) {
-                it.fails(`resolves every rule reference (known undefined references: ${known.join(", ")})`, () => {
-                    expect(undefinedReferences(grammar.source)).toEqual([]);
-                });
-            } else {
-                it("resolves every rule reference", () => {
-                    expect(undefinedReferences(grammar.source)).toEqual([]);
-                });
-            }
+            it("resolves every rule reference", () => {
+                expect(undefinedReferences(grammar.source)).toEqual([]);
+            });
         });
     }
 });
