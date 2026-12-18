@@ -35,7 +35,7 @@ index = LBRACKET OWSP integer OWSP RBRACKET
 ;
 ; Values
 ;
-value = primitive / dynamic-value / object / array
+value = primitive / dynamic-value / block / array
 primitive = string / number / boolean / null
 dynamic-value = modifier / variable-path / resolver / directive
 
