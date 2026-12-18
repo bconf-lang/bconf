@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LOCALE, LOCALES } from "./config";
+import { DEFAULT_LOCALE, LOCALES } from "../config";
 import {
     getLanguagesWithSpecs,
     getSpecUrl,

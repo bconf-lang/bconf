@@ -3,7 +3,7 @@ import { render } from "astro:content";
 import { getAbnfHeadings } from "@lib/abnf";
 import { format } from "@lib/locale/format";
 import { getMessages } from "@lib/locale/messages";
-import { DEFAULT_LOCALE, SPEC_PAGE_ORDER } from "./config";
+import { DEFAULT_LOCALE, SPEC_PAGE_ORDER } from "../config";
 import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, getSpecUrl, type Spec } from "./entries";
 import { listVersionAssets, readVersionAsset } from "./files";
 

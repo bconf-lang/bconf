@@ -17,7 +17,7 @@ Copy `versions/draft/` to `versions/vX.Y.Z/`. The new version automatically appe
 ### Editing notices and page labels
 
 - The wording of the notice above each spec page (draft, outdated, or the latest release) and the labels of spec pages (the `specPages` group) live in the message files.
-- Sidebar page order, locales, and other shared spec settings are configured in [`src/lib/specs/config.ts`](./src/lib/specs/config.ts).
+- Sidebar page order, locales, and other shared spec settings are configured in [`src/lib/config.ts`](./src/lib/config.ts).
 
 Draft pages are marked `noindex`.
 
@@ -29,7 +29,7 @@ To add a language:
 
 1. Create `src/lib/locale/messages/<lang>.ts` with a partial copy of the English messages, e.g. `import type { DeepPartial, Messages } from "./en"; export const fr: DeepPartial<Messages> = { ... };`.
 2. Register it in the `registry` map in [`src/lib/locale/messages/index.ts`](./src/lib/locale/messages/index.ts).
-3. Add the locale code to `LOCALES` and its display name to `LOCALE_LABELS` in [`src/lib/specs/config.ts`](./src/lib/specs/config.ts).
+3. Add the locale code to `LOCALES` and its display name to `LOCALE_LABELS` in [`src/lib/config.ts`](./src/lib/config.ts).
 
 Any key missing from a translation is filled in from English, at any depth. Features and tour cards are keyed by stable ids; their order, anchors, and bconf code samples stay in the homepage component. Strings with `{name}` placeholders are filled in with `format` from [`src/lib/locale/format.ts`](./src/lib/locale/format.ts).
 

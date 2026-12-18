@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getHomeSeo, getSpecSeo, getVersionsSeo, getXDefault, type Seo } from "@lib/seo";
-import { LOCALES } from "@lib/specs/config";
+import { LOCALES } from "@lib/config";
 import { getLanguagesWithSpecs } from "@lib/specs/entries";
 import { getAllPages } from "@lib/specs/pages";
 import { isDraftSpecVersion } from "@lib/specs/versions";

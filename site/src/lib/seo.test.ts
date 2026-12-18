@@ -6,7 +6,7 @@ import {
     getXDefault,
     type SeoAlternate,
 } from "@lib/seo";
-import { DEFAULT_LOCALE, LOCALES } from "@lib/specs/config";
+import { DEFAULT_LOCALE, LOCALES } from "@lib/config";
 import type { SpecPage } from "@lib/specs/pages";
 
 const site = new URL("https://bconf-lang.org");

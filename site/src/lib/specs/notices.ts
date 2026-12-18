@@ -1,6 +1,6 @@
 import { format } from "../locale/format";
 import { getMessages } from "../locale/messages";
-import { DEFAULT_LOCALE } from "./config";
+import { DEFAULT_LOCALE } from "../config";
 import { getSpecUrl, hasSpecPage, type SpecMeta } from "./entries";
 import { summarizeSpecVersions } from "./versions";
 

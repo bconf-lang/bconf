@@ -1,6 +1,6 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { getMessages } from "../locale/messages";
-import { DEFAULT_LOCALE, LOCALES } from "./config";
+import { DEFAULT_LOCALE, LOCALES } from "../config";
 import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
 
 export type SpecMeta = {

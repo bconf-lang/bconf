@@ -1,6 +1,6 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
-import { SPECS_BASE } from "./lib/specs/config";
+import { SPECS_BASE } from "./lib/config";
 
 const specs = defineCollection({
     loader: glob({

@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE } from "../../specs/config";
+import { DEFAULT_LOCALE } from "../../config";
 import { en, type DeepPartial, type Messages } from "./en";
 
 export type { Messages };

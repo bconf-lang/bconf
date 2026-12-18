@@ -4,7 +4,7 @@
 // positioned ones, such as the rotated arrows of collapsed tree sections.
 import Kbd from "@lib/components/kbd.astro";
 import { getMessages } from "@lib/locale";
-import { DEFAULT_LOCALE } from "@lib/specs/config";
+import { DEFAULT_LOCALE } from "@lib/config";
 
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const messages = getMessages(lang);

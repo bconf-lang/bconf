@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { buildReport } from "./plugins/build-report.js";
 import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.js";
 import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.js";
-import { DEFAULT_LOCALE, LOCALES } from "./src/lib/specs/config.ts";
+import { DEFAULT_LOCALE, LOCALES } from "./src/lib/config.ts";
 import { getVersionsDir, loadBconfGrammar } from "./src/lib/specs/files.js";
 
 const bconfTmLang = loadBconfGrammar();

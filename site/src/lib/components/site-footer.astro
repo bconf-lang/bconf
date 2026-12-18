@@ -2,7 +2,7 @@
 import Badge from "@lib/components/badge.astro";
 import GithubLink from "@lib/components/github-link.astro";
 import { getMessages, LanguageSwitcher } from "@lib/locale";
-import { DEFAULT_LOCALE } from "@lib/specs/config";
+import { DEFAULT_LOCALE } from "@lib/config";
 import { getSpecUrl, getVersionsForLang } from "@lib/specs/entries";
 import { getAllPages, GRAMMAR_PAGE } from "@lib/specs/pages";
 import { getGeneralResourceLinks, getVersionFileUrl } from "@lib/specs/resources";
@@ -42,10 +42,12 @@ const columns: { title: string; links: FooterLink[] }[] = [
             {
                 label: messages.footer.links.grammar,
                 href: getSpecUrl({ lang, version: resourceVersion, page: GRAMMAR_PAGE }),
+                badge: { label: resourceVersion, tone: "neutral" },
             },
             {
                 label: messages.footer.links.textMateGrammar,
                 href: getVersionFileUrl(resourceVersion, "bconf.tmLanguage.json"),
+                badge: { label: resourceVersion, tone: "neutral" },
             },
             ...general.map((link) => ({ label: link.label, href: link.href })),
         ],

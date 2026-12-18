@@ -1,7 +1,7 @@
 ---
 import { LaptopIcon, MoonIcon, SunlightIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
-import { DEFAULT_LOCALE } from "@lib/specs/config";
+import { DEFAULT_LOCALE } from "@lib/config";
 
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const messages = getMessages(lang);

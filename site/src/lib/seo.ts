@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, LOCALES } from "./specs/config";
+import { DEFAULT_LOCALE, LOCALES } from "./config";
 import { getSpecUrl, hasSpecPage } from "./specs/entries";
 import { getAllPages, type SpecPage } from "./specs/pages";
 
