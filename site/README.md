@@ -33,6 +33,15 @@ To add a language:
 
 Any key missing from a translation is filled in from English, at any depth. Features and tour cards are keyed by stable ids; their order, anchors, and bconf code samples stay in the homepage component. Strings with `{name}` placeholders are filled in with `format` from [`src/lib/locale/format.ts`](./src/lib/locale/format.ts).
 
+## Testing
+
+Unit tests for the site's utilities live next to the code as `*.test.ts` files and run with [Vitest](https://vitest.dev/):
+
+```sh
+pnpm test        # run once
+pnpm test:watch  # watch mode
+```
+
 ## Build report
 
 `pnpm build` runs [`plugins/build-report.js`](./plugins/build-report.js) when the build finishes and prints a compact summary of the generated HTML pages, sitemap, resources, and language coverage.
