@@ -13,7 +13,7 @@
         "format:check": "oxfmt --check",
         "lint": "oxlint",
         "lint:fix": "oxlint --fix",
-        "prepare": "husky"
+        "prepare": "cd .. && husky site/.husky"
     },
     "dependencies": {
         "@astrojs/check": "^0.9.12",
