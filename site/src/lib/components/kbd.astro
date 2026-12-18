@@ -1,0 +1,17 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"kbd">;
+
+const { class: className, ...props } = Astro.props;
+---
+
+<kbd
+    class:list={[
+        "border-line bg-raised text-muted pointer-events-none inline-flex items-center rounded border px-1.5 py-0.5 font-sans text-[11px] font-medium whitespace-nowrap pointer-coarse:hidden [@media(hover:none)]:hidden",
+        className,
+    ]}
+    {...props}
+>
+    <slot />
+</kbd>

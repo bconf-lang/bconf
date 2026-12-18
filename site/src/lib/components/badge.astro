@@ -12,7 +12,7 @@ const { tone = "neutral", class: className } = Astro.props;
 <span
     class:list={[
         "inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-        tone === "accent" && "bg-red-400 text-neutral-800",
+        tone === "accent" && "bg-accent text-on-accent",
         tone === "neutral" && "border border-current opacity-80",
         className,
     ]}
