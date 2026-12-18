@@ -39,9 +39,6 @@
                     "include": "#directive"
                 },
                 {
-                    "include": "#block"
-                },
-                {
                     "include": "#accessors"
                 },
                 {
@@ -50,15 +47,12 @@
             ]
         },
         "assignment": {
-            "begin": "(\\?=)|(<<)|(=)",
+            "begin": "(\\?=)|(=)",
             "beginCaptures": {
                 "1": {
                     "name": "keyword.operator.assignment.conditional.bconf"
                 },
                 "2": {
-                    "name": "keyword.operator.assignment.push.bconf"
-                },
-                "3": {
                     "name": "keyword.operator.assignment.bconf"
                 }
             },
@@ -78,7 +72,10 @@
                     "include": "#quoted-key"
                 },
                 {
-                    "match": "[^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+",
+                    "include": "#raw-key"
+                },
+                {
+                    "match": "[^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]+",
                     "name": "support.type.property-name.bconf"
                 }
             ]
@@ -106,7 +103,7 @@
         "accessors": {
             "patterns": [
                 {
-                    "match": "(\\.)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+                    "match": "(\\.)([^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]+)",
                     "captures": {
                         "1": {
                             "name": "punctuation.accessor.bconf"
@@ -117,27 +114,13 @@
                     }
                 },
                 {
-                    "match": "(\\.)((\\$\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+))",
+                    "match": "(\\.)((\\$)([^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]+))",
                     "captures": {
                         "1": {
                             "name": "punctuation.accessor.bconf"
                         },
                         "2": {
-                            "name": "variable.other.constant.bconf"
-                        },
-                        "3": {
-                            "name": "punctuation.definition.variable.bconf"
-                        }
-                    }
-                },
-                {
-                    "match": "(\\.)((\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+))",
-                    "captures": {
-                        "1": {
-                            "name": "punctuation.accessor.bconf"
-                        },
-                        "2": {
-                            "name": "variable.other.mutable.bconf"
+                            "name": "variable.other.bconf"
                         },
                         "3": {
                             "name": "punctuation.definition.variable.bconf"
@@ -166,6 +149,17 @@
                             "include": "#string-content"
                         }
                     ]
+                },
+                {
+                    "match": "(\\.)('[^']*')",
+                    "captures": {
+                        "1": {
+                            "name": "punctuation.accessor.bconf"
+                        },
+                        "2": {
+                            "name": "string.quoted.single.raw.bconf support.type.property-name.bconf"
+                        }
+                    }
                 },
                 {
                     "include": "#index"
@@ -197,17 +191,8 @@
         "variable": {
             "patterns": [
                 {
-                    "match": "(\\$\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
-                    "name": "variable.other.constant.bconf",
-                    "captures": {
-                        "1": {
-                            "name": "punctuation.definition.variable.bconf"
-                        }
-                    }
-                },
-                {
-                    "match": "(\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
-                    "name": "variable.other.mutable.bconf",
+                    "match": "(\\$)([^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]+)",
+                    "name": "variable.other.bconf",
                     "captures": {
                         "1": {
                             "name": "punctuation.definition.variable.bconf"
@@ -219,27 +204,10 @@
         "variable-path": {
             "patterns": [
                 {
-                    "begin": "(\\$\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+                    "begin": "(\\$)([^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]+)",
                     "beginCaptures": {
                         "0": {
-                            "name": "variable.other.constant.bconf"
-                        },
-                        "1": {
-                            "name": "punctuation.definition.variable.bconf"
-                        }
-                    },
-                    "end": "(?![.\\[])",
-                    "patterns": [
-                        {
-                            "include": "#accessors"
-                        }
-                    ]
-                },
-                {
-                    "begin": "(\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
-                    "beginCaptures": {
-                        "0": {
-                            "name": "variable.other.mutable.bconf"
+                            "name": "variable.other.bconf"
                         },
                         "1": {
                             "name": "punctuation.definition.variable.bconf"
@@ -306,7 +274,7 @@
             ]
         },
         "modifier": {
-            "begin": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}])(?!(?:true|false|null)\\()([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)(\\()",
+            "begin": "(?<![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}])(?!(?:true|false|null)\\()([^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]+)(\\()",
             "beginCaptures": {
                 "1": {
                     "name": "entity.name.function.bconf"
@@ -368,7 +336,7 @@
             ]
         },
         "directive": {
-            "begin": "(@)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+            "begin": "(@)([^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]+)",
             "beginCaptures": {
                 "0": {
                     "name": "keyword.control.directive.bconf"
@@ -380,11 +348,11 @@
             "end": "(?=[,;|)\\]}]|=>|//|$)",
             "patterns": [
                 {
-                    "include": "#value"
+                    "match": "(?<=\\s)(?!@|=|\\?=|\\.{3}|//)(?!(?:[-+]?(?:0|[1-9](?:_?[0-9])*)(?:\\.[0-9](?:_?[0-9])*)?(?:[eE][-+]?[0-9](?:_?[0-9])*)?|true|false|null)(?:[\\s,;)\\]}|]|=>|$))(?>(?:(?!=>)[^\\p{Cc}\\s\"$'(),;\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}])+)(?!\\()",
+                    "name": "string.unquoted.argument.bconf"
                 },
                 {
-                    "match": "[^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+",
-                    "name": "string.unquoted.argument.bconf"
+                    "include": "#value"
                 }
             ]
         },
@@ -493,6 +461,36 @@
                             "include": "#string-content"
                         }
                     ]
+                },
+                {
+                    "begin": "'''",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bconf"
+                        }
+                    },
+                    "end": "'''",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.bconf"
+                        }
+                    },
+                    "name": "string.quoted.triple.raw.bconf"
+                },
+                {
+                    "begin": "'",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bconf"
+                        }
+                    },
+                    "end": "'|$",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.bconf"
+                        }
+                    },
+                    "name": "string.quoted.single.raw.bconf"
                 }
             ]
         },
@@ -548,20 +546,35 @@
             ]
         },
         "float": {
-            "match": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)[-+]?(?:0|[1-9](?:_?[0-9])*)(?:\\.[0-9](?:_?[0-9])*(?:[eE][-+]?[0-9](?:_?[0-9])*)?|[eE][-+]?[0-9](?:_?[0-9])*)(?![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)",
+            "match": "(?<![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]|\\.)[-+]?(?:0|[1-9](?:_?[0-9])*)(?:\\.[0-9](?:_?[0-9])*(?:[eE][-+]?[0-9](?:_?[0-9])*)?|[eE][-+]?[0-9](?:_?[0-9])*)(?![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]|\\.)",
             "name": "constant.numeric.float.bconf"
         },
         "integer": {
-            "match": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)[-+]?(?:0|[1-9](?:_?[0-9])*)(?![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)",
+            "match": "(?<![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]|\\.)[-+]?(?:0|[1-9](?:_?[0-9])*)(?![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]|\\.)",
             "name": "constant.numeric.integer.bconf"
         },
         "boolean": {
-            "match": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)(?:true|false)(?![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)",
+            "match": "(?<![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]|\\.)(?:true|false)(?![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]|\\.)",
             "name": "constant.language.boolean.bconf"
         },
         "null": {
-            "match": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)null(?![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)",
+            "match": "(?<![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]|\\.)null(?![^\\p{Cc}\\s\"#$'(),./:;<=>?@\\[\\\\\\]\\x60{|}\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{206F}\\x{FEFF}]|\\.)",
             "name": "constant.language.null.bconf"
+        },
+        "raw-key": {
+            "begin": "'",
+            "beginCaptures": {
+                "0": {
+                    "name": "punctuation.definition.string.begin.bconf"
+                }
+            },
+            "end": "'|$",
+            "endCaptures": {
+                "0": {
+                    "name": "punctuation.definition.string.end.bconf"
+                }
+            },
+            "name": "string.quoted.single.raw.bconf support.type.property-name.bconf"
         }
     }
 }
