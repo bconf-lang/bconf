@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { getMessages } from "../locale/messages";
 import { getVersionsDir, listVersionAssets } from "./files";
 
 export type ResourceLink = {
@@ -88,10 +89,11 @@ function logoFormat(file: string): string {
     return size ? `${size}px` : file;
 }
 
-export function getGeneralResourceLinks(): ResourceLink[] {
+export function getGeneralResourceLinks(lang?: string): ResourceLink[] {
+    const messages = getMessages(lang);
     const license = getLicenseAsset();
     const licenseLink: ResourceLink = {
-        label: "License",
+        label: messages.resources.license,
         fileName: "LICENSE",
         href: `/resources/${license.file}`,
     };
@@ -104,7 +106,7 @@ export function getGeneralResourceLinks(): ResourceLink[] {
         return [licenseLink];
     }
 
-    return [licenseLink, { label: "Logo", fileName: "", href: logos[0].href, formats: logos }];
+    return [licenseLink, { label: messages.resources.logo, fileName: "", href: logos[0].href, formats: logos }];
 }
 
 export function getResourceContentType(file: string): string {

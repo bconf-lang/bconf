@@ -24,7 +24,7 @@ const rows = versions.map((version) => {
     return {
         version,
         name: draft ? "Draft" : version,
-        badge: getSpecVersionBadge(version, summary),
+        badge: getSpecVersionBadge(version, summary, lang),
         dateLabel: draft ? "Last updated" : "Released",
         date,
         formattedDate: date ? formatSpecDate(date, lang) : undefined,

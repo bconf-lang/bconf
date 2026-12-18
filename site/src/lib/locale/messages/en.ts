@@ -1,0 +1,98 @@
+export const en = {
+    header: {
+        homeLabel: "bconf home",
+        navLabel: "Site",
+        versions: "Versions",
+    },
+    footer: {
+        homeLabel: "bconf home",
+        tagline: "A data-serialization format for better configuration files.",
+        columns: {
+            specification: "Specification",
+            resources: "Resources",
+            project: "Project",
+        },
+        links: {
+            draft: "Draft",
+            allVersions: "All versions",
+            grammar: "Grammar",
+            textMateGrammar: "TextMate grammar",
+            github: "GitHub",
+            reportIssue: "Report an issue",
+        },
+        createdBy: "Created by",
+    },
+    badges: {
+        latest: "Latest",
+        wip: "WIP",
+        prerelease: "Pre-release",
+    },
+    resources: {
+        license: "License",
+        logo: "Logo",
+    },
+    home: {
+        hero: {
+            title: "bconf",
+            tagline: "An enhanced data-serialization format for better configuration files",
+            readSpec: "Read the spec",
+            allVersions: "All versions",
+        },
+        features: {
+            label: "Features",
+            items: {
+                plainData: {
+                    title: "Resolves to plain data",
+                    description:
+                        "Every file ends up as an ordinary map of values, so your app never sees the extra syntax.",
+                },
+                reuse: {
+                    title: "Made for reuse",
+                    description: "Imports, spreads and variables, and variables never end up in the output.",
+                },
+                extend: {
+                    title: "One syntax to extend",
+                    description: "Apps add their own modifiers and directives without any new grammar.",
+                },
+            },
+        },
+        tour: {
+            heading: "A quick tour",
+            readMore: "Read more",
+            readMoreAbout: "about {title}",
+            cards: {
+                keysAndValues: {
+                    title: "Keys and values",
+                    description: "Blocks, arrays, numbers and booleans. A key on its own means true.",
+                },
+                strings: {
+                    title: "Strings",
+                    description: "Single-line and multi-line, with values embedded using `${…}`.",
+                },
+                variables: {
+                    title: "Variables",
+                    description: "Name a value once and use it anywhere. Variables never end up in the output.",
+                },
+                resolvers: {
+                    title: "Resolvers",
+                    description: "Choose a value by condition. The first branch that matches wins.",
+                },
+                importsAndSpreads: {
+                    title: "Imports and spreads",
+                    description: "Split a config across files and combine blocks. Later keys win.",
+                },
+                modifiers: {
+                    title: "Modifiers and directives",
+                    description:
+                        "Built-ins come with the language, and your app can add its own using the same syntax.",
+                },
+            },
+        },
+    },
+};
+
+export type Messages = typeof en;
+
+export type DeepPartial<T> = {
+    [K in keyof T]?: T[K] extends string ? T[K] : DeepPartial<T[K]>;
+};

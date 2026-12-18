@@ -14,7 +14,7 @@ const { page: spec, allPages: specs } = Astro.props;
 const versions = getVersionsForLang(specs, spec.lang);
 const summary = summarizeSpecVersions(versions);
 const menu = getSpecVersionMenu(summary, spec.version);
-const currentBadge = getSpecVersionBadge(spec.version, summary);
+const currentBadge = getSpecVersionBadge(spec.version, summary, spec.lang);
 
 function hrefForVersion(version: string): string {
     const page = hasSpecPage(specs, spec.lang, version, spec.page) ? spec.page : "spec";
@@ -34,7 +34,7 @@ function hrefForVersion(version: string): string {
                 active={version === spec.version}
                 href={hrefForVersion(version)}
                 text={version}
-                badge={getSpecVersionBadge(version, summary)}
+                badge={getSpecVersionBadge(version, summary, spec.lang)}
             />
         ))}
         {menu.current && (
@@ -45,7 +45,7 @@ function hrefForVersion(version: string): string {
                     active
                     href={hrefForVersion(menu.current)}
                     text={menu.current}
-                    badge={getSpecVersionBadge(menu.current, summary)}
+                    badge={getSpecVersionBadge(menu.current, summary, spec.lang)}
                 />
             </>
         )}

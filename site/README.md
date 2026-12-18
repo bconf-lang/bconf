@@ -21,6 +21,18 @@ Copy `versions/draft/` to `versions/vX.Y.Z/`. The new version automatically appe
 
 Draft pages are marked `noindex`.
 
+## Translating the site
+
+The homepage, site header, and site footer read their text from per-language message files in [`src/lib/locale/messages/`](./src/lib/locale/messages). English lives in [`en.ts`](./src/lib/locale/messages/en.ts).
+
+To add a language:
+
+1. Create `src/lib/locale/messages/<lang>.ts` with a partial copy of the English messages, e.g. `import type { DeepPartial, Messages } from "./en"; export const fr: DeepPartial<Messages> = { ... };`.
+2. Register it in the `registry` map in [`src/lib/locale/messages/index.ts`](./src/lib/locale/messages/index.ts).
+3. Add the locale code to `LOCALES` and its display name to `LOCALE_LABELS` in [`src/lib/specs/config.ts`](./src/lib/specs/config.ts).
+
+Any key missing from a translation is filled in from English, at any depth. Features and tour cards are keyed by stable ids; their order, anchors, and bconf code samples stay in the homepage component.
+
 ## Developing locally
 
 You must have [pnpm](https://pnpm.io/installation) installed. After running `pnpm install`, you can start up the local dev environment with

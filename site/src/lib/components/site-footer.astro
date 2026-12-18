@@ -1,7 +1,7 @@
 ---
 import Badge from "@lib/components/badge.astro";
 import GithubLink from "@lib/components/github-link.astro";
-import { LanguageSwitcher } from "@lib/locale";
+import { getMessages, LanguageSwitcher } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/specs/config";
 import { getSpecUrl, getVersionsForLang } from "@lib/specs/entries";
 import { getAllPages, GRAMMAR_PAGE } from "@lib/specs/pages";
@@ -13,39 +13,48 @@ import BconfIcon from "../../../public/logo.svg";
 type FooterLink = { label: string; href: string; badge?: SpecVersionBadge };
 
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
+const messages = getMessages(lang);
 const pages = await getAllPages();
 const summary = summarizeSpecVersions(getVersionsForLang(pages, lang));
-const badgeFor = (version: string) => getSpecVersionBadge(version, summary);
+const badgeFor = (version: string) => getSpecVersionBadge(version, summary, lang);
 
 // The grammar links always point at the latest release (or the draft before the first release), on the
 // assumption that every release ships its ABNF and TextMate grammars.
 const resourceVersion = summary.latest ?? "draft";
-const general = getGeneralResourceLinks();
+const general = getGeneralResourceLinks(lang);
 
 const columns: { title: string; links: FooterLink[] }[] = [
     {
-        title: "Specification",
+        title: messages.footer.columns.specification,
         links: [
             ...(summary.latest
                 ? [{ label: summary.latest, href: `/${lang}/specs/${summary.latest}`, badge: badgeFor(summary.latest) }]
                 : []),
-            ...(summary.draft ? [{ label: "Draft", href: `/${lang}/specs/draft`, badge: badgeFor("draft") }] : []),
-            { label: "All versions", href: `/${lang}/specs` },
+            ...(summary.draft
+                ? [{ label: messages.footer.links.draft, href: `/${lang}/specs/draft`, badge: badgeFor("draft") }]
+                : []),
+            { label: messages.footer.links.allVersions, href: `/${lang}/specs` },
         ],
     },
     {
-        title: "Resources",
+        title: messages.footer.columns.resources,
         links: [
-            { label: "Grammar", href: getSpecUrl({ lang, version: resourceVersion, page: GRAMMAR_PAGE }) },
-            { label: "TextMate grammar", href: getVersionFileUrl(resourceVersion, "bconf.tmLanguage.json") },
+            {
+                label: messages.footer.links.grammar,
+                href: getSpecUrl({ lang, version: resourceVersion, page: GRAMMAR_PAGE }),
+            },
+            {
+                label: messages.footer.links.textMateGrammar,
+                href: getVersionFileUrl(resourceVersion, "bconf.tmLanguage.json"),
+            },
             ...general.map((link) => ({ label: link.label, href: link.href })),
         ],
     },
     {
-        title: "Project",
+        title: messages.footer.columns.project,
         links: [
-            { label: "GitHub", href: "https://github.com/bconf-lang/bconf" },
-            { label: "Report an issue", href: "https://github.com/bconf-lang/bconf/issues" },
+            { label: messages.footer.links.github, href: "https://github.com/bconf-lang/bconf" },
+            { label: messages.footer.links.reportIssue, href: "https://github.com/bconf-lang/bconf/issues" },
         ],
     },
 ];
@@ -54,10 +63,10 @@ const columns: { title: string; links: FooterLink[] }[] = [
 <footer>
     <div class="border-line mx-auto grid max-w-7xl grid-cols-2 gap-8 border-t px-4 py-10 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div class="col-span-2 md:col-span-1">
-            <a href={`/${lang}`} aria-label="bconf home" class="inline-block">
+            <a href={`/${lang}`} aria-label={messages.footer.homeLabel} class="inline-block">
                 <BconfIcon height={28} width={45} />
             </a>
-            <p class="text-muted mt-3 max-w-xs text-sm">A data-serialization format for better configuration files.</p>
+            <p class="text-muted mt-3 max-w-xs text-sm">{messages.footer.tagline}</p>
         </div>
         {columns.map((column) => (
             <nav aria-label={column.title}>
@@ -78,7 +87,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
     <div class="bg-accent text-on-accent">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
             <p class="text-sm sm:text-base">
-                Created by{" "}
+                {messages.footer.createdBy}{" "}
                 <a class="font-medium whitespace-nowrap underline" href="https://brodz.dev">
                     Brody Neumann
                 </a>

@@ -5,11 +5,12 @@ import { getGeneralResourceLinks, getVersionResourceLinks } from "@lib/specs/res
 
 type Props = {
     version: string;
+    lang: string;
 };
 
-const { version } = Astro.props;
+const { version, lang } = Astro.props;
 const versionLinks = getVersionResourceLinks(version);
-const generalLinks = getGeneralResourceLinks();
+const generalLinks = getGeneralResourceLinks(lang);
 ---
 
 <section

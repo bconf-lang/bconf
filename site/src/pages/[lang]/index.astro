@@ -1,6 +1,7 @@
 ---
 import Button from "@lib/components/button.astro";
 import CodeExample from "@lib/components/code-example.astro";
+import { getMessages, type Messages } from "@lib/locale";
 import { LOCALES } from "@lib/specs/config";
 import { getLatestSpec } from "@lib/specs/entries";
 import Feature from "@layouts/home/components/feature.astro";
@@ -12,6 +13,7 @@ export function getStaticPaths() {
 }
 
 const { lang } = Astro.params;
+const messages = getMessages(lang);
 const { version: latestSpecVersion, url: latestSpecUrl } = await getLatestSpec(lang);
 
 const heroExample = `// app.bconf
@@ -29,25 +31,14 @@ log_level = (
     | "debug"
 )`;
 
-const features = [
-    {
-        title: "Resolves to plain data",
-        description: "Every file ends up as an ordinary map of values, so your app never sees the extra syntax.",
-    },
-    {
-        title: "Made for reuse",
-        description: "Imports, spreads and variables, and variables never end up in the output.",
-    },
-    {
-        title: "One syntax to extend",
-        description: "Apps add their own modifiers and directives without any new grammar.",
-    },
-];
+const featureIds = ["plainData", "reuse", "extend"] as const;
+const features = featureIds.map((id) => messages.home.features.items[id]);
 
-const tourCards = [
+// Card text lives in the message files; the order, anchors and bconf code samples stay here.
+type TourCardId = keyof Messages["home"]["tour"]["cards"];
+const tourCardData: { id: TourCardId; anchor: string; code: string }[] = [
     {
-        title: "Keys and values",
-        description: "Blocks, arrays, numbers and booleans. A key on its own means true.",
+        id: "keysAndValues",
         anchor: "key-value-pairs",
         code: `name = "my-app"
 debug  // same as debug = true
@@ -55,8 +46,7 @@ server = { host = "0.0.0.0"; port = 8080 }
 ports = [80, 443]`,
     },
     {
-        title: "Strings",
-        description: "Single-line and multi-line, with values embedded using `${…}`.",
+        id: "strings",
         anchor: "strings",
         code: `$name = "world"
 greeting = "Hello, \${$name}!"
@@ -66,16 +56,14 @@ motd = """
     """`,
     },
     {
-        title: "Variables",
-        description: "Name a value once and use it anywhere. Variables never end up in the output.",
+        id: "variables",
         anchor: "variables",
         code: `$port = 8080
 server.port = $port
 health = "http://localhost:\${$port}/health"`,
     },
     {
-        title: "Resolvers",
-        description: "Choose a value by condition. The first branch that matches wins.",
+        id: "resolvers",
         anchor: "resolvers",
         code: `$env = env("APP_ENV", "dev")
 log_level = (
@@ -84,8 +72,7 @@ log_level = (
 )`,
     },
     {
-        title: "Imports and spreads",
-        description: "Split a config across files and combine blocks. Later keys win.",
+        id: "importsAndSpreads",
         anchor: "spreads",
         code: `$base = @import "./base.bconf"
 server = {
@@ -94,40 +81,41 @@ server = {
 }`,
     },
     {
-        title: "Modifiers and directives",
-        description: "Built-ins come with the language, and your app can add its own using the same syntax.",
+        id: "modifiers",
         anchor: "modifiers",
         code: `home = env("HOME")  // built-in modifier
 @allow "10.0.0.1" "10.0.0.2"  // your app's directive`,
     },
 ];
+const tourCards = tourCardData.map((card) => ({ ...card, ...messages.home.tour.cards[card.id] }));
 ---
 
 <HomeShell>
     <section class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
         <div class="flex flex-col items-start gap-6">
-            <h1 class="text-6xl font-bold sm:text-8xl">bconf</h1>
-            <p class="text-xl sm:text-2xl">An enhanced data-serialization format for better configuration files</p>
+            <h1 class="text-6xl font-bold sm:text-8xl">{messages.home.hero.title}</h1>
+            <p class="text-xl sm:text-2xl">{messages.home.hero.tagline}</p>
             <div class="flex flex-wrap gap-3">
                 <Button href={latestSpecUrl} variant="primary" size="lg">
-                    Read the spec{latestSpecVersion && ` · ${latestSpecVersion}`}
+                    {messages.home.hero.readSpec}
+                    {latestSpecVersion && ` · ${latestSpecVersion}`}
                 </Button>
                 <Button href={`/${lang}/specs`} variant="secondary" size="lg">
-                    All versions
+                    {messages.home.hero.allVersions}
                 </Button>
             </div>
         </div>
         <CodeExample code={heroExample} />
     </section>
 
-    <section class="mt-16 grid grid-cols-1 gap-8 md:grid-cols-3" aria-label="Features">
+    <section class="mt-16 grid grid-cols-1 gap-8 md:grid-cols-3" aria-label={messages.home.features.label}>
         {features.map((feature) => (
             <Feature title={feature.title} description={feature.description} />
         ))}
     </section>
 
     <section class="mt-16">
-        <h2 class="border-accent-line border-b-2 pb-2 text-4xl font-bold">A quick tour</h2>
+        <h2 class="border-accent-line border-b-2 pb-2 text-4xl font-bold">{messages.home.tour.heading}</h2>
         <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
             {tourCards.map((card) => (
                 <TourCard
@@ -135,6 +123,8 @@ server = {
                     description={card.description}
                     href={`${latestSpecUrl}#${card.anchor}`}
                     code={card.code}
+                    readMore={messages.home.tour.readMore}
+                    readMoreAbout={messages.home.tour.readMoreAbout}
                 />
             ))}
         </div>

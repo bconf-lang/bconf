@@ -1,23 +1,25 @@
 ---
 import GithubLink from "@lib/components/github-link.astro";
+import { getMessages } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/specs/config";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
 
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
+const messages = getMessages(lang);
 ---
 
 <header class="border-line border-b">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8 sm:py-4">
-        <a href={`/${lang}`} aria-label="bconf home" class="shrink-0">
+        <a href={`/${lang}`} aria-label={messages.header.homeLabel} class="shrink-0">
             <BconfIcon height={32} width={51} />
         </a>
-        <nav class="flex items-center gap-2 sm:gap-4" aria-label="Site">
+        <nav class="flex items-center gap-2 sm:gap-4" aria-label={messages.header.navLabel}>
             <a
                 href={`/${lang}/specs`}
                 class="text-fg hover:text-accent-fg text-sm font-medium no-underline transition-colors"
             >
-                Versions
+                {messages.header.versions}
             </a>
             <ThemeSwitcher />
             <GithubLink size={24} />

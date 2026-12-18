@@ -1,3 +1,5 @@
+import { getMessages } from "../locale/messages";
+
 export type ParsedSpecVersion = {
     major: number;
     minor: number;
@@ -133,10 +135,15 @@ export type SpecVersionBadge = {
 };
 
 /** The short label shown next to a version wherever versions are listed. */
-export function getSpecVersionBadge(version: string, summary: SpecVersionSummary): SpecVersionBadge | undefined {
-    if (version === "draft") return { label: "WIP", tone: "neutral" };
-    if (version === summary.latest) return { label: "Latest", tone: "accent" };
-    if (isPrereleaseSpecVersion(version)) return { label: "Pre-release", tone: "neutral" };
+export function getSpecVersionBadge(
+    version: string,
+    summary: SpecVersionSummary,
+    lang?: string
+): SpecVersionBadge | undefined {
+    const messages = getMessages(lang);
+    if (version === "draft") return { label: messages.badges.wip, tone: "neutral" };
+    if (version === summary.latest) return { label: messages.badges.latest, tone: "accent" };
+    if (isPrereleaseSpecVersion(version)) return { label: messages.badges.prerelease, tone: "neutral" };
     return undefined;
 }
 
