@@ -1,3 +1,107 @@
 ---
-// Placeholder for the copy buttons on code blocks. Replaced by the metadata work.
+// Adds accessible copy buttons to code blocks on spec pages.
 ---
+
+<style is:global>
+    .code-block {
+        position: relative;
+    }
+
+    .code-copy-button {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        z-index: 1;
+        padding: 0.125rem 0.5rem;
+        border-radius: 0.375rem;
+        background-color: rgb(23 23 23 / 0.75);
+        color: #fff;
+        font-size: 0.75rem;
+        line-height: 1.25rem;
+        font-weight: 500;
+        opacity: 0;
+        transition: opacity 150ms ease;
+    }
+
+    .code-copy-button:hover {
+        background-color: rgb(23 23 23 / 0.95);
+    }
+
+    .code-block:hover .code-copy-button,
+    .code-block:focus-within .code-copy-button,
+    .code-copy-button:focus-visible {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        .code-copy-button {
+            opacity: 1;
+        }
+    }
+</style>
+
+<script is:inline>
+    (() => {
+        if (document.documentElement.dataset.codeCopyReady) {
+            return;
+        }
+        document.documentElement.dataset.codeCopyReady = "true";
+
+        function copyText(text) {
+            if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+                return Promise.resolve(false);
+            }
+            return navigator.clipboard.writeText(text).then(
+                () => true,
+                () => false
+            );
+        }
+
+        function addCopyButtons() {
+            document.querySelectorAll("main pre").forEach((pre) => {
+                if (pre.parentElement?.classList.contains("code-block")) {
+                    return;
+                }
+
+                const wrapper = document.createElement("div");
+                wrapper.className = "code-block";
+                pre.parentNode?.insertBefore(wrapper, pre);
+                wrapper.appendChild(pre);
+
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "code-copy-button";
+                button.textContent = "Copy";
+                button.setAttribute("aria-label", "Copy code to clipboard");
+                button.setAttribute("aria-live", "polite");
+                button.setAttribute("data-pagefind-ignore", "");
+
+                let resetTimeout;
+                button.addEventListener("click", async () => {
+                    const code = pre.querySelector("code");
+                    const text = (code ?? pre).textContent ?? "";
+                    const copied = await copyText(text);
+                    if (!copied) {
+                        return;
+                    }
+
+                    button.textContent = "Copied";
+                    button.setAttribute("aria-label", "Copied");
+                    clearTimeout(resetTimeout);
+                    resetTimeout = setTimeout(() => {
+                        button.textContent = "Copy";
+                        button.setAttribute("aria-label", "Copy code to clipboard");
+                    }, 1500);
+                });
+
+                wrapper.appendChild(button);
+            });
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", addCopyButtons);
+        } else {
+            addCopyButtons();
+        }
+    })();
+</script>

@@ -1,5 +1,10 @@
 @import "./global.css";
 
+/* Keep prose and code at a readable line length without narrowing the notice or footer. */
+main > :not(footer):not([role="note"]) {
+    max-width: 85ch;
+}
+
 main {
     h1[id],
     h2[id],
