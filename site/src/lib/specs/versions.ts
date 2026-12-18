@@ -126,3 +126,15 @@ export function summarizeSpecVersions(versions: readonly string[]): SpecVersionS
         latest,
     };
 }
+
+export type SpecVersionBadge = {
+    label: string;
+    tone: "accent" | "neutral";
+};
+
+/** The short label shown next to a version wherever versions are listed. */
+export function getSpecVersionBadge(version: string, summary: SpecVersionSummary): SpecVersionBadge | undefined {
+    if (version === "draft") return { label: "In progress", tone: "neutral" };
+    if (version === summary.latest) return { label: "Latest", tone: "accent" };
+    return undefined;
+}

@@ -2,7 +2,7 @@
 import * as Switcher from "@lib/components/switcher";
 import { getSpecUrl, getVersionsForLang, hasSpecPage } from "@lib/specs/entries";
 import type { SpecPage } from "@lib/specs/pages";
-import { summarizeSpecVersions } from "@lib/specs/versions";
+import { getSpecVersionBadge, summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
     page: SpecPage;
@@ -32,6 +32,7 @@ function hrefForVersion(version: string): string {
                 href={hrefForVersion(version)}
                 value={version}
                 text={version}
+                badge={getSpecVersionBadge(version, summary)}
             />
         ))}
         <Switcher.Item as="a" href={`/${spec.lang}/specs`} value="all-versions" text="All versions" />

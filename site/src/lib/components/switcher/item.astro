@@ -1,14 +1,17 @@
 ---
 import type { HTMLTag, Polymorphic } from "astro/types";
+import Badge, { type BadgeTone } from "../badge.astro";
 
 type Props<Tag extends HTMLTag = HTMLTag> = Polymorphic<{
     as: Tag;
     active?: boolean;
     value: string;
     text: string;
+    /** Short text shown after the item's text, such as a status. */
+    badge?: { label: string; tone?: BadgeTone };
 }>;
 
-const { as: Component = "button", class: className, active, value, text, ...props } = Astro.props;
+const { as: Component = "button", class: className, active, value, text, badge, ...props } = Astro.props;
 ---
 
 <li
@@ -22,6 +25,11 @@ const { as: Component = "button", class: className, active, value, text, ...prop
     <Component class="flex w-full items-center gap-2" {...props}>
         <slot name="icon-left" />
         {text}
+        {badge && (
+            <Badge tone={badge.tone} class="ml-auto">
+                {badge.label}
+            </Badge>
+        )}
         <slot name="icon-right" />
     </Component>
 </li>

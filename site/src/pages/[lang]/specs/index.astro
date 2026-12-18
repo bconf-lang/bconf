@@ -1,10 +1,11 @@
 ---
 import BaseShell from "@layouts/_base.astro";
+import Badge from "@lib/components/badge.astro";
 import GithubLink from "@lib/components/github-link.astro";
 import { getVersionsForLang } from "@lib/specs/entries";
 import { formatSpecDate, getReleaseDate, getVersionLastUpdated } from "@lib/specs/history";
 import { getAllPages } from "@lib/specs/pages";
-import { summarizeSpecVersions } from "@lib/specs/versions";
+import { getSpecVersionBadge, summarizeSpecVersions } from "@lib/specs/versions";
 import { LanguageSwitcher } from "@lib/locale";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../../public/logo.svg";
@@ -18,18 +19,19 @@ export async function getStaticPaths() {
 const lang = Astro.params.lang;
 const pages = await getAllPages();
 const summary = summarizeSpecVersions(getVersionsForLang(pages, lang));
-const draftDate = summary.draft ? getVersionLastUpdated("draft") : undefined;
-const releases = summary.released.map((version) => ({
-    version,
-    date: getReleaseDate(version),
-    latest: version === summary.latest,
-}));
-
-function formatDate(date: string | undefined): string | undefined {
-    return date ? formatSpecDate(date, lang) : undefined;
-}
-
-const draftFormatted = formatDate(draftDate);
+const versions = [...(summary.draft ? ["draft"] : []), ...summary.released];
+const rows = versions.map((version) => {
+    const draft = version === "draft";
+    const date = draft ? getVersionLastUpdated(version) : getReleaseDate(version);
+    return {
+        version,
+        name: draft ? "Draft" : version,
+        badge: getSpecVersionBadge(version, summary),
+        dateLabel: draft ? "Last updated" : "Released",
+        date,
+        formattedDate: date ? formatSpecDate(date, lang) : undefined,
+    };
+});
 ---
 
 <BaseShell title="bconf versions">
@@ -50,38 +52,19 @@ const draftFormatted = formatDate(draftDate);
         </p>
 
         <ul class="mt-8 divide-y divide-neutral-300 overflow-hidden rounded-lg border border-neutral-300 dark:divide-neutral-700 dark:border-neutral-700">
-            {summary.draft && (
-                <li>
-                    <a
-                        href={`/${lang}/specs/draft`}
-                        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-neutral-200 dark:hover:bg-neutral-800"
-                    >
-                        <span class="text-lg font-medium">Draft</span>
-                        {draftDate && draftFormatted && (
-                            <span class="text-sm text-neutral-500 dark:text-neutral-400">
-                                Last updated <time datetime={draftDate}>{draftFormatted}</time>
-                            </span>
-                        )}
-                    </a>
-                </li>
-            )}
-            {releases.map(({ version, date, latest }) => (
+            {rows.map(({ version, name, badge, dateLabel, date, formattedDate }) => (
                 <li>
                     <a
                         href={`/${lang}/specs/${version}`}
                         class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-neutral-200 dark:hover:bg-neutral-800"
                     >
                         <span class="flex items-center gap-2">
-                            <span class="text-lg font-medium">{version}</span>
-                            {latest && (
-                                <span class="rounded-full bg-red-400 px-2 py-0.5 text-xs font-medium text-neutral-800">
-                                    Latest
-                                </span>
-                            )}
+                            <span class="text-lg font-medium">{name}</span>
+                            {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
                         </span>
-                        {date && (
+                        {date && formattedDate && (
                             <span class="text-sm text-neutral-500 dark:text-neutral-400">
-                                Released <time datetime={date}>{formatDate(date)}</time>
+                                {dateLabel} <time datetime={date}>{formattedDate}</time>
                             </span>
                         )}
                     </a>
