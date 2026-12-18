@@ -30,22 +30,32 @@ import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
         justify-self: end;
         align-self: start;
         display: flex;
+        align-items: center;
+        gap: 0.375rem;
         margin: 0.5rem;
-        padding: 0.375rem;
+        padding: 0.25rem 0.5rem;
         border-radius: 0.375rem;
-        /* Hidden with transparent colors rather than opacity, which would create a stacking context. */
+        font-size: 0.75rem;
+        line-height: 1rem;
+        font-weight: 500;
+        /*
+            Shown only while the pointer is over the code block, or the button has keyboard focus. Hidden with
+            transparent colours rather than opacity, which would create a stacking context, and with pointer events
+            off so it does not get in the way of selecting the code beneath it.
+        */
         background-color: transparent;
         color: transparent;
+        pointer-events: none;
         transition:
             color 150ms ease,
             background-color 150ms ease;
     }
 
     .code-block:hover .code-copy-button,
-    .code-block:focus-within .code-copy-button,
-    .code-copy-button:focus-visible {
+    .code-block:has(:focus-visible) .code-copy-button {
         background-color: rgb(23 23 23 / 0.75);
         color: #fff;
+        pointer-events: auto;
     }
 
     .code-block .code-copy-button:hover {
@@ -55,13 +65,6 @@ import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
     .code-copy-button[data-copied] [data-copy-icon="copy"],
     .code-copy-button:not([data-copied]) [data-copy-icon="copied"] {
         display: none;
-    }
-
-    @media (hover: none) {
-        .code-copy-button {
-            background-color: rgb(23 23 23 / 0.75);
-            color: #fff;
-        }
     }
 </style>
 
@@ -96,12 +99,14 @@ import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
                 const button = document.createElement("button");
                 button.type = "button";
                 button.className = "code-copy-button";
-                button.title = "Copy";
                 button.setAttribute("aria-label", "Copy code to clipboard");
                 const icons = document.getElementById("code-copy-icons");
                 if (icons instanceof HTMLTemplateElement) {
                     button.append(icons.content.cloneNode(true));
                 }
+                const label = document.createElement("span");
+                label.textContent = "Copy";
+                button.append(label);
                 button.setAttribute("aria-live", "polite");
                 button.setAttribute("data-pagefind-ignore", "");
 
@@ -115,12 +120,12 @@ import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
                     }
 
                     button.setAttribute("data-copied", "");
-                    button.title = "Copied";
+                    label.textContent = "Copied";
                     button.setAttribute("aria-label", "Copied");
                     clearTimeout(resetTimeout);
                     resetTimeout = setTimeout(() => {
                         button.removeAttribute("data-copied");
-                        button.title = "Copy";
+                        label.textContent = "Copy";
                         button.setAttribute("aria-label", "Copy code to clipboard");
                     }, 1500);
                 });
