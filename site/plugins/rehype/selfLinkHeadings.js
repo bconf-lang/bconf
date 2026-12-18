@@ -1,3 +1,15 @@
+// Lucide's "link" icon (https://lucide.dev/icons/link), the same as src/lib/icons/link.astro.
+const LINK_ICON_PATHS = [
+    "m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13",
+    "m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11",
+    "m9 15 6-6",
+];
+
+function textOf(node) {
+    if (node.type === "text") return node.value;
+    return Array.isArray(node.children) ? node.children.map(textOf).join("") : "";
+}
+
 export function rehypeSelfLinkHeadings() {
     function walk(node) {
         if (!node || typeof node !== "object") return;
@@ -11,7 +23,7 @@ export function rehypeSelfLinkHeadings() {
                     {
                         type: "element",
                         tagName: "a",
-                        properties: { href: `#${id}` },
+                        properties: { href: `#${id}`, "aria-label": `Link to ${textOf(node).trim()}` },
                         children: [
                             {
                                 type: "element",
@@ -22,25 +34,18 @@ export function rehypeSelfLinkHeadings() {
                                     height: "20",
                                     viewBox: "0 0 24 24",
                                     "stroke-width": 2,
+                                    "stroke-linecap": "round",
+                                    "stroke-linejoin": "round",
                                     stroke: "currentColor",
                                     fill: "none",
+                                    "aria-hidden": "true",
                                 },
-                                children: [
-                                    {
-                                        type: "element",
-                                        tagName: "path",
-                                        properties: {
-                                            d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
-                                        },
-                                    },
-                                    {
-                                        type: "element",
-                                        tagName: "path",
-                                        properties: {
-                                            d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
-                                        },
-                                    },
-                                ],
+                                children: LINK_ICON_PATHS.map((d) => ({
+                                    type: "element",
+                                    tagName: "path",
+                                    properties: { d },
+                                    children: [],
+                                })),
                             },
                         ],
                     },
