@@ -29,6 +29,32 @@ const items = buildVersionTree(page, pages);
     </ul>
 </nav>
 
+<script is:inline>
+    // Collapse the branches before the first paint, keeping the current page and the ones the user opened; the module
+    // script below then opens the active section. Without JavaScript the tree stays fully expanded.
+    (() => {
+        const nav = document.getElementById("toc-nav");
+        if (!nav) {
+            return;
+        }
+        let userOpen = [];
+        try {
+            const raw = localStorage.getItem(`bconf:sidebar-tree:${nav.dataset.lang}:${nav.dataset.version}`);
+            const parsed = raw ? JSON.parse(raw) : [];
+            userOpen = Array.isArray(parsed) ? parsed : [];
+        } catch {
+            // Storage can be unavailable; start with only the current page open.
+        }
+        for (const node of nav.querySelectorAll("li[data-branch]")) {
+            if (node.dataset.currentPage === "true" || userOpen.includes(node.dataset.nodeKey)) {
+                continue;
+            }
+            node.setAttribute("data-collapsed", "true");
+            node.querySelector(":scope > [data-tree-row] > [data-tree-toggle]")?.setAttribute("aria-expanded", "false");
+        }
+    })();
+</script>
+
 <script>
     const nav = document.querySelector<HTMLElement>("#toc-nav");
     // The part of the sidebar that scrolls, between its header and its bottom bar.
@@ -196,17 +222,8 @@ const items = buildVersionTree(page, pages);
                 return;
             }
 
-            let topEdge = sidebarRect.top;
-            const sticky = sidebar.querySelector<HTMLElement>(":scope > .sticky");
-            if (sticky) {
-                const stickyRect = sticky.getBoundingClientRect();
-                if (stickyRect.height > 0) {
-                    topEdge = Math.max(topEdge, stickyRect.bottom);
-                }
-            }
-
             const margin = 8;
-            const topLimit = topEdge + margin;
+            const topLimit = sidebarRect.top + margin;
             const bottomLimit = sidebarRect.bottom - margin;
             const linkRect = link.getBoundingClientRect();
             let delta = 0;

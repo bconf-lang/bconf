@@ -21,7 +21,7 @@ const { page, allPages } = Astro.props;
         <VersionSwitcher page={page} allPages={allPages} />
         <LanguageSwitcher page={page} allPages={allPages} />
     </div>
-    <button id="mobile-close-button" class="lg:hidden">
+    <button id="mobile-close-button" class="lg:hidden" aria-label="Close menu">
         <XIcon stroke-width="2" />
     </button>
 </div>

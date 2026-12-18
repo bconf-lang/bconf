@@ -19,7 +19,12 @@ const { title } = Astro.props;
         <slot name="head" />
 
         <script is:inline>
-            let theme = localStorage.getItem("theme") ?? "auto";
+            let theme = "auto";
+            try {
+                theme = localStorage.getItem("theme") ?? "auto";
+            } catch {
+                // Storage can be unavailable; fall back to the system theme.
+            }
             if (!["auto", "light", "dark"].includes(theme)) {
                 theme = "auto";
             }

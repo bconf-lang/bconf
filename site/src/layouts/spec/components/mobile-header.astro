@@ -10,7 +10,7 @@ const { pageLabel, firstSection = "" } = Astro.props;
 ---
 
 <div class="sticky top-0 flex items-center gap-3 border-b border-b-neutral-300 bg-inherit p-3 shadow-sm lg:hidden">
-    <button id="sidebar-trigger-mobile">
+    <button id="sidebar-trigger-mobile" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
         <MenuIcon stroke-width="2" />
     </button>
     <div class="flex min-w-0 items-center gap-2">
@@ -27,7 +27,37 @@ const { pageLabel, firstSection = "" } = Astro.props;
 <script>
     const sidebarEl = document.querySelector("aside#sidebar");
     const triggerEl = document.querySelector<HTMLButtonElement>("button#sidebar-trigger-mobile");
+    const closeEl = document.querySelector<HTMLButtonElement>("button#mobile-close-button");
+
     triggerEl?.addEventListener("click", () => {
         sidebarEl?.setAttribute("data-mobile-state", "open");
+        triggerEl.setAttribute("aria-expanded", "true");
+        closeEl?.focus();
+    });
+
+    // The sidebar closes from several places (close button, a link, Escape). Keep the trigger in step, and give it
+    // focus back unless a link was followed, so focus does not stay behind on the hidden overlay.
+    if (sidebarEl && triggerEl) {
+        new MutationObserver(() => {
+            if (sidebarEl.getAttribute("data-mobile-state") !== "closed") {
+                return;
+            }
+            triggerEl.setAttribute("aria-expanded", "false");
+            const focused = document.activeElement;
+            if (sidebarEl.contains(focused) && !(focused instanceof HTMLAnchorElement) && triggerEl.offsetParent) {
+                triggerEl.focus();
+            }
+        }).observe(sidebarEl, { attributes: true, attributeFilter: ["data-mobile-state"] });
+    }
+
+    // Escape closes the overlay, unless something inside it (such as the search box) already handled the key.
+    document.addEventListener("keydown", (event) => {
+        if (
+            event.key === "Escape" &&
+            !event.defaultPrevented &&
+            sidebarEl?.getAttribute("data-mobile-state") === "open"
+        ) {
+            sidebarEl.setAttribute("data-mobile-state", "closed");
+        }
     });
 </script>
