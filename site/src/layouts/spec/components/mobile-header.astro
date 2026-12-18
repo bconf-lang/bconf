@@ -1,17 +1,25 @@
 ---
 import IconButton from "@lib/components/icon-button.astro";
 import { MenuIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
 
 type Props = {
     pageLabel: string;
     firstSection?: string;
+    lang: string;
 };
 
-const { pageLabel, firstSection = "" } = Astro.props;
+const { pageLabel, firstSection = "", lang } = Astro.props;
+const messages = getMessages(lang);
 ---
 
 <div class="border-line sticky top-0 flex items-center gap-3 border-b bg-inherit p-3 shadow-sm lg:hidden">
-    <IconButton id="sidebar-trigger-mobile" label="Open menu" aria-controls="sidebar" aria-expanded="false">
+    <IconButton
+        id="sidebar-trigger-mobile"
+        label={messages.spec.openMenu}
+        aria-controls="sidebar"
+        aria-expanded="false"
+    >
         <MenuIcon stroke-width="2" />
     </IconButton>
     <div class="flex min-w-0 items-center gap-2">

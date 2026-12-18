@@ -11,15 +11,6 @@ export const LOCALE_LABELS: Record<string, string> = {
 
 // The order of this list controls the order of pages in the sidebar and
 // previous/next navigation. Unknown pages are appended alphabetically.
-export const SPEC_PAGE_CONFIG = [
-    { page: "spec", label: "Language" },
-    { page: "builtins", label: "Built-ins" },
-    { page: "types", label: "Types" },
-    // Built from the version's bconf.abnf file, not from markdown.
-    { page: "grammar", label: "Grammar" },
-] as const;
-
-export const SPEC_PAGE_ORDER: readonly string[] = SPEC_PAGE_CONFIG.map((entry) => entry.page);
-export const SPEC_PAGE_LABELS: Record<string, string> = Object.fromEntries(
-    SPEC_PAGE_CONFIG.map((entry) => [entry.page, entry.label])
-);
+// The "grammar" page is built from the version's bconf.abnf file, not from markdown.
+// Page labels live in the `specPages` message group.
+export const SPEC_PAGE_ORDER: readonly string[] = ["spec", "builtins", "types", "grammar"];

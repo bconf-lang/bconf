@@ -1,6 +1,7 @@
 ---
 import Badge from "@lib/components/badge.astro";
 import * as Switcher from "@lib/components/switcher";
+import { getMessages } from "@lib/locale";
 import { getSpecUrl, getVersionsForLang, hasSpecPage } from "@lib/specs/entries";
 import type { SpecPage } from "@lib/specs/pages";
 import { getSpecVersionBadge, getSpecVersionMenu, summarizeSpecVersions } from "@lib/specs/versions";
@@ -15,6 +16,7 @@ const versions = getVersionsForLang(specs, spec.lang);
 const summary = summarizeSpecVersions(versions);
 const menu = getSpecVersionMenu(summary, spec.version);
 const currentBadge = getSpecVersionBadge(spec.version, summary, spec.lang);
+const messages = getMessages(spec.lang);
 
 function hrefForVersion(version: string): string {
     const page = hasSpecPage(specs, spec.lang, version, spec.page) ? spec.page : "spec";
@@ -50,6 +52,6 @@ function hrefForVersion(version: string): string {
             </>
         )}
         <Switcher.Separator />
-        <Switcher.Item as="a" href={`/${spec.lang}/specs`} text="All versions →" />
+        <Switcher.Item as="a" href={`/${spec.lang}/specs`} text={messages.spec.allVersions} />
     </Switcher.ItemsRoot>
 </Switcher.Root>

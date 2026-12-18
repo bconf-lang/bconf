@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { dirname } from "node:path";
+import { getMessages } from "../locale/messages";
 import { getVersionsDir } from "./files";
 import type { SpecPage } from "./pages";
 import { isDraftSpecVersion } from "./versions";
@@ -98,11 +99,16 @@ export function formatSpecDate(iso: string, lang: string): string {
 
 // The date shown for a page: when its version was released, or for the draft when the page's file last changed.
 export function getPageDate(page: SpecPage): { label: string; iso: string; text: string } | undefined {
+    const messages = getMessages(page.lang);
     const isDraft = isDraftSpecVersion(page.version);
     const iso = isDraft ? getLastUpdated(page.sourcePath) : getReleaseDate(page.version);
     if (!iso) {
         return undefined;
     }
 
-    return { label: isDraft ? "Last updated" : "Released", iso, text: formatSpecDate(iso, page.lang) };
+    return {
+        label: isDraft ? messages.spec.lastUpdated : messages.spec.released,
+        iso,
+        text: formatSpecDate(iso, page.lang),
+    };
 }

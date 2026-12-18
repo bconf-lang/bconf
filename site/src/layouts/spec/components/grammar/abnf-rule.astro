@@ -1,12 +1,15 @@
 ---
 import { LinkIcon } from "@lib/icons";
 import type { AbnfRule, AbnfToken } from "@lib/abnf";
+import { format, getMessages } from "@lib/locale";
 
 type Props = {
     rule: AbnfRule;
+    lang: string;
 };
 
-const { rule } = Astro.props;
+const { rule, lang } = Astro.props;
+const messages = getMessages(lang);
 
 function tokenClass(kind: AbnfToken["kind"]): string {
     switch (kind) {
@@ -57,13 +60,13 @@ function renderTokens(tokens: AbnfToken[]): string {
 <div class="abnf-rule" data-rule={rule.id}>
     <h3 id={rule.id} class="abnf-rule-title text-fg">
         <span>{rule.name}</span>
-        <a href={`#${rule.id}`} aria-label={`Link to ${rule.name}`}>
+        <a href={`#${rule.id}`} aria-label={format(messages.grammar.linkTo, { title: rule.name })}>
             <LinkIcon size={18} stroke-width="2" aria-hidden="true" />
         </a>
     </h3>
     <pre class="abnf-definition border-line bg-fill/70 border"><code set:html={renderTokens(rule.tokens)}></code></pre>
     <p class="abnf-used-by text-muted text-xs">
-        <span class="font-medium">Used by:</span>{" "}
+        <span class="font-medium">{messages.grammar.usedBy}</span>{" "}
         {rule.usedBy.length > 0 ? (
             rule.usedBy.map((name, index) => (
                 <>
@@ -74,7 +77,7 @@ function renderTokens(tokens: AbnfToken[]): string {
                 </>
             ))
         ) : (
-            <span>none</span>
+            <span>{messages.grammar.none}</span>
         )}
     </p>
 </div>

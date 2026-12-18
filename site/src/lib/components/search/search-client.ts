@@ -119,6 +119,12 @@ export function initSpecSearch(): void {
         return;
     }
 
+    const labels = {
+        noResults: root.dataset.labelNoResults ?? "No results",
+        searching: root.dataset.labelSearching ?? "Searching…",
+        unavailable: root.dataset.labelUnavailable ?? "Search is available in the built site.",
+    };
+
     shortcut.textContent = isApplePlatform() ? "⌘K" : "Ctrl K";
 
     let debounceTimer: number | undefined;
@@ -171,7 +177,7 @@ export function initSpecSearch(): void {
 
         if (entries.length === 0) {
             results!.hidden = true;
-            setStatus("No results");
+            setStatus(labels.noResults);
             input!.setAttribute("aria-expanded", "true");
             clearActiveDescendant();
             return;
@@ -229,7 +235,7 @@ export function initSpecSearch(): void {
         renderedQuery = "";
         results!.replaceChildren();
         results!.hidden = true;
-        setStatus("Search is available in the built site.");
+        setStatus(labels.unavailable);
         panel!.hidden = false;
         input!.setAttribute("aria-expanded", "true");
         clearActiveDescendant();
@@ -309,7 +315,7 @@ export function initSpecSearch(): void {
         entries = [];
         results!.replaceChildren();
         results!.hidden = true;
-        setStatus("Searching…");
+        setStatus(labels.searching);
         panel!.hidden = false;
         input!.setAttribute("aria-expanded", "true");
         clearActiveDescendant();

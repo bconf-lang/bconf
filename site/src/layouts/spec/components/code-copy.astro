@@ -1,10 +1,23 @@
 ---
 // Adds accessible copy buttons to code blocks on spec pages.
 import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+
+type Props = {
+    lang: string;
+};
+
+const { lang } = Astro.props;
+const messages = getMessages(lang);
 ---
 
 <!-- The script clones these icons into each copy button. -->
-<template id="code-copy-icons">
+<template
+    id="code-copy-icons"
+    data-label-copy={messages.spec.copy.label}
+    data-label-copied={messages.spec.copy.copied}
+    data-label-copy-aria={messages.spec.copy.ariaLabel}
+>
     <ClipboardIcon size={16} stroke-width="2" aria-hidden="true" data-copy-icon="copy" />
     <ClipboardCheckIcon size={16} stroke-width="2" aria-hidden="true" data-copy-icon="copied" />
 </template>
@@ -75,6 +88,11 @@ import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
         }
         document.documentElement.dataset.codeCopyReady = "true";
 
+        const icons = document.getElementById("code-copy-icons");
+        const copyLabel = icons?.dataset.labelCopy ?? "Copy";
+        const copiedLabel = icons?.dataset.labelCopied ?? "Copied";
+        const copyAriaLabel = icons?.dataset.labelCopyAria ?? "Copy code to clipboard";
+
         function copyText(text) {
             if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
                 return Promise.resolve(false);
@@ -99,13 +117,12 @@ import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
                 const button = document.createElement("button");
                 button.type = "button";
                 button.className = "code-copy-button";
-                button.setAttribute("aria-label", "Copy code to clipboard");
-                const icons = document.getElementById("code-copy-icons");
+                button.setAttribute("aria-label", copyAriaLabel);
                 if (icons instanceof HTMLTemplateElement) {
                     button.append(icons.content.cloneNode(true));
                 }
                 const label = document.createElement("span");
-                label.textContent = "Copy";
+                label.textContent = copyLabel;
                 button.append(label);
                 button.setAttribute("aria-live", "polite");
                 button.setAttribute("data-pagefind-ignore", "");
@@ -120,13 +137,13 @@ import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
                     }
 
                     button.setAttribute("data-copied", "");
-                    label.textContent = "Copied";
-                    button.setAttribute("aria-label", "Copied");
+                    label.textContent = copiedLabel;
+                    button.setAttribute("aria-label", copiedLabel);
                     clearTimeout(resetTimeout);
                     resetTimeout = setTimeout(() => {
                         button.removeAttribute("data-copied");
-                        label.textContent = "Copy";
-                        button.setAttribute("aria-label", "Copy code to clipboard");
+                        label.textContent = copyLabel;
+                        button.setAttribute("aria-label", copyAriaLabel);
                     }, 1500);
                 });
 

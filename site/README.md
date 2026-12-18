@@ -16,14 +16,14 @@ Copy `versions/draft/` to `versions/vX.Y.Z/`. The new version automatically appe
 
 ### Editing notices and page labels
 
-- The notice above each spec page (draft, outdated, or the latest release) is worded in [`src/lib/specs/notices.ts`](./src/lib/specs/notices.ts).
-- Sidebar page order, labels, locales, and other shared spec settings are configured in [`src/lib/specs/config.ts`](./src/lib/specs/config.ts).
+- The wording of the notice above each spec page (draft, outdated, or the latest release) and the labels of spec pages (the `specPages` group) live in the message files.
+- Sidebar page order, locales, and other shared spec settings are configured in [`src/lib/specs/config.ts`](./src/lib/specs/config.ts).
 
 Draft pages are marked `noindex`.
 
 ## Translating the site
 
-The homepage, site header, and site footer read their text from per-language message files in [`src/lib/locale/messages/`](./src/lib/locale/messages). English lives in [`en.ts`](./src/lib/locale/messages/en.ts).
+All site text—the homepage, header and footer, spec pages and sidebar, grammar page, search, theme switcher, and versions page—reads from per-language message files in [`src/lib/locale/messages/`](./src/lib/locale/messages). English lives in [`en.ts`](./src/lib/locale/messages/en.ts). Browser-side scripts for search and code copying read their translated strings from `data-*` labels rendered on their component, with an English fallback in the script.
 
 To add a language:
 
@@ -31,7 +31,7 @@ To add a language:
 2. Register it in the `registry` map in [`src/lib/locale/messages/index.ts`](./src/lib/locale/messages/index.ts).
 3. Add the locale code to `LOCALES` and its display name to `LOCALE_LABELS` in [`src/lib/specs/config.ts`](./src/lib/specs/config.ts).
 
-Any key missing from a translation is filled in from English, at any depth. Features and tour cards are keyed by stable ids; their order, anchors, and bconf code samples stay in the homepage component.
+Any key missing from a translation is filled in from English, at any depth. Features and tour cards are keyed by stable ids; their order, anchors, and bconf code samples stay in the homepage component. Strings with `{name}` placeholders are filled in with `format` from [`src/lib/locale/format.ts`](./src/lib/locale/format.ts).
 
 ## Developing locally
 

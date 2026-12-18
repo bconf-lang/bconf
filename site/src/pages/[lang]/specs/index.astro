@@ -3,6 +3,7 @@ import BaseShell from "@layouts/_base.astro";
 import Badge from "@lib/components/badge.astro";
 import SiteFooter from "@lib/components/site-footer.astro";
 import SiteHeader from "@lib/components/site-header.astro";
+import { getMessages } from "@lib/locale";
 import { getVersionsForLang } from "@lib/specs/entries";
 import { formatSpecDate, getReleaseDate, getVersionLastUpdated } from "@lib/specs/history";
 import { getAllPages } from "@lib/specs/pages";
@@ -15,6 +16,7 @@ export async function getStaticPaths() {
 }
 
 const lang = Astro.params.lang;
+const messages = getMessages(lang);
 const pages = await getAllPages();
 const summary = summarizeSpecVersions(getVersionsForLang(pages, lang));
 const versions = [...(summary.draft ? ["draft"] : []), ...summary.released];
@@ -23,22 +25,20 @@ const rows = versions.map((version) => {
     const date = draft ? getVersionLastUpdated(version) : getReleaseDate(version);
     return {
         version,
-        name: draft ? "Draft" : version,
+        name: draft ? messages.versionsPage.draft : version,
         badge: getSpecVersionBadge(version, summary, lang),
-        dateLabel: draft ? "Last updated" : "Released",
+        dateLabel: draft ? messages.spec.lastUpdated : messages.spec.released,
         date,
         formattedDate: date ? formatSpecDate(date, lang) : undefined,
     };
 });
 ---
 
-<BaseShell title="bconf versions">
+<BaseShell title={messages.versionsPage.title}>
     <SiteHeader />
     <main class="mx-auto w-full max-w-3xl p-4 sm:p-8">
-        <h1 class="mt-4 text-4xl font-bold sm:text-5xl">bconf versions</h1>
-        <p class="text-muted mt-3 text-lg">
-            Browse every release of the bconf specification, or read the work-in-progress draft.
-        </p>
+        <h1 class="mt-4 text-4xl font-bold sm:text-5xl">{messages.versionsPage.title}</h1>
+        <p class="text-muted mt-3 text-lg">{messages.versionsPage.description}</p>
 
         <ul class="divide-line border-line mt-8 divide-y overflow-hidden rounded-lg border">
             {rows.map(({ version, name, badge, dateLabel, date, formattedDate }) => (

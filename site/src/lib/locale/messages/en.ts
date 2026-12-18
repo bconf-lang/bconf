@@ -30,6 +30,10 @@ export const en = {
     resources: {
         license: "License",
         logo: "Logo",
+        versionFiles: {
+            abnf: "ABNF grammar",
+            textMate: "TextMate grammar",
+        },
     },
     home: {
         hero: {
@@ -88,6 +92,74 @@ export const en = {
                 },
             },
         },
+    },
+    common: {
+        siteTitle: "bconf: better configurations",
+        githubLabel: "bconf GitHub",
+    },
+    theme: {
+        label: "Theme",
+        light: "Light theme",
+        system: "System theme",
+        dark: "Dark theme",
+    },
+    search: {
+        placeholder: "Search",
+        label: "Search the specification",
+        results: "Search results",
+        noResults: "No results",
+        searching: "Searching…",
+        unavailable: "Search is available in the built site.",
+    },
+    notices: {
+        draft: "This is an unreleased draft of the next version of bconf. It can change at any time.",
+        outdated: "This is not the latest version of the spec.",
+        // bconf is unstable before v1.0.0. Change or remove this when v1.0.0 is released.
+        latest: "This spec is still under heavy development and is considered unstable. It is recommended to wait for the v1.0.0 release for actual use.",
+        // `{version}` is replaced with the latest version, such as "v0.5.2".
+        latestLink: "Read the latest version ({version})",
+    },
+    specPages: {
+        spec: "Language",
+        builtins: "Built-ins",
+        types: "Types",
+        grammar: "Grammar",
+    },
+    spec: {
+        homeLabel: "bconf home",
+        closeMenu: "Close menu",
+        openMenu: "Open menu",
+        contentsLabel: "Specification contents",
+        allVersions: "All versions →",
+        toggleTreeItem: "Toggle {label}",
+        viewSource: "View source",
+        pagesLabel: "Spec pages",
+        pageTitle: "bconf {version}",
+        pageTitleWithLabel: "bconf {version} · {label}",
+        lastUpdated: "Last updated",
+        released: "Released",
+        resources: {
+            heading: "Resources",
+            thisVersion: "This version",
+            general: "General",
+        },
+        copy: {
+            label: "Copy",
+            copied: "Copied",
+            ariaLabel: "Copy code to clipboard",
+        },
+    },
+    grammar: {
+        title: "bconf grammar",
+        rawFile: "Raw file:",
+        linkTo: "Link to {title}",
+        usedBy: "Used by:",
+        none: "none",
+    },
+    versionsPage: {
+        title: "bconf versions",
+        description: "Browse every release of the bconf specification, or read the work-in-progress draft.",
+        draft: "Draft",
     },
 };
 

@@ -1,8 +1,10 @@
 import type { MarkdownHeading } from "astro";
 import { render } from "astro:content";
 import { getAbnfHeadings } from "@lib/abnf";
-import { DEFAULT_LOCALE, SPEC_PAGE_LABELS, SPEC_PAGE_ORDER } from "./config";
-import { getSpecPageLabel, getSpecs, getSpecUrl, type Spec } from "./entries";
+import { format } from "@lib/locale/format";
+import { getMessages } from "@lib/locale/messages";
+import { DEFAULT_LOCALE, SPEC_PAGE_ORDER } from "./config";
+import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, getSpecUrl, type Spec } from "./entries";
 import { listVersionAssets, readVersionAsset } from "./files";
 
 // The page of a version that shows the version's bconf.abnf file.
@@ -32,8 +34,11 @@ function sourcePathOf(spec: Spec): string {
     return `versions/${folder}/${spec.page}.md`;
 }
 
-function titleOf(version: string, page: string, label: string): string {
-    return page === "spec" ? `bconf ${version}` : `bconf ${version} · ${label}`;
+function titleOf(lang: string, version: string, page: string, label: string): string {
+    const messages = getMessages(lang);
+    return page === "spec"
+        ? format(messages.spec.pageTitle, { version })
+        : format(messages.spec.pageTitleWithLabel, { version, label });
 }
 
 function markdownPage(spec: Spec): SpecPage {
@@ -45,14 +50,14 @@ function markdownPage(spec: Spec): SpecPage {
         kind: "markdown",
         label,
         url: getSpecUrl(spec),
-        title: titleOf(spec.version, spec.page, label),
+        title: titleOf(spec.lang, spec.version, spec.page, label),
         sourcePath: sourcePathOf(spec),
         spec,
     };
 }
 
 function grammarPage(lang: string, version: string): SpecPage {
-    const label = SPEC_PAGE_LABELS[GRAMMAR_PAGE] ?? "Grammar";
+    const label = getConfiguredPageLabel(lang, GRAMMAR_PAGE) ?? GRAMMAR_PAGE;
     return {
         lang,
         version,
@@ -60,7 +65,7 @@ function grammarPage(lang: string, version: string): SpecPage {
         kind: "grammar",
         label,
         url: getSpecUrl({ lang, version, page: GRAMMAR_PAGE }),
-        title: titleOf(version, GRAMMAR_PAGE, label),
+        title: titleOf(lang, version, GRAMMAR_PAGE, label),
         sourcePath: `versions/${version}/${GRAMMAR_FILE}`,
     };
 }

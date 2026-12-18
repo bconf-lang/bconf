@@ -16,10 +16,16 @@ type FileAsset = {
     filePath: string;
 };
 
-const VERSION_FILE_LABELS: Record<string, string> = {
-    "bconf.abnf": "ABNF grammar",
-    "bconf.tmLanguage.json": "TextMate grammar",
-};
+function versionFileLabel(file: string, lang: string | undefined): string {
+    const { versionFiles } = getMessages(lang).resources;
+    if (file === "bconf.abnf") {
+        return versionFiles.abnf;
+    }
+    if (file === "bconf.tmLanguage.json") {
+        return versionFiles.textMate;
+    }
+    return file;
+}
 
 const CONTENT_TYPES: Record<string, string> = {
     abnf: "text/plain; charset=utf-8",
@@ -41,12 +47,12 @@ export function getVersionFileUrl(version: string, file: string): string {
 }
 
 // The non-markdown files of one version, linked through the `/resources/<version>/<file>` endpoint.
-export function getVersionResourceLinks(version: string): ResourceLink[] {
+export function getVersionResourceLinks(version: string, lang?: string): ResourceLink[] {
     return listVersionAssets()
         .filter((asset) => asset.version === version)
         .toSorted((a, b) => a.file.localeCompare(b.file))
         .map((asset) => ({
-            label: VERSION_FILE_LABELS[asset.file] ?? asset.file,
+            label: versionFileLabel(asset.file, lang),
             fileName: asset.file,
             href: getVersionFileUrl(asset.version, asset.file),
         }));

@@ -1,6 +1,7 @@
 ---
 import ResourceLink from "@lib/components/resource-link.astro";
 import { ChevronDownIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
 import { getGeneralResourceLinks, getVersionResourceLinks } from "@lib/specs/resources";
 
 type Props = {
@@ -9,7 +10,8 @@ type Props = {
 };
 
 const { version, lang } = Astro.props;
-const versionLinks = getVersionResourceLinks(version);
+const messages = getMessages(lang);
+const versionLinks = getVersionResourceLinks(version, lang);
 const generalLinks = getGeneralResourceLinks(lang);
 ---
 
@@ -25,7 +27,7 @@ const generalLinks = getGeneralResourceLinks(lang);
         aria-expanded="true"
         aria-controls="sidebar-resources-content"
     >
-        <span>Resources</span>
+        <span>{messages.spec.resources.heading}</span>
         <ChevronDownIcon
             size={16}
             class="shrink-0 transition-transform duration-200 group-data-[open=false]/resources:-rotate-90 motion-reduce:transition-none"
@@ -40,7 +42,7 @@ const generalLinks = getGeneralResourceLinks(lang);
             <div class="flex flex-col gap-3 pt-1 pb-2">
                 {versionLinks.length > 0 && (
                     <div>
-                        <h3 class="text-muted px-2 text-xs font-semibold">This version</h3>
+                        <h3 class="text-muted px-2 text-xs font-semibold">{messages.spec.resources.thisVersion}</h3>
                         <ul class="mt-1 flex flex-col gap-0.5">
                             {versionLinks.map((link) => (
                                 <li>
@@ -51,7 +53,7 @@ const generalLinks = getGeneralResourceLinks(lang);
                     </div>
                 )}
                 <div>
-                    <h3 class="text-muted px-2 text-xs font-semibold">General</h3>
+                    <h3 class="text-muted px-2 text-xs font-semibold">{messages.spec.resources.general}</h3>
                     <ul class="mt-1 flex flex-col gap-0.5">
                         {generalLinks.map((link) =>
                             link.formats ? (

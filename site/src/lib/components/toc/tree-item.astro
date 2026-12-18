@@ -1,14 +1,17 @@
 ---
 import IconButton from "@lib/components/icon-button.astro";
 import { ChevronDownIcon } from "@lib/icons";
+import { format, getMessages } from "@lib/locale";
 import type { SpecTreeNode } from "./tree";
 
 type Props = {
     item: SpecTreeNode;
     path: string;
+    lang: string;
 };
 
-const { item, path } = Astro.props;
+const { item, path, lang } = Astro.props;
+const messages = getMessages(lang);
 const hasChildren = item.children.length > 0;
 const groupId = hasChildren ? `tree-group-${path}` : undefined;
 const isCurrentPage = item.kind === "page" && item.isCurrentPage;
@@ -29,7 +32,7 @@ const labelClass = isCurrentPage
         {hasChildren ? (
             <IconButton
                 size="sm"
-                label={`Toggle ${item.label}`}
+                label={format(messages.spec.toggleTreeItem, { label: item.label })}
                 data-tree-toggle
                 aria-expanded="true"
                 aria-controls={groupId}
@@ -58,7 +61,7 @@ const labelClass = isCurrentPage
             data-tree-children
         >
             {item.children.map((child, index) => (
-                <Astro.self item={child} path={`${path}-${index}`} />
+                <Astro.self item={child} path={`${path}-${index}`} lang={lang} />
             ))}
         </ul>
     )}

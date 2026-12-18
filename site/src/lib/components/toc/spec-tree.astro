@@ -1,5 +1,6 @@
 ---
 import type { MarkdownHeading } from "astro";
+import { getMessages } from "@lib/locale";
 import type { SpecPage } from "@lib/specs/pages";
 import { buildVersionTree } from "./tree";
 import TreeItem from "./tree-item.astro";
@@ -12,19 +13,20 @@ type Props = {
 };
 
 const { page, pages } = Astro.props;
+const messages = getMessages(page.lang);
 const items = buildVersionTree(page, pages);
 ---
 
 <nav
     id="toc-nav"
     class="px-4 py-2"
-    aria-label="Specification contents"
+    aria-label={messages.spec.contentsLabel}
     data-lang={page.lang}
     data-version={page.version}
 >
     <ul class="flex flex-col gap-1">
         {items.map((item, index) => (
-            <TreeItem item={item} path={String(index)} />
+            <TreeItem item={item} path={String(index)} lang={page.lang} />
         ))}
     </ul>
 </nav>

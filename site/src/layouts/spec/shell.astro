@@ -40,7 +40,11 @@ const isDraft = isDraftSpecVersion(page.version);
 <BaseShell title={page.title}>
     {isDraft && <meta name="robots" content="noindex" slot="head" />}
     <div class="grid grid-cols-1 bg-inherit lg:grid-cols-[minmax(0px,1fr)_auto]">
-        <MobileHeader pageLabel={page.label} firstSection={headings.find((heading) => heading.depth > 1)?.text} />
+        <MobileHeader
+            pageLabel={page.label}
+            firstSection={headings.find((heading) => heading.depth > 1)?.text}
+            lang={page.lang}
+        />
         <main class="px-8 pb-4" data-pagefind-body>
             <span hidden data-pagefind-meta={`label:${page.label}`}></span>
             <span hidden data-pagefind-meta={`version:${page.version}`}></span>
@@ -52,5 +56,5 @@ const isDraft = isDraftSpecVersion(page.version);
         </main>
         <Sidebar page={page} pages={sidebarPages} allPages={allPages} />
     </div>
-    <CodeCopy />
+    <CodeCopy lang={page.lang} />
 </BaseShell>

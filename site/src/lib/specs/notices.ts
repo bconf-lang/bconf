@@ -1,3 +1,5 @@
+import { format } from "../locale/format";
+import { getMessages } from "../locale/messages";
 import { DEFAULT_LOCALE } from "./config";
 import { getSpecUrl, hasSpecPage, type SpecMeta } from "./entries";
 import { summarizeSpecVersions } from "./versions";
@@ -14,23 +16,14 @@ export type SpecNotice = {
 // - the draft shows `draft`;
 // - a release older than the latest shows `outdated`;
 // - the latest release shows `latest`.
-const NOTICES = {
-    draft: "This is an unreleased draft of the next version of bconf. It can change at any time.",
-    outdated: "This is not the latest version of the spec.",
-    // bconf is unstable before v1.0.0. Change or remove this when v1.0.0 is released.
-    latest: "This spec is still under heavy development and is considered unstable. It is recommended to wait for the v1.0.0 release for actual use.",
-};
-
-// `{version}` is replaced with the latest version, such as "v0.5.2".
-const LATEST_LINK_LABEL = "Read the latest version ({version})";
-
 export function getSpecNotice(spec: SpecMeta, specs: readonly SpecMeta[]): SpecNotice | undefined {
+    const messages = getMessages(spec.lang);
     const latest = summarizeSpecVersions(specs.map((entry) => entry.version)).latest;
     if (spec.version === latest) {
-        return { message: NOTICES.latest };
+        return { message: messages.notices.latest };
     }
 
-    const message = spec.version === "draft" ? NOTICES.draft : NOTICES.outdated;
+    const message = spec.version === "draft" ? messages.notices.draft : messages.notices.outdated;
     if (!latest) {
         return { message };
     }
@@ -42,7 +35,7 @@ export function getSpecNotice(spec: SpecMeta, specs: readonly SpecMeta[]): SpecN
     return {
         message,
         link: {
-            label: LATEST_LINK_LABEL.replaceAll("{version}", latest),
+            label: format(messages.notices.latestLink, { version: latest }),
             href: getSpecUrl({ lang, version: latest, page }),
         },
     };

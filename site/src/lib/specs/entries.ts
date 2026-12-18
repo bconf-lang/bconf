@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from "astro:content";
-import { DEFAULT_LOCALE, LOCALES, SPEC_PAGE_LABELS } from "./config";
+import { getMessages } from "../locale/messages";
+import { DEFAULT_LOCALE, LOCALES } from "./config";
 import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
 
 export type SpecMeta = {
@@ -59,8 +60,13 @@ function extractHeading(body: string): string | undefined {
     return heading || undefined;
 }
 
+export function getConfiguredPageLabel(lang: string | undefined, page: string): string | undefined {
+    const labels: Record<string, string> = getMessages(lang).specPages;
+    return Object.hasOwn(labels, page) ? labels[page] : undefined;
+}
+
 export function getSpecPageLabel(spec: Spec): string {
-    const configured = SPEC_PAGE_LABELS[spec.page];
+    const configured = getConfiguredPageLabel(spec.lang, spec.page);
     if (configured) {
         return configured;
     }

@@ -3,22 +3,33 @@
 // The results panel needs z-10: it must cover the sidebar content after it, which includes elements that paint like
 // positioned ones, such as the rotated arrows of collapsed tree sections.
 import Kbd from "@lib/components/kbd.astro";
+import { getMessages } from "@lib/locale";
+import { DEFAULT_LOCALE } from "@lib/specs/config";
+
+const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
+const messages = getMessages(lang);
 ---
 
-<div data-spec-search class="relative px-4 pt-3 pb-1">
+<div
+    data-spec-search
+    data-label-no-results={messages.search.noResults}
+    data-label-searching={messages.search.searching}
+    data-label-unavailable={messages.search.unavailable}
+    class="relative px-4 pt-3 pb-1"
+>
     <label for="spec-search-input" class="sr-only">
-        Search the specification
+        {messages.search.label}
     </label>
     <div class="relative">
         <input
             id="spec-search-input"
             data-search-input
             type="search"
-            placeholder="Search"
+            placeholder={messages.search.placeholder}
             autocomplete="off"
             spellcheck="false"
             role="combobox"
-            aria-label="Search the specification"
+            aria-label={messages.search.label}
             aria-autocomplete="list"
             aria-expanded="false"
             aria-controls="spec-search-results"
@@ -38,7 +49,7 @@ import Kbd from "@lib/components/kbd.astro";
             id="spec-search-results"
             data-search-results
             role="listbox"
-            aria-label="Search results"
+            aria-label={messages.search.results}
             class="p-1"
             hidden
         ></div>
