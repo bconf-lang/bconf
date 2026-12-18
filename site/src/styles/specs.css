@@ -1,8 +1,13 @@
 @import "./global.css";
 
-/* Keep prose and code at a readable line length without narrowing the notice or footer. */
-main > :not(footer):not([role="note"]) {
-    max-width: 85ch;
+/*
+    Keep the page at a readable line length and centre it in the space beside the sidebar. The notice and footer share
+    the column, so their edges line up with the text.
+*/
+main {
+    width: 100%;
+    max-width: calc(85ch + 4rem);
+    margin-inline: auto;
 }
 
 main {

@@ -21,20 +21,22 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
 ---
 
 <!--
-    The header (version, language, search) and the bottom bar (GitHub, theme) stay in place; only the part between
-    them scrolls.
+    A stack of fixed and scrolling parts: the header (version, language, search) at the top, then the contents tree,
+    which takes the remaining height and scrolls on its own, then Resources, pinned below it so its header is always
+    visible, and the bottom bar (GitHub, theme). Opening Resources pushes the tree up instead of scrolling with it.
+    The width is fixed so the page does not shift with long or bold labels.
 -->
 <aside
     id="sidebar"
     data-mobile-state="closed"
-    class="fixed top-0 left-0 flex h-dvh w-full flex-col border-l-neutral-300 bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:h-screen lg:border-l dark:border-l-neutral-700"
+    class="fixed top-0 left-0 flex h-dvh w-full flex-col border-l-neutral-300 bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:h-screen lg:w-80 lg:border-l dark:border-l-neutral-700"
 >
     <ActionBar page={spec} allPages={allPages} />
     <Search />
-    <div id="sidebar-scroll" class="min-h-0 flex-1 space-y-2 overflow-y-auto">
+    <div id="sidebar-scroll" class="min-h-0 flex-1 overflow-y-auto">
         <SpecTree page={spec} pages={versionPages} />
-        <Resources version={spec.version} />
     </div>
+    <Resources version={spec.version} />
     <div class="flex items-center justify-between border-t border-t-neutral-300 px-4 py-2 dark:border-t-neutral-700">
         <GithubLink size="24" />
         <ThemeSwitcher />

@@ -11,10 +11,14 @@ const versionLinks = getVersionResourceLinks(version);
 const generalLinks = getGeneralResourceLinks();
 ---
 
-<section class="group/resources border-t border-t-neutral-300 px-4 py-2" data-sidebar-resources data-open="true">
+<section
+    class="group/resources flex max-h-[35%] shrink-0 flex-col border-t border-t-neutral-300 px-4 py-2 dark:border-t-neutral-700"
+    data-sidebar-resources
+    data-open="true"
+>
     <button
         type="button"
-        class="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 font-bold hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500 dark:hover:bg-neutral-800"
+        class="flex w-full shrink-0 items-center justify-between gap-2 rounded-md px-2 py-2 font-bold hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500 dark:hover:bg-neutral-800"
         data-resources-toggle
         aria-expanded="true"
         aria-controls="sidebar-resources-content"
@@ -27,10 +31,10 @@ const generalLinks = getGeneralResourceLinks();
     </button>
     <div
         id="sidebar-resources-content"
-        class="grid grid-rows-[1fr] transition-[grid-template-rows] duration-200 ease-out group-data-[open=false]/resources:grid-rows-[0fr] motion-reduce:transition-none"
+        class="grid min-h-0 grid-rows-[1fr] transition-[grid-template-rows] duration-200 ease-out group-data-[open=false]/resources:grid-rows-[0fr] motion-reduce:transition-none"
         data-resources-panel
     >
-        <div class="min-h-0 overflow-hidden">
+        <div class="min-h-0 overflow-y-auto">
             <div class="flex flex-col gap-3 pt-1 pb-2">
                 {versionLinks.length > 0 && (
                     <div>
@@ -42,7 +46,9 @@ const generalLinks = getGeneralResourceLinks();
                                         href={link.href}
                                         class="flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm hover:bg-neutral-200 dark:hover:bg-neutral-800"
                                     >
-                                        <span class="truncate">{link.label}</span>
+                                        <span class="truncate" title={link.label}>
+                                            {link.label}
+                                        </span>
                                         <span class="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
                                             {link.fileName}
                                         </span>
@@ -58,7 +64,9 @@ const generalLinks = getGeneralResourceLinks();
                         {generalLinks.map((link) =>
                             link.formats ? (
                                 <li class="flex items-baseline justify-between gap-3 px-2 py-1 text-sm">
-                                    <span class="truncate">{link.label}</span>
+                                    <span class="truncate" title={link.label}>
+                                        {link.label}
+                                    </span>
                                     <span class="flex shrink-0 gap-2 text-xs text-neutral-500 dark:text-neutral-400">
                                         {link.formats.map((format) => (
                                             <a
@@ -76,7 +84,9 @@ const generalLinks = getGeneralResourceLinks();
                                         href={link.href}
                                         class="flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm hover:bg-neutral-200 dark:hover:bg-neutral-800"
                                     >
-                                        <span class="truncate">{link.label}</span>
+                                        <span class="truncate" title={link.label}>
+                                            {link.label}
+                                        </span>
                                         <span class="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
                                             {link.fileName}
                                         </span>

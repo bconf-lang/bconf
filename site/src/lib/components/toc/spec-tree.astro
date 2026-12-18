@@ -263,6 +263,12 @@ const items = buildVersionTree(page, pages);
                 for (const key of getAncestorKeys(activeLink)) {
                     autoOpen.add(key);
                 }
+                // Open the active heading itself one level deep, so its subsections show as soon as it is reached.
+                const ownBranch = activeLink.closest<HTMLElement>("li[data-tree-node]");
+                const ownKey = ownBranch?.dataset.branch ? ownBranch.dataset.nodeKey : undefined;
+                if (ownKey) {
+                    autoOpen.add(ownKey);
+                }
             }
             for (const key of [...closedByUser]) {
                 if (!autoOpen.has(key)) {
