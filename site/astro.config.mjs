@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
 import tailwindcss from "@tailwindcss/vite";
+import { buildReport } from "./plugins/build-report.js";
 import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.js";
 import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.js";
 import { DEFAULT_LOCALE, LOCALES } from "./src/lib/specs/config.ts";
@@ -16,6 +17,7 @@ export default defineConfig({
     site: "https://bconf-lang.org",
     output: "static",
     trailingSlash: "never",
+    integrations: [buildReport({ locales: LOCALES, defaultLocale: DEFAULT_LOCALE })],
     markdown: {
         processor: unified({
             rehypePlugins: [

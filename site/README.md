@@ -33,6 +33,12 @@ To add a language:
 
 Any key missing from a translation is filled in from English, at any depth. Features and tour cards are keyed by stable ids; their order, anchors, and bconf code samples stay in the homepage component. Strings with `{name}` placeholders are filled in with `format` from [`src/lib/locale/format.ts`](./src/lib/locale/format.ts).
 
+## Build report
+
+`pnpm build` runs [`plugins/build-report.js`](./plugins/build-report.js) when the build finishes and prints a compact summary of the generated HTML pages, sitemap, resources, and language coverage.
+The build fails if an HTML page is not in the sitemap and is not `noindex`, or if a sitemap URL or alternate does not map to a file in `dist/`.
+It also fails if a non-redirect page lacks one canonical, an alternate for its own language, or one `x-default`; if a `noindex` page is in the sitemap; or if an indexable page's canonical differs from its sitemap `<loc>`.
+
 ## Developing locally
 
 You must have [pnpm](https://pnpm.io/installation) installed. After running `pnpm install`, you can start up the local dev environment with
