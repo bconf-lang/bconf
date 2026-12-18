@@ -29,7 +29,7 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
 <aside
     id="sidebar"
     data-mobile-state="closed"
-    class="fixed top-0 left-0 flex h-dvh w-full flex-col border-l-neutral-300 bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:h-screen lg:w-80 lg:border-l dark:border-l-neutral-700"
+    class="border-line fixed top-0 left-0 flex h-dvh w-full flex-col bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:h-screen lg:w-80 lg:border-l"
 >
     <ActionBar page={spec} allPages={allPages} />
     <Search />
@@ -37,7 +37,7 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
         <SpecTree page={spec} pages={versionPages} />
     </div>
     <Resources version={spec.version} />
-    <div class="flex items-center justify-between border-t border-t-neutral-300 px-4 py-2 dark:border-t-neutral-700">
+    <div class="border-line flex items-center justify-between border-t px-4 py-2">
         <GithubLink size="24" />
         <ThemeSwitcher />
     </div>

@@ -11,9 +11,9 @@ const { rule } = Astro.props;
 function tokenClass(kind: AbnfToken["kind"]): string {
     switch (kind) {
         case "rule-name":
-            return "font-bold text-neutral-900 dark:text-neutral-100";
+            return "font-bold text-fg";
         case "comment":
-            return "text-neutral-500 italic dark:text-neutral-400";
+            return "text-muted italic";
         case "string":
         case "prose":
             return "text-green-700 dark:text-green-300";
@@ -44,7 +44,7 @@ function renderTokens(tokens: AbnfToken[]): string {
                 return escapeHtml(token.text);
             }
             if (token.kind === "reference" && token.target) {
-                return `<a href="${escapeHtml(token.target.href)}" title="${escapeHtml(token.target.title)}" class="hover:text-red-600 dark:hover:text-red-400">${escapeHtml(token.text)}</a>`;
+                return `<a href="${escapeHtml(token.target.href)}" title="${escapeHtml(token.target.title)}" class="hover:text-accent-fg">${escapeHtml(token.text)}</a>`;
             }
             const className = tokenClass(token.kind);
             const text = escapeHtml(token.text);
@@ -55,23 +55,20 @@ function renderTokens(tokens: AbnfToken[]): string {
 ---
 
 <div class="abnf-rule" data-rule={rule.id}>
-    <h3 id={rule.id} class="abnf-rule-title text-neutral-900 dark:text-neutral-100">
+    <h3 id={rule.id} class="abnf-rule-title text-fg">
         <span>{rule.name}</span>
         <a href={`#${rule.id}`} aria-label={`Link to ${rule.name}`}>
             <LinkIcon size={18} stroke-width="2" aria-hidden="true" />
         </a>
     </h3>
-    <pre class="abnf-definition border border-neutral-300 bg-neutral-200/70 dark:border-neutral-700 dark:bg-neutral-800/80"><code set:html={renderTokens(rule.tokens)}></code></pre>
-    <p class="abnf-used-by text-xs text-neutral-500 dark:text-neutral-400">
+    <pre class="abnf-definition border-line bg-fill/70 border"><code set:html={renderTokens(rule.tokens)}></code></pre>
+    <p class="abnf-used-by text-muted text-xs">
         <span class="font-medium">Used by:</span>{" "}
         {rule.usedBy.length > 0 ? (
             rule.usedBy.map((name, index) => (
                 <>
                     {index > 0 && ", "}
-                    <a
-                        href={`#${name}`}
-                        class="text-neutral-700 hover:text-red-600 dark:text-neutral-300 dark:hover:text-red-400"
-                    >
+                    <a href={`#${name}`} class="text-fg hover:text-accent-fg">
                         {name}
                     </a>
                 </>

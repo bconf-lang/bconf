@@ -1,4 +1,5 @@
 ---
+import IconButton from "@lib/components/icon-button.astro";
 import { MenuIcon } from "@lib/icons";
 
 type Props = {
@@ -9,13 +10,13 @@ type Props = {
 const { pageLabel, firstSection = "" } = Astro.props;
 ---
 
-<div class="sticky top-0 flex items-center gap-3 border-b border-b-neutral-300 bg-inherit p-3 shadow-sm lg:hidden">
-    <button id="sidebar-trigger-mobile" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+<div class="border-line sticky top-0 flex items-center gap-3 border-b bg-inherit p-3 shadow-sm lg:hidden">
+    <IconButton id="sidebar-trigger-mobile" label="Open menu" aria-controls="sidebar" aria-expanded="false">
         <MenuIcon stroke-width="2" />
-    </button>
+    </IconButton>
     <div class="flex min-w-0 items-center gap-2">
         <span class="shrink-0 font-bold">{pageLabel}</span>
-        <span class="text-neutral-500" aria-hidden="true">
+        <span class="text-muted" aria-hidden="true">
             ·
         </span>
         <span id="mobile-curr-section" class="truncate font-bold">

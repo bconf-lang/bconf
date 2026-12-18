@@ -185,19 +185,17 @@ export function initSpecSearch(): void {
             link.setAttribute("role", "option");
             link.dataset.searchIndex = String(index);
             link.dataset.active = "false";
-            link.className =
-                "block rounded-md px-3 py-2 text-sm text-neutral-800 data-[active=true]:bg-neutral-200 dark:text-neutral-100 dark:data-[active=true]:bg-neutral-800";
+            link.className = "block rounded-md px-3 py-2 text-sm text-fg data-[active=true]:bg-fill-raised";
 
             const meta = document.createElement("div");
             meta.className = "flex items-center justify-between gap-2 text-xs";
 
             const label = document.createElement("span");
-            label.className = "truncate font-semibold text-neutral-600 dark:text-neutral-300";
+            label.className = "truncate font-semibold text-muted";
             label.textContent = entry.label;
 
             const version = document.createElement("span");
-            version.className =
-                "shrink-0 rounded bg-neutral-200 px-1.5 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300";
+            version.className = "shrink-0 rounded border border-line bg-fill px-1.5 py-0.5 text-[11px] text-muted";
             version.textContent = entry.version;
 
             meta.append(label);
@@ -211,7 +209,7 @@ export function initSpecSearch(): void {
 
             const excerpt = document.createElement("div");
             excerpt.className =
-                "mt-1 text-xs leading-relaxed break-words text-neutral-600 dark:text-neutral-400 [&_mark]:rounded-sm [&_mark]:bg-amber-200 [&_mark]:px-0.5 [&_mark]:text-neutral-900 dark:[&_mark]:bg-amber-400/40 dark:[&_mark]:text-neutral-100";
+                "mt-1 text-xs leading-relaxed break-words text-muted [&_mark]:rounded-sm [&_mark]:bg-amber-200 [&_mark]:px-0.5 [&_mark]:text-fg dark:[&_mark]:bg-amber-400/40";
             excerpt.innerHTML = entry.excerpt;
 
             link.append(meta, heading, excerpt);

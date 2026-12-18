@@ -2,6 +2,7 @@
 // Search box for the spec sidebar. The client script loads Pagefind lazily on first focus.
 // The results panel needs z-10: it must cover the sidebar content after it, which includes elements that paint like
 // positioned ones, such as the rotated arrows of collapsed tree sections.
+import Kbd from "@lib/components/kbd.astro";
 ---
 
 <div data-spec-search class="relative px-4 pt-3 pb-1">
@@ -21,26 +22,18 @@
             aria-autocomplete="list"
             aria-expanded="false"
             aria-controls="spec-search-results"
-            class="w-full rounded-md border border-neutral-300 bg-white py-1.5 pr-14 pl-3 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-400/40 focus:outline-none dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder:text-neutral-400 dark:focus:border-neutral-500 dark:focus:ring-neutral-500/40 [&::-webkit-search-cancel-button]:hidden"
+            class="border-line bg-raised text-fg placeholder:text-muted focus:border-muted focus:ring-muted/30 w-full rounded-md border py-1.5 pr-14 pl-3 text-sm focus:ring-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
-        <kbd
-            data-search-shortcut
-            class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-neutral-300 bg-neutral-100 px-1.5 py-0.5 font-sans text-[11px] font-medium text-neutral-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-neutral-300"
-        >
+        <Kbd data-search-shortcut class="absolute top-1/2 right-2 -translate-y-1/2">
             Ctrl K
-        </kbd>
+        </Kbd>
     </div>
     <div
         data-search-panel
         hidden
-        class="absolute inset-x-4 top-full z-10 mt-1 max-h-[min(70vh,28rem)] overflow-y-auto rounded-md border border-neutral-300 bg-neutral-50 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+        class="border-line bg-raised absolute inset-x-4 top-full z-10 mt-1 max-h-[min(70vh,28rem)] overflow-y-auto rounded-md border shadow-lg"
     >
-        <p
-            data-search-status
-            role="status"
-            aria-live="polite"
-            class="px-3 py-2 text-sm text-neutral-500 dark:text-neutral-400"
-        ></p>
+        <p data-search-status role="status" aria-live="polite" class="text-muted px-3 py-2 text-sm"></p>
         <div
             id="spec-search-results"
             data-search-results

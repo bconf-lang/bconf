@@ -53,13 +53,13 @@ import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
 
     .code-block:hover .code-copy-button,
     .code-block:has(:focus-visible) .code-copy-button {
-        background-color: rgb(23 23 23 / 0.75);
-        color: #fff;
+        background-color: color-mix(in srgb, var(--color-neutral-900) 75%, transparent);
+        color: var(--color-white);
         pointer-events: auto;
     }
 
     .code-block .code-copy-button:hover {
-        background-color: rgb(23 23 23 / 0.95);
+        background-color: color-mix(in srgb, var(--color-neutral-900) 95%, transparent);
     }
 
     .code-copy-button[data-copied] [data-copy-icon="copy"],

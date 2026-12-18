@@ -12,18 +12,13 @@ const options = [
 
 // Spelled out in full so Tailwind finds the classes.
 const selectedClasses = {
-    light: "group-data-[selected-theme=light]/root:bg-neutral-50 group-data-[selected-theme=light]/root:text-neutral-900 group-data-[selected-theme=light]/root:shadow-sm dark:group-data-[selected-theme=light]/root:bg-neutral-600 dark:group-data-[selected-theme=light]/root:text-neutral-50",
-    auto: "group-data-[selected-theme=auto]/root:bg-neutral-50 group-data-[selected-theme=auto]/root:text-neutral-900 group-data-[selected-theme=auto]/root:shadow-sm dark:group-data-[selected-theme=auto]/root:bg-neutral-600 dark:group-data-[selected-theme=auto]/root:text-neutral-50",
-    dark: "group-data-[selected-theme=dark]/root:bg-neutral-50 group-data-[selected-theme=dark]/root:text-neutral-900 group-data-[selected-theme=dark]/root:shadow-sm dark:group-data-[selected-theme=dark]/root:bg-neutral-600 dark:group-data-[selected-theme=dark]/root:text-neutral-50",
+    light: "group-data-[selected-theme=light]/root:bg-raised group-data-[selected-theme=light]/root:text-fg group-data-[selected-theme=light]/root:shadow-sm",
+    auto: "group-data-[selected-theme=auto]/root:bg-raised group-data-[selected-theme=auto]/root:text-fg group-data-[selected-theme=auto]/root:shadow-sm",
+    dark: "group-data-[selected-theme=dark]/root:bg-raised group-data-[selected-theme=dark]/root:text-fg group-data-[selected-theme=dark]/root:shadow-sm",
 };
 ---
 
-<div
-    role="group"
-    aria-label="Theme"
-    data-theme-switcher
-    class="flex items-center gap-0.5 rounded-md bg-neutral-200 p-0.5 dark:bg-neutral-800"
->
+<div role="group" aria-label="Theme" data-theme-switcher class="bg-fill flex items-center gap-0.5 rounded-md p-0.5">
     {options.map(({ value, label, Icon }) => (
         <button
             type="button"
@@ -32,7 +27,7 @@ const selectedClasses = {
             title={label}
             aria-pressed="false"
             class:list={[
-                "rounded p-1 text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50",
+                "text-muted hover:text-fg focus-visible:outline-accent-line rounded p-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
                 selectedClasses[value],
             ]}
         >

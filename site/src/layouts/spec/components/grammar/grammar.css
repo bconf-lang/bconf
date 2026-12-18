@@ -14,15 +14,9 @@
 }
 
 .abnf-rule-title:target {
-    background-color: #fee2e2;
-    box-shadow: 0 0 0 1px #f87171;
-    color: #171717;
-}
-
-[data-theme="dark"] .abnf-rule-title:target {
-    background-color: rgb(127 29 29 / 0.5);
-    box-shadow: 0 0 0 1px #f87171;
-    color: #fafafa;
+    background-color: color-mix(in srgb, var(--color-accent-line) 18%, transparent);
+    box-shadow: 0 0 0 1px var(--color-accent-line);
+    color: var(--color-fg);
 }
 
 .abnf-definition {
