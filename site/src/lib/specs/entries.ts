@@ -41,16 +41,16 @@ export function getSpecUrl(spec: Pick<SpecMeta, "lang" | "version" | "page">): s
 }
 
 export type LatestSpec = {
-    version: string;
+    version: string | undefined;
     url: string;
 };
 
-/** The newest spec version for a language and its URL. */
+/** The newest release for a language, or the draft before the first release, and its URL. */
 export async function getLatestSpec(lang: string = DEFAULT_LOCALE): Promise<LatestSpec> {
     const specs = await getSpecs();
-    const versions = specs.filter((spec) => spec.lang === lang).map((spec) => spec.version);
-    const version = summarizeSpecVersions(versions).latest ?? "draft";
-    return { version, url: `/${lang}/specs/${version}` };
+    const summary = summarizeSpecVersions(specs.filter((spec) => spec.lang === lang).map((spec) => spec.version));
+    const version = summary.latest ?? (summary.draft ? "draft" : undefined);
+    return { version, url: version ? `/${lang}/specs/${version}` : `/${lang}/specs` };
 }
 
 function extractHeading(body: string): string | undefined {

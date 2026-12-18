@@ -18,7 +18,12 @@ const selectedClasses = {
 };
 ---
 
-<div role="group" aria-label="Theme" data-theme-switcher class="bg-fill flex items-center gap-0.5 rounded-md p-0.5">
+<div
+    role="group"
+    aria-label="Theme"
+    data-theme-switcher
+    class="border-line bg-page flex items-center gap-0.5 rounded-md border p-0.5"
+>
     {options.map(({ value, label, Icon }) => (
         <button
             type="button"

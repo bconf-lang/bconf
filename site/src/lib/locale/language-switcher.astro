@@ -7,12 +7,11 @@ import { getAllPages, type SpecPage } from "@lib/specs/pages";
 import { summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
-    placement?: "above" | "below";
     page?: SpecPage;
     allPages?: SpecPage[];
 };
 
-const { placement = "below", page: spec, allPages } = Astro.props;
+const { page: spec, allPages } = Astro.props;
 const specs = allPages ?? (await getAllPages());
 const currLang = spec?.lang ?? Astro.currentLocale ?? DEFAULT_LOCALE;
 const langs = getLanguagesWithSpecs(specs);
@@ -34,7 +33,7 @@ function hrefForLang(code: string): string {
 ---
 
 {langs.length >= 2 && (
-    <Switcher.Root name="language" placement={placement}>
+    <Switcher.Root name="language">
         <Switcher.Trigger controls="language-switcher-menu">
             <LanguagesIcon aria-hidden="true" />
             <span>{currLang.toUpperCase()}</span>
@@ -45,7 +44,6 @@ function hrefForLang(code: string): string {
                     as="a"
                     active={code === currLang}
                     href={hrefForLang(code)}
-                    value={code}
                     text={LOCALE_LABELS[code] ?? code}
                 />
             ))}

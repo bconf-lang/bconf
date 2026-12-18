@@ -3,15 +3,13 @@ import type { HTMLAttributes } from "astro/types";
 
 type Props = HTMLAttributes<"div"> & {
     name: string;
-    placement?: "above" | "below";
 };
 
-const { class: className, name, placement = "below", ...props } = Astro.props;
+const { class: className, name, ...props } = Astro.props;
 ---
 
 <div
     data-switcher={name}
-    data-placement={placement}
     data-state="collapsed"
     class:list={["group/switcher relative inline-block w-fit", className]}
     {...props}
@@ -62,9 +60,6 @@ const { class: className, name, placement = "below", ...props } = Astro.props;
             if (!item || !root.contains(item)) {
                 return;
             }
-            const row = item.closest<HTMLElement>("[data-value]");
-            const value = row?.dataset.value ?? item.dataset.value ?? "";
-            row?.dispatchEvent(new CustomEvent("switcher:itemselect", { detail: { value }, bubbles: true }));
             setSwitcherOpen(root, false);
         });
 

@@ -106,7 +106,7 @@ server = {
             <p class="text-xl sm:text-2xl">An enhanced data-serialization format for better configuration files</p>
             <div class="flex flex-wrap gap-3">
                 <Button href={latestSpecUrl} variant="primary" size="lg">
-                    Read the spec · {latestSpecVersion}
+                    Read the spec{latestSpecVersion && ` · ${latestSpecVersion}`}
                 </Button>
                 <Button href={`/${lang}/specs`} variant="secondary" size="lg">
                     All versions

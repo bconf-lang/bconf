@@ -33,12 +33,11 @@ function hrefForVersion(version: string): string {
                 as="a"
                 active={version === spec.version}
                 href={hrefForVersion(version)}
-                value={version}
                 text={version}
                 badge={getSpecVersionBadge(version, summary)}
             />
         ))}
         <Switcher.Separator />
-        <Switcher.Item as="a" href={`/${spec.lang}/specs`} value="all-versions" text="All versions →" />
+        <Switcher.Item as="a" href={`/${spec.lang}/specs`} text="All versions →" />
     </Switcher.ItemsRoot>
 </Switcher.Root>
