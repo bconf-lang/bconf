@@ -12,6 +12,7 @@ function tokenClass(kind: AbnfToken["kind"]): string {
         case "comment":
             return "text-neutral-500 italic dark:text-neutral-400";
         case "string":
+        case "prose":
             return "text-green-700 dark:text-green-300";
         case "number":
             return "text-purple-700 dark:text-purple-300";

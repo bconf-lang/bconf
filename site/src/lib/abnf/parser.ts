@@ -8,6 +8,7 @@ export type AbnfTokenKind =
     | "whitespace"
     | "comment"
     | "string"
+    | "prose"
     | "number"
     | "repetition"
     | "operator"
@@ -154,6 +155,17 @@ function getSectionTitle(commentLines: string[]): string | undefined {
     return texts[1] || undefined;
 }
 
+/**
+ * Whether a section header (a lone ";", "; Title", a lone ";") starts at this line and is followed by something other
+ * than a comment. Stops the intro from swallowing a header that follows it with no blank line between.
+ */
+function startsSectionHeader(lines: string[], index: number): boolean {
+    const next = lines[index + 3];
+    return (
+        getSectionTitle(lines.slice(index, index + 3)) !== undefined && (next === undefined || !isCommentOnlyLine(next))
+    );
+}
+
 function isWhitespaceChar(char: string): boolean {
     return char === " " || char === "\t" || char === "\n" || char === "\r";
 }
@@ -200,6 +212,20 @@ function tokenizeDefinition(text: string): RawToken[] {
             continue;
         }
 
+        // Prose values: <free text>. Checked before comments, since the text may contain ";".
+        if (char === "<") {
+            const start = index;
+            index++;
+            while (index < text.length && !">\n\r".includes(text.charAt(index))) {
+                index++;
+            }
+            if (text.charAt(index) === ">") {
+                index++;
+            }
+            push("prose", text.slice(start, index));
+            continue;
+        }
+
         if (char === ";") {
             const start = index;
             while (index < text.length && text.charAt(index) !== "\n" && text.charAt(index) !== "\r") {
@@ -235,9 +261,9 @@ function tokenizeDefinition(text: string): RawToken[] {
             continue;
         }
 
-        // Numeric values: %x41-5A, %d13, %x41.42.
-        if (char === "%" && /^[xXdD]$/.test(nextChar)) {
-            const match = /^%[xXdD][0-9A-Fa-f]+(?:-[0-9A-Fa-f]+)?(?:\.[0-9A-Fa-f]+(?:-[0-9A-Fa-f]+)?)*/.exec(
+        // Numeric values: %x41-5A, %d13, %b0101, %x41.42.
+        if (char === "%" && /^[xXdDbB]$/.test(nextChar)) {
+            const match = /^%[xXdDbB][0-9A-Fa-f]+(?:-[0-9A-Fa-f]+)?(?:\.[0-9A-Fa-f]+(?:-[0-9A-Fa-f]+)?)*/.exec(
                 text.slice(index)
             );
             if (match) {
@@ -325,7 +351,7 @@ export function parseAbnf(source: string): AbnfDocument {
 
     const introLines: string[] = [];
     if (index < lines.length && isCommentOnlyLine(lines[index] ?? "")) {
-        while (index < lines.length && isCommentOnlyLine(lines[index] ?? "")) {
+        while (index < lines.length && isCommentOnlyLine(lines[index] ?? "") && !startsSectionHeader(lines, index)) {
             introLines.push(lines[index] ?? "");
             index++;
         }

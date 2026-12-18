@@ -1,16 +1,19 @@
-# Checks the site's formatting, lint and types. It never changes files: run
-# `pnpm format` or `pnpm lint:fix` in site/ to fix what it reports.
+# Checks the site's formatting, lint and types, and that it builds from
+# versions/. It never changes files: run `pnpm format` or `pnpm lint:fix` in
+# site/ to fix what it reports.
 name: Check site
 
 on:
     pull_request:
         paths:
             - "site/**"
+            - "versions/**"
             - ".github/workflows/check.yaml"
     push:
         branches: [main]
         paths:
             - "site/**"
+            - "versions/**"
             - ".github/workflows/check.yaml"
 
 permissions:
@@ -36,3 +39,4 @@ jobs:
             - run: pnpm format:check
             - run: pnpm lint
             - run: pnpm astro check
+            - run: pnpm build
