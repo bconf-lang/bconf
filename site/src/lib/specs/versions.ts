@@ -136,5 +136,43 @@ export type SpecVersionBadge = {
 export function getSpecVersionBadge(version: string, summary: SpecVersionSummary): SpecVersionBadge | undefined {
     if (version === "draft") return { label: "WIP", tone: "neutral" };
     if (version === summary.latest) return { label: "Latest", tone: "accent" };
+    if (isPrereleaseSpecVersion(version)) return { label: "Pre-release", tone: "neutral" };
     return undefined;
+}
+
+export type SpecVersionMenu = {
+    /** Draft, prereleases newer than the latest release, then the latest release's line, newest first. */
+    versions: string[];
+    /** The version being read, when `versions` does not include it. */
+    current: string | undefined;
+};
+
+/**
+ * The versions the version dropdown lists. The latest release's line is every stable release with its major and
+ * minor version, so 0.5.2 lists 0.5.x and 1.2.1 lists 1.2.x. Older versions are only listed while being read; the
+ * versions page lists everything.
+ */
+export function getSpecVersionMenu(summary: SpecVersionSummary, currentVersion: string): SpecVersionMenu {
+    const latest = summary.latest ? parseSpecVersion(summary.latest) : null;
+    const newerPrereleases = summary.latest
+        ? summary.released.filter(
+              (version) => isPrereleaseSpecVersion(version) && compareSpecVersions(version, summary.latest!) > 0
+          )
+        : [];
+    const line = summary.released.filter((version) => {
+        if (version === summary.latest) {
+            return true;
+        }
+        const parsed = parseSpecVersion(version);
+        return (
+            parsed !== null &&
+            latest !== null &&
+            parsed.prerelease.length === 0 &&
+            parsed.major === latest.major &&
+            parsed.minor === latest.minor
+        );
+    });
+
+    const versions = [...(summary.draft ? ["draft"] : []), ...newerPrereleases, ...line];
+    return { versions, current: versions.includes(currentVersion) ? undefined : currentVersion };
 }

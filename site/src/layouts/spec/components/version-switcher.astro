@@ -3,7 +3,7 @@ import Badge from "@lib/components/badge.astro";
 import * as Switcher from "@lib/components/switcher";
 import { getSpecUrl, getVersionsForLang, hasSpecPage } from "@lib/specs/entries";
 import type { SpecPage } from "@lib/specs/pages";
-import { getSpecVersionBadge, summarizeSpecVersions } from "@lib/specs/versions";
+import { getSpecVersionBadge, getSpecVersionMenu, summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
     page: SpecPage;
@@ -13,7 +13,7 @@ type Props = {
 const { page: spec, allPages: specs } = Astro.props;
 const versions = getVersionsForLang(specs, spec.lang);
 const summary = summarizeSpecVersions(versions);
-const items = [...(summary.draft ? ["draft"] : []), ...summary.released];
+const menu = getSpecVersionMenu(summary, spec.version);
 const currentBadge = getSpecVersionBadge(spec.version, summary);
 
 function hrefForVersion(version: string): string {
@@ -28,7 +28,7 @@ function hrefForVersion(version: string): string {
         {currentBadge && <Badge tone={currentBadge.tone}>{currentBadge.label}</Badge>}
     </Switcher.Trigger>
     <Switcher.ItemsRoot id="version-switcher-menu">
-        {items.map((version) => (
+        {menu.versions.map((version) => (
             <Switcher.Item
                 as="a"
                 active={version === spec.version}
@@ -37,6 +37,18 @@ function hrefForVersion(version: string): string {
                 badge={getSpecVersionBadge(version, summary)}
             />
         ))}
+        {menu.current && (
+            <>
+                <Switcher.Separator />
+                <Switcher.Item
+                    as="a"
+                    active
+                    href={hrefForVersion(menu.current)}
+                    text={menu.current}
+                    badge={getSpecVersionBadge(menu.current, summary)}
+                />
+            </>
+        )}
         <Switcher.Separator />
         <Switcher.Item as="a" href={`/${spec.lang}/specs`} text="All versions →" />
     </Switcher.ItemsRoot>
