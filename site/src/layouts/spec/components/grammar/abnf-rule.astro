@@ -1,4 +1,5 @@
 ---
+import { LinkIcon } from "@lib/icons";
 import type { AbnfRule, AbnfToken } from "@lib/abnf";
 
 type Props = {
@@ -9,6 +10,8 @@ const { rule } = Astro.props;
 
 function tokenClass(kind: AbnfToken["kind"]): string {
     switch (kind) {
+        case "rule-name":
+            return "font-bold text-neutral-900 dark:text-neutral-100";
         case "comment":
             return "text-neutral-500 italic dark:text-neutral-400";
         case "string":
@@ -55,21 +58,7 @@ function renderTokens(tokens: AbnfToken[]): string {
     <h3 id={rule.id} class="abnf-rule-title text-neutral-900 dark:text-neutral-100">
         <span>{rule.name}</span>
         <a href={`#${rule.id}`} aria-label={`Link to ${rule.name}`}>
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-            >
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-            </svg>
+            <LinkIcon size={18} stroke-width="2" aria-hidden="true" />
         </a>
     </h3>
     <pre class="abnf-definition border border-neutral-300 bg-neutral-200/70 dark:border-neutral-700 dark:bg-neutral-800/80"><code set:html={renderTokens(rule.tokens)}></code></pre>

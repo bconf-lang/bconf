@@ -9,6 +9,7 @@ export type AbnfTokenKind =
     | "comment"
     | "string"
     | "prose"
+    | "rule-name"
     | "number"
     | "repetition"
     | "operator"
@@ -440,11 +441,14 @@ export function parseAbnf(source: string): AbnfDocument {
             const chunkTokens = tokenizeDefinition(chunk);
             chunkSummaries.push(summarizeChunk(chunkTokens));
 
+            // Show each line as the full statement from the grammar file, "name = ..." or "name =/ ...".
             if (chunkIndex > 0) {
                 tokens.push({ kind: "whitespace", text: "\n" });
-                tokens.push({ kind: "operator", text: "=/" });
-                tokens.push({ kind: "whitespace", text: " " });
             }
+            tokens.push({ kind: "rule-name", text: draft.name });
+            tokens.push({ kind: "whitespace", text: " " });
+            tokens.push({ kind: "operator", text: chunkIndex === 0 ? draft.operator : "=/" });
+            tokens.push({ kind: "whitespace", text: " " });
             tokens.push(...chunkTokens);
         });
 
