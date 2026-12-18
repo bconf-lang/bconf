@@ -1,34 +1,37 @@
 ---
 import * as Switcher from "@lib/components/switcher";
-import { inferSpecVersionFromPath, sortSpecsDescending } from "@lib/utils/specs";
+import { getSpecUrl, getVersionsForLang, hasSpecPage, type Spec } from "@lib/specs/entries";
+import { summarizeSpecVersions } from "@lib/specs/versions";
 
-const currLang = Astro.currentLocale ?? "en";
-const parts = Astro.url.pathname.split("/");
-const currVersion = parts[parts.length - 1];
+type Props = {
+    spec: Spec;
+    specs: Spec[];
+};
 
-const paths = Object.keys(import.meta.glob("../../../pages/*/specs/*"));
+const { spec, specs } = Astro.props;
+const versions = getVersionsForLang(specs, spec.lang);
+const summary = summarizeSpecVersions(versions);
+const items = [...(summary.draft ? ["draft"] : []), ...summary.released];
 
-const specs = sortSpecsDescending(
-    paths.filter((path) => path.startsWith(`../../../pages/${currLang}`)).map((path) => inferSpecVersionFromPath(path))
-);
+function hrefForVersion(version: string): string {
+    const page = hasSpecPage(specs, spec.lang, version, spec.page) ? spec.page : "spec";
+    return getSpecUrl({ lang: spec.lang, version, page });
+}
 ---
 
 <Switcher.Root name="version">
     <Switcher.Trigger>
-        <span class="inline-block max-w-16 overflow-hidden text-nowrap text-ellipsis">{currVersion}</span>
+        <span class="inline-block max-w-16 overflow-hidden text-nowrap text-ellipsis">{spec.version}</span>
     </Switcher.Trigger>
     <Switcher.ItemsRoot>
-        {specs.map((version) => {
-            const versionToUse = `v${version}`;
-            return (
-                <Switcher.Item
-                    as="a"
-                    active={versionToUse === currVersion}
-                    href={`/${currLang}/specs/${versionToUse}`}
-                    value={versionToUse}
-                    text={versionToUse}
-                />
-            );
-        })}
+        {items.map((version) => (
+            <Switcher.Item
+                as="a"
+                active={version === spec.version}
+                href={hrefForVersion(version)}
+                value={version}
+                text={version}
+            />
+        ))}
     </Switcher.ItemsRoot>
 </Switcher.Root>

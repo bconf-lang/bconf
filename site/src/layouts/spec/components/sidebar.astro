@@ -2,13 +2,19 @@
 import type { MarkdownHeading } from "astro";
 import { buildHeadingTree } from "@lib/utils/markdown";
 import { TableOfContents } from "@lib/components/toc";
+import { getSpecPageLabel, getSpecUrl, type Spec } from "@lib/specs/entries";
 import ActionBar from "./action-bar.astro";
 
 type Props = {
+    spec: Spec;
+    specs: Spec[];
+    pages: Spec[];
     headings: MarkdownHeading[];
 };
 
-const { headings } = Astro.props;
+const { spec, specs, pages, headings } = Astro.props;
+const headingTree = buildHeadingTree(headings, { skipDepthOne: true });
+const hasMultiplePages = pages.length > 1;
 ---
 
 <aside
@@ -16,20 +22,49 @@ const { headings } = Astro.props;
     data-mobile-state="closed"
     class="fixed top-0 left-0 max-h-screen w-full space-y-2 overflow-y-auto border-l-neutral-300 bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:block lg:border-l"
 >
-    <ActionBar />
-    <TableOfContents headings={buildHeadingTree(headings, { skipDepthOne: true })} />
+    <ActionBar spec={spec} specs={specs} />
+    {hasMultiplePages ? (
+        <nav class="px-4 py-2" aria-label="Spec pages">
+            <ul class="flex flex-col gap-1">
+                {pages.map((page) => {
+                    const isCurrent = page.page === spec.page;
+                    return (
+                        <li>
+                            {isCurrent ? (
+                                <>
+                                    <span
+                                        class="block rounded-md bg-neutral-200 px-4 py-2 font-bold dark:bg-neutral-800"
+                                        aria-current="page"
+                                    >
+                                        {getSpecPageLabel(page)}
+                                    </span>
+                                    <TableOfContents headings={headingTree} indent />
+                                </>
+                            ) : (
+                                <a
+                                    href={getSpecUrl(page)}
+                                    class="block rounded-md px-4 py-2 hover:bg-neutral-200 dark:hover:bg-neutral-800"
+                                >
+                                    {getSpecPageLabel(page)}
+                                </a>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
+    ) : (
+        <TableOfContents headings={headingTree} />
+    )}
 </aside>
 
 <script>
-    const tocEl = document.querySelector("#toc-nav");
     const sidebarEl = document.querySelector("aside#sidebar");
 
-    // Even though the table of contents is only being used in the sidebar,
-    // trying not to tie specific sidebar logic to it. So this just captures
-    // any click inside the table of contents to automatically close it on mobile
-    tocEl?.addEventListener("click", (e) => {
-        if ((e.target as Element).tagName === "A") {
-            sidebarEl?.setAttribute("data-mobile-state", "closed");
+    // Sidebar links close the mobile sidebar after navigation.
+    sidebarEl?.addEventListener("click", (e) => {
+        if (e.target instanceof Element && e.target.closest("a")) {
+            sidebarEl.setAttribute("data-mobile-state", "closed");
         }
     });
 </script>

@@ -1,34 +1,34 @@
 ---
 import * as Switcher from "@lib/components/switcher";
 import { LanguagesIcon } from "@lib/icons";
-import { getLatestSpec, inferSpecVersionFromPath } from "@lib/utils/specs";
+import { DEFAULT_LOCALE, LOCALE_LABELS } from "@lib/specs/config";
+import { getLanguagesWithSpecs, getSpecs, getSpecUrl, hasSpecPage, type Spec } from "@lib/specs/entries";
+import { summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
     placement?: "above" | "below";
+    spec?: Spec;
+    specs?: Spec[];
 };
 
-const { placement = "below" } = Astro.props;
+const { placement = "below", spec, specs: specsProp } = Astro.props;
+const specs = specsProp ?? (await getSpecs());
+const currLang = spec?.lang ?? Astro.currentLocale ?? DEFAULT_LOCALE;
+const langs = getLanguagesWithSpecs(specs);
 
-const LANG_DISPLAY_TEXT: Record<string, string> = {
-    en: "English",
-};
-
-const currLang = Astro.currentLocale ?? "en";
-const paths = Object.keys(import.meta.glob("../../pages/*/specs/*")).map((path) => path.replace("../../pages/", ""));
-
-// lang: specs
-const langs = new Map<string, Set<string>>();
-for (const path of paths) {
-    const lang = path.split("/")[0];
-
-    if (!langs.has(lang)) {
-        langs.set(lang, new Set());
+function hrefForLang(code: string): string {
+    if (spec && hasSpecPage(specs, code, spec.version, spec.page)) {
+        return getSpecUrl({ lang: code, version: spec.version, page: spec.page });
     }
 
-    const langPaths = langs.get(lang)!;
-    // +2 to strip `/v`
-    const version = inferSpecVersionFromPath(path);
-    langPaths.add(version);
+    const langSpecs = specs.filter((entry) => entry.lang === code);
+    const summary = summarizeSpecVersions(langSpecs.map((entry) => entry.version));
+    const latest = summary.latest ?? (summary.draft ? "draft" : undefined);
+    if (!latest) {
+        return `/${code}/specs`;
+    }
+
+    return getSpecUrl({ lang: code, version: latest, page: "spec" });
 }
 ---
 
@@ -37,22 +37,19 @@ for (const path of paths) {
         <div class="flex items-center gap-1">
             <LanguagesIcon />
             <span class="inline-block max-w-16 overflow-hidden text-nowrap text-ellipsis not-lg:hidden">
-                {LANG_DISPLAY_TEXT[currLang] ?? currLang}
+                {LOCALE_LABELS[currLang] ?? currLang}
             </span>
         </div>
     </Switcher.Trigger>
     <Switcher.ItemsRoot>
-        {langs.entries().map(([code, specs]) => {
-            const path = `/${code}/specs/v${getLatestSpec(Array.from(specs))}`;
-            return (
-                <Switcher.Item
-                    as="a"
-                    active={code === currLang}
-                    href={path}
-                    value={code}
-                    text={LANG_DISPLAY_TEXT[code] ?? code}
-                />
-            );
-        })}
+        {langs.map((code) => (
+            <Switcher.Item
+                as="a"
+                active={code === currLang}
+                href={hrefForLang(code)}
+                value={code}
+                text={LOCALE_LABELS[code] ?? code}
+            />
+        ))}
     </Switcher.ItemsRoot>
 </Switcher.Root>

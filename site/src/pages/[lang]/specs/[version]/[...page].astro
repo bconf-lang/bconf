@@ -1,0 +1,28 @@
+---
+import { render } from "astro:content";
+import SpecShell from "@layouts/spec/shell.astro";
+import { getSpecs, type Spec } from "@lib/specs/entries";
+
+export async function getStaticPaths() {
+    const specs = await getSpecs();
+    return specs.map((spec) => ({
+        params: {
+            lang: spec.lang,
+            version: spec.version,
+            page: spec.page === "spec" ? undefined : spec.page,
+        },
+        props: { spec },
+    }));
+}
+
+type Props = {
+    spec: Spec;
+};
+
+const { spec } = Astro.props;
+const { Content, headings } = await render(spec.entry);
+---
+
+<SpecShell spec={spec} headings={headings}>
+    <Content />
+</SpecShell>

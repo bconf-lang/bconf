@@ -1,0 +1,33 @@
+---
+import { getSpecs } from "@lib/specs/entries";
+import { summarizeSpecVersions } from "@lib/specs/versions";
+
+export async function getStaticPaths() {
+    const specs = await getSpecs();
+    const langs = [...new Set(specs.map((spec) => spec.lang))];
+    return langs.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang;
+const specs = await getSpecs();
+const summary = summarizeSpecVersions(specs.filter((spec) => spec.lang === lang).map((spec) => spec.version));
+const latest = summary.latest ?? (summary.draft ? "draft" : undefined);
+if (!latest) {
+    throw new Error(`No spec versions found for language "${lang}"`);
+}
+
+const target = `/${lang}/specs/${latest}`;
+---
+
+<!doctype html>
+<html lang={lang}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="refresh" content={`0;url=${target}`} />
+        <meta name="robots" content="noindex" />
+        <link rel="canonical" href={new URL(target, Astro.site)} />
+        <title>bconf</title>
+    </head>
+    <body></body>
+</html>

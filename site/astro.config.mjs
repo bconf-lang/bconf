@@ -3,9 +3,13 @@ import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
 import tailwindcss from "@tailwindcss/vite";
-import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings";
-import { setDefaultShellLayout } from "./plugins/remark/defaultLayout";
-import bconfTmLang from "./public/bconf.tmLanguage.json";
+import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.js";
+import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.js";
+import { DEFAULT_LOCALE, LOCALES } from "./src/lib/specs/config.ts";
+import { getVersionsDir, loadBconfGrammar } from "./src/lib/specs/files.js";
+
+const bconfTmLang = loadBconfGrammar();
+const versionsDir = getVersionsDir();
 
 // https://astro.build/config
 export default defineConfig({
@@ -14,8 +18,11 @@ export default defineConfig({
     trailingSlash: "never",
     markdown: {
         processor: unified({
-            rehypePlugins: [rehypeHeadingIds, rehypeSelfLinkHeadings],
-            remarkPlugins: [setDefaultShellLayout],
+            rehypePlugins: [
+                rehypeHeadingIds,
+                [rehypeRewriteLinks, { versionsDir, locales: LOCALES, defaultLocale: DEFAULT_LOCALE }],
+                rehypeSelfLinkHeadings,
+            ],
         }),
         shikiConfig: {
             theme: "monokai",
@@ -23,8 +30,8 @@ export default defineConfig({
         },
     },
     i18n: {
-        defaultLocale: "en",
-        locales: ["en"],
+        defaultLocale: DEFAULT_LOCALE,
+        locales: LOCALES,
         routing: {
             prefixDefaultLocale: true,
             redirectToDefaultLocale: false,

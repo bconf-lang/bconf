@@ -4,8 +4,9 @@
 
 Better configuration files
 
-> This repository contains the bconf specification, with the next version in [versions/draft](versions/draft/spec.md).
-> You can find the released versions at https://bconf-lang.org
+> This repository contains the bconf specification, with the next version in [versions/draft](versions/draft/spec.md)
+> and every released version next to it in [versions](versions).
+> You can read them at https://bconf-lang.org, which is built from [site](site).
 
 ## Design Principles
 

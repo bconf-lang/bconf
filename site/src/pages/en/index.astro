@@ -1,9 +1,16 @@
 ---
 import { Code } from "astro:components";
-import bconfLang from "../../../public/bconf.tmLanguage.json";
 import HomeShell from "@layouts/home/shell.astro";
 import GithubLink from "@lib/components/github-link.astro";
 import BconfIcon from "../../../public/logo.svg";
+import { getSpecs } from "@lib/specs/entries";
+import { loadBconfGrammar } from "@lib/specs/files";
+import { summarizeSpecVersions } from "@lib/specs/versions";
+
+const bconfLang = loadBconfGrammar();
+const specs = await getSpecs();
+const latestSpecVersion = summarizeSpecVersions(specs.map((spec) => spec.version)).latest ?? "draft";
+const latestSpecUrl = `/en/specs/${latestSpecVersion}`;
 
 const example = `// This is a bconf file
 
@@ -84,7 +91,7 @@ api_docs_header = """
                     <a href={Astro.url.pathname} class="h-12.5">
                         <BconfIcon height="100%" width="100%" />
                     </a>
-                    <p class="text-lg font-medium">v0.5.2</p>
+                    <p class="text-lg font-medium">{latestSpecVersion}</p>
                 </div>
                 <GithubLink />
             </div>
@@ -92,7 +99,7 @@ api_docs_header = """
                 <h1 class="text-8xl font-bold">bconf</h1>
                 <p class="text-2xl">An enhanced data-serialization format for better configuration files</p>
                 <a
-                    href="/en/specs/v0.5.2"
+                    href={latestSpecUrl}
                     class="mt-8 flex w-fit items-center justify-between gap-2 rounded-md bg-red-400 px-8 py-4 text-xl font-medium text-neutral-800 no-underline transition-colors hover:bg-red-300"
                 >
                     Read the spec
@@ -288,7 +295,7 @@ multi_line = """
             bconf supports more values, features, syntax, and many built-in modifiers and directives
         </p>
         <a
-            href="/en/specs/v0.4.0"
+            href={latestSpecUrl}
             class="flex w-fit items-center justify-between gap-2 rounded-md bg-red-400 px-8 py-4 text-xl font-medium text-neutral-800 no-underline transition-colors hover:bg-red-300"
         >
             Read the full spec

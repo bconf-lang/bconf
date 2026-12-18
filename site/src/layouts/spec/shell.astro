@@ -1,25 +1,59 @@
 ---
 import "../../styles/specs.css";
 
-import type { MarkdownLayoutProps } from "astro";
-import { inferSpecVersionFromPath } from "@lib/utils/specs";
+import type { MarkdownHeading } from "astro";
 import BaseShell from "../_base.astro";
 import MobileHeader from "./components/mobile-header.astro";
 import Sidebar from "./components/sidebar.astro";
+import VersionNotice from "./components/version-notice.astro";
+import {
+    getOrderedSpecPages,
+    getSpecPageLabel,
+    getSpecSourceUrl,
+    getSpecs,
+    getSpecTitle,
+    getSpecUrl,
+    type Spec,
+} from "@lib/specs/entries";
+import { getSpecNotice } from "@lib/specs/notices";
+import { isDraftSpecVersion } from "@lib/specs/versions";
 
-type Props = MarkdownLayoutProps<Record<string, unknown>>;
+type Props = {
+    spec: Spec;
+    headings: MarkdownHeading[];
+};
 
-const { headings } = Astro.props;
-
-// TODO: Create <link> tags for alternate languages
+const { spec, headings } = Astro.props;
+const specs = await getSpecs();
+const pages = getOrderedSpecPages(specs, spec.lang, spec.version);
+const currentIndex = pages.findIndex((page) => page.page === spec.page);
+const previous = currentIndex > 0 ? pages[currentIndex - 1] : undefined;
+const next = currentIndex >= 0 && currentIndex < pages.length - 1 ? pages[currentIndex + 1] : undefined;
+const notice = getSpecNotice(spec, specs);
+const pageLabel = getSpecPageLabel(spec);
+const title = getSpecTitle(spec);
+const isDraft = isDraftSpecVersion(spec.version);
+const sourceUrl = getSpecSourceUrl(spec);
+const hasPageNavigation = Boolean(previous || next);
 ---
 
-<BaseShell title={`bconf: Spec v${inferSpecVersionFromPath(Astro.url.pathname)}`}>
+<BaseShell title={title}>
+    {isDraft && <meta name="robots" content="noindex" slot="head" />}
     <div class="grid grid-cols-1 bg-inherit lg:grid-cols-[minmax(0px,1fr)_auto]">
-        <MobileHeader />
+        <MobileHeader pageLabel={pageLabel} firstSection={headings.find((heading) => heading.depth > 1)?.text} />
         <main class="px-8 pb-4">
+            <VersionNotice notice={notice} />
             <slot />
+            <footer class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-t-neutral-300 py-4 text-sm">
+                {hasPageNavigation && (
+                    <nav class="flex flex-wrap gap-4" aria-label="Spec pages">
+                        {previous && <a href={getSpecUrl(previous)}>← {getSpecPageLabel(previous)}</a>}
+                        {next && <a href={getSpecUrl(next)}>{getSpecPageLabel(next)} →</a>}
+                    </nav>
+                )}
+                <a href={sourceUrl}>View source</a>
+            </footer>
         </main>
-        <Sidebar headings={headings} />
+        <Sidebar spec={spec} specs={specs} pages={pages} headings={headings} />
     </div>
 </BaseShell>
