@@ -1,14 +1,12 @@
 ---
 import BaseShell from "@layouts/_base.astro";
 import Badge from "@lib/components/badge.astro";
-import GithubLink from "@lib/components/github-link.astro";
+import SiteFooter from "@lib/components/site-footer.astro";
+import SiteHeader from "@lib/components/site-header.astro";
 import { getVersionsForLang } from "@lib/specs/entries";
 import { formatSpecDate, getReleaseDate, getVersionLastUpdated } from "@lib/specs/history";
 import { getAllPages } from "@lib/specs/pages";
 import { getSpecVersionBadge, summarizeSpecVersions } from "@lib/specs/versions";
-import { LanguageSwitcher } from "@lib/locale";
-import { ThemeSwitcher } from "@lib/theme";
-import BconfIcon from "../../../../public/logo.svg";
 
 export async function getStaticPaths() {
     const pages = await getAllPages();
@@ -35,15 +33,9 @@ const rows = versions.map((version) => {
 ---
 
 <BaseShell title="bconf versions">
-    <main class="mx-auto max-w-3xl p-8">
-        <div class="flex items-center justify-between gap-4">
-            <a href={`/${lang}`} class="h-12.5" aria-label="bconf home">
-                <BconfIcon height="100%" width="100%" />
-            </a>
-            <GithubLink />
-        </div>
-
-        <h1 class="mt-8 text-4xl font-bold sm:text-5xl">bconf versions</h1>
+    <SiteHeader />
+    <main class="mx-auto w-full max-w-3xl p-4 sm:p-8">
+        <h1 class="mt-4 text-4xl font-bold sm:text-5xl">bconf versions</h1>
         <p class="text-muted mt-3 text-lg">
             Browse every release of the bconf specification, or read the work-in-progress draft.
         </p>
@@ -70,19 +62,5 @@ const rows = versions.map((version) => {
         </ul>
     </main>
 
-    <footer class="bg-accent text-on-accent flex w-full flex-col items-center justify-between gap-3 px-6 py-3 sm:flex-row-reverse">
-        <div class="flex w-full items-center justify-center sm:justify-end">
-            <GithubLink size="32" class="sm:pr-4" />
-            <div class="border-l-on-accent/30 flex items-center gap-2 pl-4 sm:border-l">
-                <ThemeSwitcher />
-                <LanguageSwitcher placement="above" />
-            </div>
-        </div>
-        <p class="border-t-on-accent/30 shrink-0 text-center not-sm:w-full not-sm:border-t not-sm:pt-3">
-            Created by{" "}
-            <a class="font-medium underline" href="https://brodz.dev">
-                Brody Neumann
-            </a>
-        </p>
-    </footer>
+    <SiteFooter />
 </BaseShell>

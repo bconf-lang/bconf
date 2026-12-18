@@ -1,0 +1,105 @@
+---
+import Badge from "@lib/components/badge.astro";
+import GithubLink from "@lib/components/github-link.astro";
+import { DEFAULT_LOCALE } from "@lib/specs/config";
+import { getSpecUrl, getVersionsForLang } from "@lib/specs/entries";
+import { getAllPages, GRAMMAR_PAGE } from "@lib/specs/pages";
+import { getGeneralResourceLinks, getVersionResourceLinks } from "@lib/specs/resources";
+import { getSpecVersionBadge, summarizeSpecVersions, type SpecVersionBadge } from "@lib/specs/versions";
+import { ThemeSwitcher } from "@lib/theme";
+import BconfIcon from "../../../public/logo.svg";
+
+type FooterLink = { label: string; href: string; badge?: SpecVersionBadge };
+
+const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
+const pages = await getAllPages();
+const summary = summarizeSpecVersions(getVersionsForLang(pages, lang));
+const badgeFor = (version: string) => getSpecVersionBadge(version, summary);
+
+// Resources come from the newest release that has them, falling back to the draft, so a link never points at a
+// version that lacks the file.
+const resourceVersions = [...summary.released, ...(summary.draft ? ["draft"] : [])];
+const grammarVersion = resourceVersions.find((version) =>
+    pages.some((page) => page.lang === lang && page.version === version && page.page === GRAMMAR_PAGE)
+);
+const textMateLink = resourceVersions
+    .flatMap((version) => getVersionResourceLinks(version).map((link) => ({ ...link, version })))
+    .find((link) => link.fileName === "bconf.tmLanguage.json");
+const general = getGeneralResourceLinks();
+
+const columns: { title: string; links: FooterLink[] }[] = [
+    {
+        title: "Specification",
+        links: [
+            ...(summary.latest
+                ? [{ label: summary.latest, href: `/${lang}/specs/${summary.latest}`, badge: badgeFor(summary.latest) }]
+                : []),
+            ...(summary.draft ? [{ label: "Draft", href: `/${lang}/specs/draft`, badge: badgeFor("draft") }] : []),
+            { label: "All versions", href: `/${lang}/specs` },
+        ],
+    },
+    {
+        title: "Resources",
+        links: [
+            ...(grammarVersion
+                ? [
+                      {
+                          label: "Grammar",
+                          href: getSpecUrl({ lang, version: grammarVersion, page: GRAMMAR_PAGE }),
+                          badge: grammarVersion === "draft" ? badgeFor("draft") : undefined,
+                      },
+                  ]
+                : []),
+            ...(textMateLink ? [{ label: "TextMate grammar", href: textMateLink.href }] : []),
+            ...general.map((link) => ({ label: link.label, href: link.href })),
+        ],
+    },
+    {
+        title: "Project",
+        links: [
+            { label: "GitHub", href: "https://github.com/bconf-lang/bconf" },
+            { label: "Report an issue", href: "https://github.com/bconf-lang/bconf/issues" },
+        ],
+    },
+];
+---
+
+<footer>
+    <div class="border-line mx-auto grid max-w-7xl grid-cols-2 gap-8 border-t px-4 py-10 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div class="col-span-2 md:col-span-1">
+            <a href={`/${lang}`} aria-label="bconf home" class="inline-block">
+                <BconfIcon height={28} width={45} />
+            </a>
+            <p class="text-muted mt-3 max-w-xs text-sm">A data-serialization format for better configuration files.</p>
+        </div>
+        {columns.map((column) => (
+            <nav aria-label={column.title}>
+                <h2 class="text-sm font-bold">{column.title}</h2>
+                <ul class="mt-3 flex flex-col gap-2 text-sm">
+                    {column.links.map((link) => (
+                        <li class="flex items-center gap-2">
+                            <a href={link.href} class="text-muted hover:text-fg no-underline hover:underline">
+                                {link.label}
+                            </a>
+                            {link.badge && <Badge tone={link.badge.tone}>{link.badge.label}</Badge>}
+                        </li>
+                    ))}
+                </ul>
+            </nav>
+        ))}
+    </div>
+    <div class="bg-accent text-on-accent">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
+            <p class="text-sm sm:text-base">
+                Created by{" "}
+                <a class="font-medium whitespace-nowrap underline" href="https://brodz.dev">
+                    Brody Neumann
+                </a>
+            </p>
+            <div class="flex items-center gap-3">
+                <ThemeSwitcher />
+                <GithubLink size={28} />
+            </div>
+        </div>
+    </div>
+</footer>

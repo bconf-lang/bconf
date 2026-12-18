@@ -53,10 +53,6 @@ export async function getLatestSpec(lang: string = DEFAULT_LOCALE): Promise<Late
     return { version, url: `/${lang}/specs/${version}` };
 }
 
-export async function getLatestSpecUrl(lang: string = DEFAULT_LOCALE): Promise<string> {
-    return (await getLatestSpec(lang)).url;
-}
-
 function extractHeading(body: string): string | undefined {
     const match = /^#\s+(.+?)\s*$/m.exec(body);
     const heading = match?.[1]?.replace(/`/g, "").trim();
