@@ -1,7 +1,6 @@
 ---
 import IconButton from "@lib/components/icon-button.astro";
 import { XIcon } from "@lib/icons";
-import { LanguageSwitcher } from "@lib/locale";
 import type { SpecPage } from "@lib/specs/pages";
 import BconfIcon from "../../../../public/logo.svg";
 import VersionSwitcher from "./version-switcher.astro";
@@ -20,7 +19,6 @@ const { page, allPages } = Astro.props;
             <BconfIcon height={30} width={48} />
         </a>
         <VersionSwitcher page={page} allPages={allPages} />
-        <LanguageSwitcher page={page} allPages={allPages} />
     </div>
     <IconButton id="mobile-close-button" label="Close menu" class="lg:hidden">
         <XIcon stroke-width="2" />

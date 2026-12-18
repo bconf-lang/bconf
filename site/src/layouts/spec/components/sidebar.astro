@@ -3,6 +3,7 @@ import type { MarkdownHeading } from "astro";
 import { SpecTree } from "@lib/components/toc";
 import { Search } from "@lib/components/search";
 import GithubLink from "@lib/components/github-link.astro";
+import { LanguageSwitcher } from "@lib/locale";
 import { ThemeSwitcher } from "@lib/theme";
 import type { SpecPage } from "@lib/specs/pages";
 import ActionBar from "./action-bar.astro";
@@ -21,9 +22,10 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
 ---
 
 <!--
-    A stack of fixed and scrolling parts: the header (version, language, search) at the top, then the contents tree,
+    A stack of fixed and scrolling parts: the header (version, search) at the top, then the contents tree,
     which takes the remaining height and scrolls on its own, then Resources, pinned below it so its header is always
-    visible, and the bottom bar (GitHub, theme). Opening Resources pushes the tree up instead of scrolling with it.
+    visible, and the bottom bar (language, theme, GitHub). Opening Resources pushes the tree up instead of scrolling
+    with it.
     The width is fixed so the page does not shift with long or bold labels.
 -->
 <aside
@@ -37,9 +39,10 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
         <SpecTree page={spec} pages={versionPages} />
     </div>
     <Resources version={spec.version} />
-    <div class="border-line flex items-center justify-between border-t px-4 py-2">
-        <GithubLink size="24" />
+    <div class="border-line flex items-center justify-end gap-3 border-t px-4 py-2">
+        <LanguageSwitcher page={spec} allPages={allPages} />
         <ThemeSwitcher />
+        <GithubLink size="24" />
     </div>
 </aside>
 
