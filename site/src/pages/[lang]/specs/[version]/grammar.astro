@@ -1,6 +1,8 @@
 ---
+import "@layouts/spec/components/grammar/grammar.css";
 import SpecShell from "@layouts/spec/shell.astro";
-import { getAbnfHeadings } from "@lib/abnf";
+import AbnfRule from "@layouts/spec/components/grammar/abnf-rule.astro";
+import { getAbnfHeadings, parseAbnf } from "@lib/abnf";
 import { getAllPages, readGrammarSource, type SpecPage } from "@lib/specs/pages";
 
 export async function getStaticPaths() {
@@ -16,11 +18,64 @@ type Props = {
 
 const { page } = Astro.props;
 const source = readGrammarSource(page.version);
+const document = parseAbnf(source);
 const headings = getAbnfHeadings(source);
+const rawHref = `/specs/${page.version}/bconf.abnf`;
+
+const URL_PATTERN = /(https?:\/\/[^\s)]+)/g;
+const intro = document.intro.map((paragraph) =>
+    paragraph.split(URL_PATTERN).map((part, index) => ({
+        text: part,
+        isUrl: index % 2 === 1,
+    }))
+);
 ---
 
 <SpecShell page={page} headings={headings}>
-    <!-- Placeholder: replaced by the grammar page work. -->
-    <h1>Grammar</h1>
-    <pre>{source}</pre>
+    <h1>bconf grammar</h1>
+    {intro.map((parts) => (
+        <p>{parts.map((part) => (part.isUrl ? <a href={part.text}>{part.text}</a> : part.text))}</p>
+    ))}
+    <p class="text-sm text-neutral-500 dark:text-neutral-400">
+        Raw file:{" "}
+        <a href={rawHref} download class="font-mono">
+            bconf.abnf
+        </a>
+    </p>
+    {document.preamble.length > 0 && (
+        <div class="mt-8 space-y-6">
+            {document.preamble.map((rule) => (
+                <AbnfRule rule={rule} />
+            ))}
+        </div>
+    )}
+    {document.sections.map((section) => (
+        <section class="mt-10" aria-labelledby={section.id}>
+            <h2 id={section.id} class="!mt-0 !mb-4 border-b border-b-neutral-300 pb-1 dark:border-b-neutral-700">
+                <span>{section.title}</span>
+                <a href={`#${section.id}`} aria-label={`Link to ${section.title}`}>
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                </a>
+            </h2>
+            <div class="space-y-6">
+                {section.rules.map((rule) => (
+                    <AbnfRule rule={rule} />
+                ))}
+            </div>
+        </section>
+    ))}
 </SpecShell>
