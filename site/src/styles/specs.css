@@ -1,0 +1,68 @@
+@import "./global.css";
+
+main {
+    h1[id],
+    h2[id],
+    h3[id],
+    h4[id],
+    h5[id],
+    h6[id] {
+        @apply flex items-center gap-2;
+
+        &:hover > a {
+            @apply inline;
+        }
+
+        & > a {
+            @apply hidden text-inherit no-underline;
+        }
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        @apply scroll-mt-16 lg:scroll-mt-4;
+    }
+
+    h1 {
+        @apply my-6 text-3xl font-bold;
+    }
+
+    h2 {
+        @apply my-5 text-2xl font-bold;
+    }
+
+    h3 {
+        @apply my-5 text-xl font-bold;
+    }
+
+    h4,
+    h5,
+    h6 {
+        @apply my-4 text-lg font-bold;
+    }
+
+    p,
+    pre {
+        @apply my-4;
+    }
+
+    ul {
+        @apply list-disc pl-8;
+    }
+
+    li {
+        @apply my-2;
+
+        &:last-of-type {
+            @apply mb-4;
+        }
+    }
+
+    a {
+        @apply underline;
+    }
+}

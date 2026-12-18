@@ -1,0 +1,39 @@
+---
+import "../styles/global.css";
+
+type Props = {
+    title?: string;
+};
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang={Astro.currentLocale} class="group/root">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{title ?? "bconf: better configurations"}</title>
+        <slot name="head" />
+
+        <script is:inline>
+            let theme = localStorage.getItem("theme") ?? "auto";
+            if (!["auto", "light", "dark"].includes(theme)) {
+                theme = "auto";
+            }
+
+            document.documentElement.setAttribute("data-selected-theme", theme);
+            document.documentElement.setAttribute("data-theme", theme === "auto" ? inferTheme() : theme);
+
+            function inferTheme() {
+                return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            }
+        </script>
+    </head>
+
+    <body class="relative bg-neutral-100 text-neutral-800 dark:bg-neutral-900 dark:text-neutral-100">
+        <slot />
+    </body>
+</html>

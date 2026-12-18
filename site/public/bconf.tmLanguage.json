@@ -1,0 +1,565 @@
+{
+    "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+    "name": "bconf",
+    "scopeName": "source.bconf",
+    "fileTypes": ["bconf"],
+    "patterns": [
+        {
+            "include": "#statements"
+        }
+    ],
+    "repository": {
+        "comment": {
+            "match": "(//).*$",
+            "name": "comment.line.double-slash.bconf",
+            "captures": {
+                "1": {
+                    "name": "punctuation.definition.comment.bconf"
+                }
+            }
+        },
+        "statements": {
+            "patterns": [
+                {
+                    "include": "#comment"
+                },
+                {
+                    "match": ";",
+                    "name": "punctuation.terminator.statement.bconf"
+                },
+                {
+                    "include": "#assignment"
+                },
+                {
+                    "include": "#spread"
+                },
+                {
+                    "include": "#directive"
+                },
+                {
+                    "include": "#block"
+                },
+                {
+                    "include": "#accessors"
+                },
+                {
+                    "include": "#keys"
+                }
+            ]
+        },
+        "assignment": {
+            "begin": "(\\?=)|(<<)|(=)",
+            "beginCaptures": {
+                "1": {
+                    "name": "keyword.operator.assignment.conditional.bconf"
+                },
+                "2": {
+                    "name": "keyword.operator.assignment.push.bconf"
+                },
+                "3": {
+                    "name": "keyword.operator.assignment.bconf"
+                }
+            },
+            "end": "(?=[;}]|//|$)",
+            "patterns": [
+                {
+                    "include": "#value"
+                }
+            ]
+        },
+        "keys": {
+            "patterns": [
+                {
+                    "include": "#variable"
+                },
+                {
+                    "include": "#quoted-key"
+                },
+                {
+                    "match": "[^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+",
+                    "name": "support.type.property-name.bconf"
+                }
+            ]
+        },
+        "quoted-key": {
+            "begin": "\"",
+            "beginCaptures": {
+                "0": {
+                    "name": "punctuation.definition.string.begin.bconf"
+                }
+            },
+            "end": "\"|$",
+            "endCaptures": {
+                "0": {
+                    "name": "punctuation.definition.string.end.bconf"
+                }
+            },
+            "name": "string.quoted.double.bconf support.type.property-name.bconf",
+            "patterns": [
+                {
+                    "include": "#string-content"
+                }
+            ]
+        },
+        "accessors": {
+            "patterns": [
+                {
+                    "match": "(\\.)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+                    "captures": {
+                        "1": {
+                            "name": "punctuation.accessor.bconf"
+                        },
+                        "2": {
+                            "name": "support.type.property-name.bconf"
+                        }
+                    }
+                },
+                {
+                    "match": "(\\.)((\\$\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+))",
+                    "captures": {
+                        "1": {
+                            "name": "punctuation.accessor.bconf"
+                        },
+                        "2": {
+                            "name": "variable.other.constant.bconf"
+                        },
+                        "3": {
+                            "name": "punctuation.definition.variable.bconf"
+                        }
+                    }
+                },
+                {
+                    "match": "(\\.)((\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+))",
+                    "captures": {
+                        "1": {
+                            "name": "punctuation.accessor.bconf"
+                        },
+                        "2": {
+                            "name": "variable.other.mutable.bconf"
+                        },
+                        "3": {
+                            "name": "punctuation.definition.variable.bconf"
+                        }
+                    }
+                },
+                {
+                    "begin": "(\\.)(\")",
+                    "beginCaptures": {
+                        "1": {
+                            "name": "punctuation.accessor.bconf"
+                        },
+                        "2": {
+                            "name": "string.quoted.double.bconf support.type.property-name.bconf punctuation.definition.string.begin.bconf"
+                        }
+                    },
+                    "end": "\"|$",
+                    "endCaptures": {
+                        "0": {
+                            "name": "string.quoted.double.bconf support.type.property-name.bconf punctuation.definition.string.end.bconf"
+                        }
+                    },
+                    "contentName": "string.quoted.double.bconf support.type.property-name.bconf",
+                    "patterns": [
+                        {
+                            "include": "#string-content"
+                        }
+                    ]
+                },
+                {
+                    "include": "#index"
+                }
+            ]
+        },
+        "index": {
+            "begin": "\\[",
+            "beginCaptures": {
+                "0": {
+                    "name": "punctuation.section.index.begin.bconf"
+                }
+            },
+            "end": "\\]",
+            "endCaptures": {
+                "0": {
+                    "name": "punctuation.section.index.end.bconf"
+                }
+            },
+            "patterns": [
+                {
+                    "include": "#comment"
+                },
+                {
+                    "include": "#integer"
+                }
+            ]
+        },
+        "variable": {
+            "patterns": [
+                {
+                    "match": "(\\$\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+                    "name": "variable.other.constant.bconf",
+                    "captures": {
+                        "1": {
+                            "name": "punctuation.definition.variable.bconf"
+                        }
+                    }
+                },
+                {
+                    "match": "(\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+                    "name": "variable.other.mutable.bconf",
+                    "captures": {
+                        "1": {
+                            "name": "punctuation.definition.variable.bconf"
+                        }
+                    }
+                }
+            ]
+        },
+        "variable-path": {
+            "patterns": [
+                {
+                    "begin": "(\\$\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "variable.other.constant.bconf"
+                        },
+                        "1": {
+                            "name": "punctuation.definition.variable.bconf"
+                        }
+                    },
+                    "end": "(?![.\\[])",
+                    "patterns": [
+                        {
+                            "include": "#accessors"
+                        }
+                    ]
+                },
+                {
+                    "begin": "(\\$)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "variable.other.mutable.bconf"
+                        },
+                        "1": {
+                            "name": "punctuation.definition.variable.bconf"
+                        }
+                    },
+                    "end": "(?![.\\[])",
+                    "patterns": [
+                        {
+                            "include": "#accessors"
+                        }
+                    ]
+                }
+            ]
+        },
+        "value": {
+            "patterns": [
+                {
+                    "include": "#modifier"
+                },
+                {
+                    "include": "#primitive"
+                },
+                {
+                    "include": "#dynamic-value"
+                },
+                {
+                    "include": "#block"
+                },
+                {
+                    "include": "#array"
+                }
+            ]
+        },
+        "primitive": {
+            "patterns": [
+                {
+                    "include": "#strings"
+                },
+                {
+                    "include": "#number"
+                },
+                {
+                    "include": "#boolean"
+                },
+                {
+                    "include": "#null"
+                }
+            ]
+        },
+        "dynamic-value": {
+            "patterns": [
+                {
+                    "include": "#modifier"
+                },
+                {
+                    "include": "#variable-path"
+                },
+                {
+                    "include": "#resolver"
+                },
+                {
+                    "include": "#directive"
+                }
+            ]
+        },
+        "modifier": {
+            "begin": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}])(?!(?:true|false|null)\\()([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)(\\()",
+            "beginCaptures": {
+                "1": {
+                    "name": "entity.name.function.bconf"
+                },
+                "2": {
+                    "name": "punctuation.section.arguments.begin.bconf"
+                }
+            },
+            "end": "\\)",
+            "endCaptures": {
+                "0": {
+                    "name": "punctuation.section.arguments.end.bconf"
+                }
+            },
+            "patterns": [
+                {
+                    "include": "#comment"
+                },
+                {
+                    "match": ",",
+                    "name": "punctuation.separator.comma.bconf"
+                },
+                {
+                    "include": "#spread"
+                },
+                {
+                    "include": "#value"
+                }
+            ]
+        },
+        "resolver": {
+            "begin": "\\(",
+            "beginCaptures": {
+                "0": {
+                    "name": "punctuation.section.resolver.begin.bconf"
+                }
+            },
+            "end": "\\)",
+            "endCaptures": {
+                "0": {
+                    "name": "punctuation.section.resolver.end.bconf"
+                }
+            },
+            "patterns": [
+                {
+                    "include": "#comment"
+                },
+                {
+                    "match": "=>",
+                    "name": "keyword.operator.condition.bconf"
+                },
+                {
+                    "match": "\\|",
+                    "name": "keyword.operator.branch.bconf"
+                },
+                {
+                    "include": "#value"
+                }
+            ]
+        },
+        "directive": {
+            "begin": "(@)([^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+)",
+            "beginCaptures": {
+                "0": {
+                    "name": "keyword.control.directive.bconf"
+                },
+                "1": {
+                    "name": "punctuation.definition.directive.bconf"
+                }
+            },
+            "end": "(?=[,;|)\\]}]|=>|//|$)",
+            "patterns": [
+                {
+                    "include": "#value"
+                },
+                {
+                    "match": "[^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]+",
+                    "name": "string.unquoted.argument.bconf"
+                }
+            ]
+        },
+        "spread": {
+            "begin": "\\.{3}",
+            "beginCaptures": {
+                "0": {
+                    "name": "keyword.operator.spread.bconf"
+                }
+            },
+            "end": "(?=[,;|)\\]}]|=>|//|$)",
+            "patterns": [
+                {
+                    "include": "#value"
+                }
+            ]
+        },
+        "block": {
+            "begin": "\\{",
+            "beginCaptures": {
+                "0": {
+                    "name": "punctuation.section.block.begin.bconf"
+                }
+            },
+            "end": "\\}",
+            "endCaptures": {
+                "0": {
+                    "name": "punctuation.section.block.end.bconf"
+                }
+            },
+            "name": "meta.block.bconf",
+            "patterns": [
+                {
+                    "include": "#statements"
+                }
+            ]
+        },
+        "array": {
+            "begin": "\\[",
+            "beginCaptures": {
+                "0": {
+                    "name": "punctuation.section.array.begin.bconf"
+                }
+            },
+            "end": "\\]",
+            "endCaptures": {
+                "0": {
+                    "name": "punctuation.section.array.end.bconf"
+                }
+            },
+            "name": "meta.array.bconf",
+            "patterns": [
+                {
+                    "include": "#comment"
+                },
+                {
+                    "match": ",",
+                    "name": "punctuation.separator.comma.bconf"
+                },
+                {
+                    "include": "#spread"
+                },
+                {
+                    "include": "#value"
+                }
+            ]
+        },
+        "strings": {
+            "patterns": [
+                {
+                    "begin": "\"\"\"",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bconf"
+                        }
+                    },
+                    "end": "\"\"\"",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.bconf"
+                        }
+                    },
+                    "name": "string.quoted.triple.bconf",
+                    "patterns": [
+                        {
+                            "include": "#string-content"
+                        }
+                    ]
+                },
+                {
+                    "begin": "\"",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bconf"
+                        }
+                    },
+                    "end": "\"|$",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.bconf"
+                        }
+                    },
+                    "name": "string.quoted.double.bconf",
+                    "patterns": [
+                        {
+                            "include": "#string-content"
+                        }
+                    ]
+                }
+            ]
+        },
+        "string-content": {
+            "patterns": [
+                {
+                    "match": "\\\\(?:[\\\"$\\\\bfnrt]|u(?![dD][89aAbB][0-9a-fA-F]{2})[0-9a-fA-F]{4}|U(?!0000[dD][89aAbB][0-9a-fA-F]{2})00(?:0[0-9a-fA-F]|10)[0-9a-fA-F]{4})",
+                    "name": "constant.character.escape.bconf"
+                },
+                {
+                    "match": "\\\\.",
+                    "name": "invalid.illegal.escape.bconf"
+                },
+                {
+                    "begin": "\\$\\{",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.section.embedded.begin.bconf"
+                        }
+                    },
+                    "end": "\\}",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.section.embedded.end.bconf"
+                        }
+                    },
+                    "name": "meta.embedded.expression.bconf",
+                    "patterns": [
+                        {
+                            "include": "#comment"
+                        },
+                        {
+                            "include": "#modifier"
+                        },
+                        {
+                            "include": "#primitive"
+                        },
+                        {
+                            "include": "#dynamic-value"
+                        }
+                    ]
+                }
+            ]
+        },
+        "number": {
+            "patterns": [
+                {
+                    "include": "#float"
+                },
+                {
+                    "include": "#integer"
+                }
+            ]
+        },
+        "float": {
+            "match": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)[-+]?(?:0|[1-9](?:_?[0-9])*)(?:\\.[0-9](?:_?[0-9])*(?:[eE][-+]?(?:0|[1-9](?:_?[0-9])*))?|[eE][-+]?(?:0|[1-9](?:_?[0-9])*))(?![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)",
+            "name": "constant.numeric.float.bconf"
+        },
+        "integer": {
+            "match": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)[-+]?(?:0|[1-9](?:_?[0-9])*)(?![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)",
+            "name": "constant.numeric.integer.bconf"
+        },
+        "boolean": {
+            "match": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)(?:true|false)(?![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)",
+            "name": "constant.language.boolean.bconf"
+        },
+        "null": {
+            "match": "(?<![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)null(?![^\\p{Cc}\\s\"$'(),./;<=>?@\\[\\]\\x60{|}\\x{FEFF}]|\\.)",
+            "name": "constant.language.null.bconf"
+        }
+    }
+}
