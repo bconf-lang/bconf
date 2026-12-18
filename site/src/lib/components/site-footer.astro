@@ -4,7 +4,7 @@ import GithubLink from "@lib/components/github-link.astro";
 import { DEFAULT_LOCALE } from "@lib/specs/config";
 import { getSpecUrl, getVersionsForLang } from "@lib/specs/entries";
 import { getAllPages, GRAMMAR_PAGE } from "@lib/specs/pages";
-import { getGeneralResourceLinks, getVersionResourceLinks } from "@lib/specs/resources";
+import { getGeneralResourceLinks } from "@lib/specs/resources";
 import { getSpecVersionBadge, summarizeSpecVersions, type SpecVersionBadge } from "@lib/specs/versions";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
@@ -16,15 +16,9 @@ const pages = await getAllPages();
 const summary = summarizeSpecVersions(getVersionsForLang(pages, lang));
 const badgeFor = (version: string) => getSpecVersionBadge(version, summary);
 
-// Resources come from the newest release that has them, falling back to the draft, so a link never points at a
-// version that lacks the file.
-const resourceVersions = [...summary.released, ...(summary.draft ? ["draft"] : [])];
-const grammarVersion = resourceVersions.find((version) =>
-    pages.some((page) => page.lang === lang && page.version === version && page.page === GRAMMAR_PAGE)
-);
-const textMateLink = resourceVersions
-    .flatMap((version) => getVersionResourceLinks(version).map((link) => ({ ...link, version })))
-    .find((link) => link.fileName === "bconf.tmLanguage.json");
+// The grammar links always point at the latest release (or the draft before the first release), on the
+// assumption that every release ships its ABNF and TextMate grammars.
+const resourceVersion = summary.latest ?? "draft";
 const general = getGeneralResourceLinks();
 
 const columns: { title: string; links: FooterLink[] }[] = [
@@ -41,16 +35,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
     {
         title: "Resources",
         links: [
-            ...(grammarVersion
-                ? [
-                      {
-                          label: "Grammar",
-                          href: getSpecUrl({ lang, version: grammarVersion, page: GRAMMAR_PAGE }),
-                          badge: grammarVersion === "draft" ? badgeFor("draft") : undefined,
-                      },
-                  ]
-                : []),
-            ...(textMateLink ? [{ label: "TextMate grammar", href: textMateLink.href }] : []),
+            { label: "Grammar", href: getSpecUrl({ lang, version: resourceVersion, page: GRAMMAR_PAGE }) },
+            { label: "TextMate grammar", href: `/specs/${resourceVersion}/bconf.tmLanguage.json` },
             ...general.map((link) => ({ label: link.label, href: link.href })),
         ],
     },
