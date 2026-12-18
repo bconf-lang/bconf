@@ -10,7 +10,6 @@ type Props = {
 const { item, path } = Astro.props;
 const hasChildren = item.children.length > 0;
 const groupId = hasChildren ? `tree-group-${path}` : undefined;
-const showBadge = hasChildren && item.children.length >= 8;
 const isCurrentPage = item.kind === "page" && item.isCurrentPage;
 const labelClass = isCurrentPage
     ? "bg-neutral-200 font-bold dark:bg-neutral-800"
@@ -52,15 +51,6 @@ const labelClass = isCurrentPage
         >
             {item.label}
         </a>
-        {showBadge && (
-            <span
-                class="hidden shrink-0 rounded-md bg-neutral-200 px-1.5 py-0.5 text-xs font-medium text-neutral-500 group-data-[collapsed=true]/tree:inline dark:bg-neutral-800 dark:text-neutral-400"
-                data-child-count
-                title={`${item.children.length} sections`}
-            >
-                {item.children.length}
-            </span>
-        )}
     </div>
     {hasChildren && (
         <ul
