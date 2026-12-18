@@ -3,57 +3,51 @@ import "../../styles/specs.css";
 
 import type { MarkdownHeading } from "astro";
 import BaseShell from "../_base.astro";
+import CodeCopy from "./components/code-copy.astro";
 import MobileHeader from "./components/mobile-header.astro";
+import PageFooter from "./components/page-footer.astro";
+import PageMeta from "./components/page-meta.astro";
 import Sidebar from "./components/sidebar.astro";
 import VersionNotice from "./components/version-notice.astro";
-import {
-    getOrderedSpecPages,
-    getSpecPageLabel,
-    getSpecSourceUrl,
-    getSpecs,
-    getSpecTitle,
-    getSpecUrl,
-    type Spec,
-} from "@lib/specs/entries";
 import { getSpecNotice } from "@lib/specs/notices";
+import { getAllPages, getPageHeadings, getVersionPages, type SpecPage } from "@lib/specs/pages";
 import { isDraftSpecVersion } from "@lib/specs/versions";
 
 type Props = {
-    spec: Spec;
+    page: SpecPage;
     headings: MarkdownHeading[];
 };
 
-const { spec, headings } = Astro.props;
-const specs = await getSpecs();
-const pages = getOrderedSpecPages(specs, spec.lang, spec.version);
-const currentIndex = pages.findIndex((page) => page.page === spec.page);
-const previous = currentIndex > 0 ? pages[currentIndex - 1] : undefined;
-const next = currentIndex >= 0 && currentIndex < pages.length - 1 ? pages[currentIndex + 1] : undefined;
-const notice = getSpecNotice(spec, specs);
-const pageLabel = getSpecPageLabel(spec);
-const title = getSpecTitle(spec);
-const isDraft = isDraftSpecVersion(spec.version);
-const sourceUrl = getSpecSourceUrl(spec);
-const hasPageNavigation = Boolean(previous || next);
+const { page, headings } = Astro.props;
+const allPages = await getAllPages();
+const versionPages = getVersionPages(allPages, page.lang, page.version);
+const currentIndex = versionPages.findIndex((entry) => entry.page === page.page);
+const previous = currentIndex > 0 ? versionPages[currentIndex - 1] : undefined;
+const next = currentIndex >= 0 ? versionPages[currentIndex + 1] : undefined;
+
+// Every page of the version with its headings, for the sidebar.
+const sidebarPages = await Promise.all(
+    versionPages.map(async (entry) => ({
+        page: entry,
+        headings: entry.page === page.page ? headings : await getPageHeadings(entry),
+    }))
+);
+
+const notice = getSpecNotice(page, allPages);
+const isDraft = isDraftSpecVersion(page.version);
 ---
 
-<BaseShell title={title}>
+<BaseShell title={page.title}>
     {isDraft && <meta name="robots" content="noindex" slot="head" />}
     <div class="grid grid-cols-1 bg-inherit lg:grid-cols-[minmax(0px,1fr)_auto]">
-        <MobileHeader pageLabel={pageLabel} firstSection={headings.find((heading) => heading.depth > 1)?.text} />
+        <MobileHeader pageLabel={page.label} firstSection={headings.find((heading) => heading.depth > 1)?.text} />
         <main class="px-8 pb-4">
             <VersionNotice notice={notice} />
+            <PageMeta page={page} />
             <slot />
-            <footer class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-t-neutral-300 py-4 text-sm">
-                {hasPageNavigation && (
-                    <nav class="flex flex-wrap gap-4" aria-label="Spec pages">
-                        {previous && <a href={getSpecUrl(previous)}>← {getSpecPageLabel(previous)}</a>}
-                        {next && <a href={getSpecUrl(next)}>{getSpecPageLabel(next)} →</a>}
-                    </nav>
-                )}
-                <a href={sourceUrl}>View source</a>
-            </footer>
+            <PageFooter page={page} previous={previous} next={next} />
         </main>
-        <Sidebar spec={spec} specs={specs} pages={pages} headings={headings} />
+        <Sidebar page={page} pages={sidebarPages} allPages={allPages} />
     </div>
+    <CodeCopy />
 </BaseShell>

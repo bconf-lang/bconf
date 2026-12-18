@@ -1,0 +1,22 @@
+---
+import type { SpecPage } from "@lib/specs/pages";
+
+type Props = {
+    page: SpecPage;
+    previous?: SpecPage;
+    next?: SpecPage;
+};
+
+const { page, previous, next } = Astro.props;
+const sourceUrl = `https://github.com/bconf-lang/bconf/blob/main/${page.sourcePath}`;
+---
+
+<footer class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-t-neutral-300 py-4 text-sm">
+    <a href={sourceUrl}>View source</a>
+    {(previous || next) && (
+        <nav class="flex flex-wrap gap-4" aria-label="Spec pages">
+            {previous && <a href={previous.url}>← {previous.label}</a>}
+            {next && <a href={next.url}>{next.label} →</a>}
+        </nav>
+    )}
+</footer>

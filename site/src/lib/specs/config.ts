@@ -15,6 +15,8 @@ export const SPEC_PAGE_CONFIG = [
     { page: "spec", label: "Language" },
     { page: "builtins", label: "Built-ins" },
     { page: "types", label: "Types" },
+    // Built from the version's bconf.abnf file, not from markdown.
+    { page: "grammar", label: "Grammar" },
 ] as const;
 
 export const SPEC_PAGE_ORDER: readonly string[] = SPEC_PAGE_CONFIG.map((entry) => entry.page);

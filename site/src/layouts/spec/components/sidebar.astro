@@ -2,17 +2,22 @@
 import type { MarkdownHeading } from "astro";
 import { buildHeadingTree } from "@lib/utils/markdown";
 import { TableOfContents } from "@lib/components/toc";
-import { getSpecPageLabel, getSpecUrl, type Spec } from "@lib/specs/entries";
+import { Search } from "@lib/components/search";
+import type { SpecPage } from "@lib/specs/pages";
 import ActionBar from "./action-bar.astro";
 
 type Props = {
-    spec: Spec;
-    specs: Spec[];
-    pages: Spec[];
-    headings: MarkdownHeading[];
+    // The page being shown.
+    page: SpecPage;
+    // Every page of the version, in order, with its headings.
+    pages: { page: SpecPage; headings: MarkdownHeading[] }[];
+    // Every page of every version and language, for the switchers.
+    allPages: SpecPage[];
 };
 
-const { spec, specs, pages, headings } = Astro.props;
+const { page: spec, pages: versionPages, allPages } = Astro.props;
+const pages = versionPages.map((entry) => entry.page);
+const headings = versionPages.find((entry) => entry.page.page === spec.page)?.headings ?? [];
 const headingTree = buildHeadingTree(headings, { skipDepthOne: true });
 const hasMultiplePages = pages.length > 1;
 ---
@@ -22,7 +27,8 @@ const hasMultiplePages = pages.length > 1;
     data-mobile-state="closed"
     class="fixed top-0 left-0 max-h-screen w-full space-y-2 overflow-y-auto border-l-neutral-300 bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:block lg:border-l"
 >
-    <ActionBar spec={spec} specs={specs} />
+    <ActionBar page={spec} allPages={allPages} />
+    <Search />
     {hasMultiplePages ? (
         <nav class="px-4 py-2" aria-label="Spec pages">
             <ul class="flex flex-col gap-1">
@@ -36,16 +42,16 @@ const hasMultiplePages = pages.length > 1;
                                         class="block rounded-md bg-neutral-200 px-4 py-2 font-bold dark:bg-neutral-800"
                                         aria-current="page"
                                     >
-                                        {getSpecPageLabel(page)}
+                                        {page.label}
                                     </span>
                                     <TableOfContents headings={headingTree} indent />
                                 </>
                             ) : (
                                 <a
-                                    href={getSpecUrl(page)}
+                                    href={page.url}
                                     class="block rounded-md px-4 py-2 hover:bg-neutral-200 dark:hover:bg-neutral-800"
                                 >
-                                    {getSpecPageLabel(page)}
+                                    {page.label}
                                 </a>
                             )}
                         </li>

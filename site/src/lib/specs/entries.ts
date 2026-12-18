@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
-import { DEFAULT_LOCALE, LOCALES, SPEC_PAGE_LABELS, SPEC_PAGE_ORDER } from "./config";
+import { DEFAULT_LOCALE, LOCALES, SPEC_PAGE_LABELS } from "./config";
 import { isDraftSpecVersion, isReleasedSpecVersion } from "./versions";
 
 export type SpecMeta = {
@@ -40,14 +40,6 @@ export function getSpecUrl(spec: Pick<SpecMeta, "lang" | "version" | "page">): s
     return spec.page === "spec" ? root : `${root}/${spec.page}`;
 }
 
-export function getSpecSourceUrl(spec: SpecMeta): string {
-    const relativePath =
-        spec.lang === DEFAULT_LOCALE
-            ? `${spec.version}/${spec.page}.md`
-            : `${spec.version}/${spec.lang}/${spec.page}.md`;
-    return `https://github.com/bconf-lang/bconf/blob/main/versions/${relativePath}`;
-}
-
 function extractHeading(body: string): string | undefined {
     const match = /^#\s+(.+?)\s*$/m.exec(body);
     const heading = match?.[1]?.replace(/`/g, "").trim();
@@ -61,34 +53,6 @@ export function getSpecPageLabel(spec: Spec): string {
     }
 
     return extractHeading(spec.entry.body ?? "") ?? spec.page;
-}
-
-export function getSpecTitle(spec: Spec): string {
-    const label = getSpecPageLabel(spec);
-    return spec.page === "spec" ? `bconf ${spec.version}` : `bconf ${spec.version} · ${label}`;
-}
-
-export function getOrderedSpecPages(specs: readonly Spec[], lang: string, version: string): Spec[] {
-    return specs
-        .filter((spec) => spec.lang === lang && spec.version === version)
-        .toSorted((a, b) => {
-            const leftIndex = SPEC_PAGE_ORDER.indexOf(a.page);
-            const rightIndex = SPEC_PAGE_ORDER.indexOf(b.page);
-
-            if (leftIndex !== -1 || rightIndex !== -1) {
-                if (leftIndex === -1) {
-                    return 1;
-                }
-
-                if (rightIndex === -1) {
-                    return -1;
-                }
-
-                return leftIndex - rightIndex;
-            }
-
-            return a.page.localeCompare(b.page);
-        });
 }
 
 export function hasSpecPage(specs: readonly SpecMeta[], lang: string, version: string, page: string): boolean {

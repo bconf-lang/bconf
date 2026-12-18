@@ -2,17 +2,18 @@
 import * as Switcher from "@lib/components/switcher";
 import { LanguagesIcon } from "@lib/icons";
 import { DEFAULT_LOCALE, LOCALE_LABELS } from "@lib/specs/config";
-import { getLanguagesWithSpecs, getSpecs, getSpecUrl, hasSpecPage, type Spec } from "@lib/specs/entries";
+import { getLanguagesWithSpecs, getSpecUrl, hasSpecPage } from "@lib/specs/entries";
+import { getAllPages, type SpecPage } from "@lib/specs/pages";
 import { summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
     placement?: "above" | "below";
-    spec?: Spec;
-    specs?: Spec[];
+    page?: SpecPage;
+    allPages?: SpecPage[];
 };
 
-const { placement = "below", spec, specs: specsProp } = Astro.props;
-const specs = specsProp ?? (await getSpecs());
+const { placement = "below", page: spec, allPages } = Astro.props;
+const specs = allPages ?? (await getAllPages());
 const currLang = spec?.lang ?? Astro.currentLocale ?? DEFAULT_LOCALE;
 const langs = getLanguagesWithSpecs(specs);
 

@@ -1,0 +1,26 @@
+---
+import SpecShell from "@layouts/spec/shell.astro";
+import { getAbnfHeadings } from "@lib/abnf";
+import { getAllPages, readGrammarSource, type SpecPage } from "@lib/specs/pages";
+
+export async function getStaticPaths() {
+    const pages = await getAllPages();
+    return pages
+        .filter((page) => page.kind === "grammar")
+        .map((page) => ({ params: { lang: page.lang, version: page.version }, props: { page } }));
+}
+
+type Props = {
+    page: SpecPage;
+};
+
+const { page } = Astro.props;
+const source = readGrammarSource(page.version);
+const headings = getAbnfHeadings(source);
+---
+
+<SpecShell page={page} headings={headings}>
+    <!-- Placeholder: replaced by the grammar page work. -->
+    <h1>Grammar</h1>
+    <pre>{source}</pre>
+</SpecShell>

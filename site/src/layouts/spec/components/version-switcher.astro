@@ -1,14 +1,15 @@
 ---
 import * as Switcher from "@lib/components/switcher";
-import { getSpecUrl, getVersionsForLang, hasSpecPage, type Spec } from "@lib/specs/entries";
+import { getSpecUrl, getVersionsForLang, hasSpecPage } from "@lib/specs/entries";
+import type { SpecPage } from "@lib/specs/pages";
 import { summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
-    spec: Spec;
-    specs: Spec[];
+    page: SpecPage;
+    allPages: SpecPage[];
 };
 
-const { spec, specs } = Astro.props;
+const { page: spec, allPages: specs } = Astro.props;
 const versions = getVersionsForLang(specs, spec.lang);
 const summary = summarizeSpecVersions(versions);
 const items = [...(summary.draft ? ["draft"] : []), ...summary.released];
