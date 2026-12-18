@@ -1,4 +1,5 @@
 ---
+import IconButton from "@lib/components/icon-button.astro";
 import { ChevronDownIcon } from "@lib/icons";
 import type { SpecTreeNode } from "./tree";
 
@@ -11,11 +12,10 @@ const { item, path } = Astro.props;
 const hasChildren = item.children.length > 0;
 const groupId = hasChildren ? `tree-group-${path}` : undefined;
 const isCurrentPage = item.kind === "page" && item.isCurrentPage;
+const activeLabelClass = "bg-fill font-bold shadow-[inset_3px_0_0_var(--color-accent-line)]";
 const labelClass = isCurrentPage
-    ? "bg-neutral-200 font-bold dark:bg-neutral-800"
-    : item.kind === "page"
-      ? "hover:bg-neutral-200 dark:hover:bg-neutral-800"
-      : "hover:font-bold hover:not-data-active:text-neutral-800 data-active:bg-neutral-200 data-active:font-bold dark:not-data-active:hover:text-neutral-50 dark:data-active:bg-neutral-200 dark:data-active:text-neutral-800";
+    ? activeLabelClass
+    : "hover:bg-fill data-active:bg-fill data-active:font-bold data-active:shadow-[inset_3px_0_0_var(--color-accent-line)]";
 ---
 
 <li
@@ -27,19 +27,18 @@ const labelClass = isCurrentPage
 >
     <div class="flex items-center gap-0.5" data-tree-row>
         {hasChildren ? (
-            <button
-                type="button"
-                class="flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+            <IconButton
+                size="sm"
+                label={`Toggle ${item.label}`}
                 data-tree-toggle
                 aria-expanded="true"
                 aria-controls={groupId}
-                aria-label={`Toggle ${item.label}`}
             >
                 <ChevronDownIcon
                     size={16}
                     class="transition-transform duration-150 group-data-[collapsed=true]/tree:-rotate-90 motion-reduce:transition-none"
                 />
-            </button>
+            </IconButton>
         ) : (
             <span class="size-7 shrink-0" aria-hidden="true" />
         )}
@@ -55,7 +54,7 @@ const labelClass = isCurrentPage
     {hasChildren && (
         <ul
             id={groupId}
-            class="ml-3 flex flex-col gap-1 border-l border-l-neutral-300 pl-2 group-data-[collapsed=true]/tree:hidden"
+            class="border-line ml-3 flex flex-col gap-1 border-l pl-2 group-data-[collapsed=true]/tree:hidden"
             data-tree-children
         >
             {item.children.map((child, index) => (
