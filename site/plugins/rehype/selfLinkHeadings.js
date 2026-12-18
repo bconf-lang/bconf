@@ -6,13 +6,17 @@ const LINK_ICON_PATHS = [
 ];
 
 function textOf(node) {
-    if (node.type === "text") return node.value;
+    if (node.type === "text") {
+        return node.value;
+    }
     return Array.isArray(node.children) ? node.children.map(textOf).join("") : "";
 }
 
 export function rehypeSelfLinkHeadings() {
     function walk(node) {
-        if (!node || typeof node !== "object") return;
+        if (!node || typeof node !== "object") {
+            return;
+        }
 
         // Only process elements
         if (node.type === "element" && /^h[1-6]$/.test(node.tagName)) {

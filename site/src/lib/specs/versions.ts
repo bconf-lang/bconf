@@ -141,9 +141,15 @@ export function getSpecVersionBadge(
     lang?: string
 ): SpecVersionBadge | undefined {
     const messages = getMessages(lang);
-    if (version === "draft") return { label: messages.badges.wip, tone: "neutral" };
-    if (version === summary.latest) return { label: messages.badges.latest, tone: "accent" };
-    if (isPrereleaseSpecVersion(version)) return { label: messages.badges.prerelease, tone: "neutral" };
+    if (version === "draft") {
+        return { label: messages.badges.wip, tone: "neutral" };
+    }
+    if (version === summary.latest) {
+        return { label: messages.badges.latest, tone: "accent" };
+    }
+    if (isPrereleaseSpecVersion(version)) {
+        return { label: messages.badges.prerelease, tone: "neutral" };
+    }
     return undefined;
 }
 
