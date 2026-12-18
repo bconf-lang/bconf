@@ -1,0 +1,9 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"li">;
+
+const { class: className, ...props } = Astro.props;
+---
+
+<li role="separator" class:list={["border-line my-1 border-t", className]} {...props}></li>

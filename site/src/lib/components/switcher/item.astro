@@ -1,5 +1,6 @@
 ---
 import type { HTMLTag, Polymorphic } from "astro/types";
+import { CheckIcon } from "@lib/icons";
 import Badge, { type BadgeTone } from "../badge.astro";
 
 type Props<Tag extends HTMLTag = HTMLTag> = Polymorphic<{
@@ -12,17 +13,27 @@ type Props<Tag extends HTMLTag = HTMLTag> = Polymorphic<{
 }>;
 
 const { as: Component = "button", class: className, active, value, text, badge, ...props } = Astro.props;
+const isLink = Component === "a" || "href" in props;
 ---
 
 <li
     data-value={value}
+    data-switcher-row
     class:list={[
-        "group/switcher-item w-full rounded-md px-1.5 py-1 hover:bg-neutral-300",
-        active && "bg-neutral-300",
+        "group/switcher-item hover:bg-fill-raised w-full rounded-md px-1.5 py-1",
+        active && "bg-fill-raised font-bold",
         className,
     ]}
 >
-    <Component class="flex w-full items-center gap-2" {...props}>
+    <Component
+        class="flex w-full items-center gap-2"
+        data-switcher-item
+        aria-current={active && isLink ? "page" : undefined}
+        {...props}
+    >
+        <span class="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
+            {active && <CheckIcon size={16} stroke-width="2" />}
+        </span>
         <slot name="icon-left" />
         {text}
         {badge && (
@@ -33,16 +44,3 @@ const { as: Component = "button", class: className, active, value, text, badge, 
         <slot name="icon-right" />
     </Component>
 </li>
-
-<script>
-    const items = document.querySelectorAll(".group\\/switcher-item");
-    items.forEach((el) => {
-        el.addEventListener("click", () => {
-            const event = new CustomEvent("switcher:itemselect", {
-                detail: { value: el.getAttribute("data-value") },
-                bubbles: true,
-            });
-            el.dispatchEvent(event);
-        });
-    });
-</script>

@@ -1,31 +1,28 @@
 ---
+import type { HTMLAttributes } from "astro/types";
 import { ChevronDownIcon } from "@lib/icons";
 
-type Props = {
-    class?: string;
+type Props = HTMLAttributes<"button"> & {
+    controls?: string;
 };
 
-const { class: className } = Astro.props;
+const { class: className, controls, type = "button", ...props } = Astro.props;
 ---
 
 <button
+    type={type}
+    data-switcher-trigger
+    aria-expanded="false"
+    aria-controls={controls}
     class:list={[
-        "group/switcher-trigger flex w-full items-center gap-2 rounded-sm bg-neutral-200 px-2.5 py-1.5 dark:text-neutral-800",
+        "group/switcher-trigger border-line bg-raised text-fg flex w-fit items-center gap-2 rounded-md border px-2.5 py-1.5",
         className,
     ]}
+    {...props}
 >
     <slot />
-    <ChevronDownIcon size="16" class="mt-px transition-all group-data-[state=expanded]/switcher:rotate-180" />
+    <ChevronDownIcon
+        size="16"
+        class="mt-px shrink-0 transition-transform group-data-[state=expanded]/switcher:rotate-180 motion-reduce:transition-none"
+    />
 </button>
-
-<script>
-    const triggers = document.querySelectorAll(".group\\/switcher-trigger");
-    triggers.forEach((el) => {
-        el.addEventListener("click", () => {
-            const event = new CustomEvent("switcher:trigger", {
-                bubbles: true,
-            });
-            el.dispatchEvent(event);
-        });
-    });
-</script>

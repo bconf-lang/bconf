@@ -33,24 +33,22 @@ function hrefForLang(code: string): string {
 }
 ---
 
-<Switcher.Root name="language" placement={placement}>
-    <Switcher.Trigger>
-        <div class="flex items-center gap-1">
-            <LanguagesIcon />
-            <span class="inline-block max-w-16 overflow-hidden text-nowrap text-ellipsis not-lg:hidden">
-                {LOCALE_LABELS[currLang] ?? currLang}
-            </span>
-        </div>
-    </Switcher.Trigger>
-    <Switcher.ItemsRoot>
-        {langs.map((code) => (
-            <Switcher.Item
-                as="a"
-                active={code === currLang}
-                href={hrefForLang(code)}
-                value={code}
-                text={LOCALE_LABELS[code] ?? code}
-            />
-        ))}
-    </Switcher.ItemsRoot>
-</Switcher.Root>
+{langs.length >= 2 && (
+    <Switcher.Root name="language" placement={placement}>
+        <Switcher.Trigger controls="language-switcher-menu">
+            <LanguagesIcon aria-hidden="true" />
+            <span>{currLang.toUpperCase()}</span>
+        </Switcher.Trigger>
+        <Switcher.ItemsRoot id="language-switcher-menu">
+            {langs.map((code) => (
+                <Switcher.Item
+                    as="a"
+                    active={code === currLang}
+                    href={hrefForLang(code)}
+                    value={code}
+                    text={LOCALE_LABELS[code] ?? code}
+                />
+            ))}
+        </Switcher.ItemsRoot>
+    </Switcher.Root>
+)}

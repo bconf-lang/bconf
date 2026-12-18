@@ -11,8 +11,9 @@ const { class: className, ...props } = Astro.props;
 
 <ul
     {...props}
+    data-switcher-items
     class:list={[
-        "group/items-root absolute left-1/2 z-10 my-1 min-w-full -translate-x-1/2 rounded-lg bg-neutral-200 p-1 group-data-[placement=above]/switcher:bottom-full group-data-[state=collapsed]/switcher:hidden dark:bg-neutral-200 dark:text-neutral-800",
+        "group/items-root border-line bg-raised absolute left-0 z-10 my-1 min-w-48 rounded-lg border p-1 shadow-lg group-data-[placement=above]/switcher:bottom-full group-data-[state=collapsed]/switcher:hidden",
         className,
     ]}
 >
