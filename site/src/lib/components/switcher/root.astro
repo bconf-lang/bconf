@@ -18,9 +18,74 @@ const { class: className, name, ...props } = Astro.props;
 </div>
 
 <script>
+    // Matches the menu's my-1 margin so the fit checks include the gap to the trigger.
+    const MENU_GAP = 4;
+    const positioners = new WeakMap<HTMLElement, () => void>();
+
     function setSwitcherOpen(root: HTMLElement, open: boolean) {
         root.dataset.state = open ? "expanded" : "collapsed";
         root.querySelector("[data-switcher-trigger]")?.setAttribute("aria-expanded", String(open));
+        if (open) {
+            positioners.get(root)?.();
+        }
+    }
+
+    // The viewport, narrowed by the nearest ancestor that clips overflow (a scrolling pane or the spec sidebar).
+    function getClipBounds(root: HTMLElement) {
+        let left = 0;
+        let top = 0;
+        let right = window.innerWidth;
+        let bottom = window.innerHeight;
+
+        for (let ancestor = root.parentElement; ancestor; ancestor = ancestor.parentElement) {
+            if (ancestor === document.body || ancestor === document.documentElement) {
+                break;
+            }
+            const style = getComputedStyle(ancestor);
+            if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+                const rect = ancestor.getBoundingClientRect();
+                left = Math.max(left, rect.left);
+                top = Math.max(top, rect.top);
+                right = Math.min(right, rect.right);
+                bottom = Math.min(bottom, rect.bottom);
+                break;
+            }
+        }
+
+        return { left, top, right, bottom };
+    }
+
+    function updateSwitcherPosition(root: HTMLElement, trigger: HTMLElement, itemsRoot: HTMLElement) {
+        delete itemsRoot.dataset.align;
+        delete itemsRoot.dataset.side;
+
+        const bounds = getClipBounds(root);
+        const triggerRect = trigger.getBoundingClientRect();
+        const menuWidth = itemsRoot.offsetWidth;
+        const menuHeight = itemsRoot.offsetHeight;
+
+        // Start below and left-aligned. Flip to the right edge when that overflows, or when neither side fits
+        // and the right edge leaves more room.
+        const startLeft = triggerRect.left;
+        const endLeft = triggerRect.right - menuWidth;
+        const startFits = startLeft >= bounds.left && startLeft + menuWidth <= bounds.right;
+        const endFits = endLeft >= bounds.left && triggerRect.right <= bounds.right;
+        if (!startFits) {
+            const startRoom = bounds.right - startLeft;
+            const endRoom = triggerRect.right - bounds.left;
+            if (endFits || endRoom > startRoom) {
+                itemsRoot.dataset.align = "end";
+            }
+        }
+
+        // Open above only when the menu does not fit below but does fit above.
+        const spaceBelow = bounds.bottom - triggerRect.bottom;
+        const spaceAbove = triggerRect.top - bounds.top;
+        const belowFits = menuHeight + MENU_GAP <= spaceBelow;
+        const aboveFits = menuHeight + MENU_GAP <= spaceAbove;
+        if (!belowFits && aboveFits) {
+            itemsRoot.dataset.side = "top";
+        }
     }
 
     const switchers = Array.from(document.querySelectorAll<HTMLElement>("[data-switcher]"));
@@ -40,6 +105,8 @@ const { class: className, name, ...props } = Astro.props;
         if (!trigger.hasAttribute("aria-controls")) {
             trigger.setAttribute("aria-controls", itemsRoot.id);
         }
+
+        positioners.set(root, () => updateSwitcherPosition(root, trigger, itemsRoot));
 
         const isOpen = () => root.dataset.state === "expanded";
         const focusItem = (item: HTMLElement | undefined) => item?.focus();
@@ -137,6 +204,17 @@ const { class: className, name, ...props } = Astro.props;
             }, 0);
         });
     }
+
+    function updateOpenSwitchers() {
+        for (const root of switchers) {
+            if (root.dataset.state === "expanded") {
+                positioners.get(root)?.();
+            }
+        }
+    }
+
+    window.addEventListener("resize", updateOpenSwitchers);
+    window.addEventListener("scroll", updateOpenSwitchers, true);
 
     document.addEventListener("click", (event) => {
         if (!(event.target instanceof Node)) {
