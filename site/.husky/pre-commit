@@ -1,1 +1,0 @@
-cd site && pnpm exec lint-staged

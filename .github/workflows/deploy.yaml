@@ -20,6 +20,9 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v6
+              with:
+                  # The site reads release tags and the draft's history for its dates.
+                  fetch-depth: 0
             - name: Build site
               uses: withastro/action@v5
               with:
