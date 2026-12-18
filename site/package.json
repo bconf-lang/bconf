@@ -12,7 +12,9 @@
         "format": "oxfmt",
         "format:check": "oxfmt --check",
         "lint": "oxlint",
-        "lint:fix": "oxlint --fix"
+        "lint:fix": "oxlint --fix",
+        "test": "vitest run",
+        "test:watch": "vitest"
     },
     "dependencies": {
         "@astrojs/check": "^0.9.12",
@@ -27,6 +29,7 @@
         "@types/node": "^26.6.12",
         "oxfmt": "^0.82.0",
         "oxlint": "^1.97.0",
-        "pagefind": "^1.6.0"
+        "pagefind": "^1.6.0",
+        "vitest": "5.1.2"
     }
 }
