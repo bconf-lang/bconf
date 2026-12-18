@@ -38,8 +38,8 @@
     font-size: 0.875rem;
     font-weight: 400;
     line-height: 1.5rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    /* Never wrap: rules are read line by line, as in the grammar file. Long lines scroll instead. */
+    white-space: pre;
 }
 
 .abnf-used-by {

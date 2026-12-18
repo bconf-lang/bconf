@@ -316,6 +316,56 @@ function tokenizeDefinition(text: string): RawToken[] {
     return tokens;
 }
 
+const COMMENT_GAP = 2;
+
+/**
+ * Narrows the gap before trailing comments. The grammar file pads comments so they line up across neighbouring rules,
+ * which leaves wide gaps once each rule is shown on its own.
+ *
+ * Only spaces between code and a trailing comment are removed, and the same number from every such gap in the rule,
+ * so comments within a rule keep their exact positions relative to each other; the narrowest gap ends up two spaces
+ * wide. Nothing else changes: strings, prose values and comment text are separate tokens and are never touched. A
+ * rule is left exactly as written when a gap contains a tab, or when it also has comments on lines of their own,
+ * whose alignment with the trailing comments could otherwise break.
+ */
+function narrowCommentGaps(tokens: AbnfToken[]): void {
+    const gaps: AbnfToken[] = [];
+    let lineHasCode = false;
+    let hasCommentOnlyLine = false;
+
+    tokens.forEach((token, index) => {
+        if (token.kind === "comment") {
+            const previous = tokens[index - 1];
+            if (lineHasCode && previous?.kind === "whitespace") {
+                gaps.push(previous);
+            } else if (!lineHasCode) {
+                hasCommentOnlyLine = true;
+            }
+        }
+
+        if (token.kind === "whitespace") {
+            if (token.text.includes("\n")) {
+                lineHasCode = false;
+            }
+        } else if (token.kind !== "comment") {
+            lineHasCode = true;
+        }
+    });
+
+    if (gaps.length === 0 || gaps.some((gap) => !/^ +$/.test(gap.text))) {
+        return;
+    }
+
+    const shift = Math.min(...gaps.map((gap) => gap.text.length)) - COMMENT_GAP;
+    if (shift <= 0 || hasCommentOnlyLine) {
+        return;
+    }
+
+    for (const gap of gaps) {
+        gap.text = gap.text.slice(shift);
+    }
+}
+
 function summarizeChunk(tokens: RawToken[]): string {
     return tokens
         .filter((token) => token.kind !== "comment")
@@ -418,10 +468,11 @@ export function parseAbnf(source: string): AbnfDocument {
 
         index++;
 
-        // Continuation lines normally start with whitespace, but this file also has a closing ")" at column 0.
+        // Continuation lines normally start with whitespace, but this file also has a closing ")" at column 0. An
+        // indented comment line continues the rule (ABNF allows it); a comment at column 0 starts a new block.
         while (index < lines.length) {
             const nextLine = lines[index] ?? "";
-            if (isBlankLine(nextLine) || isCommentOnlyLine(nextLine) || RULE_START_PATTERN.test(nextLine)) {
+            if (isBlankLine(nextLine) || nextLine.startsWith(";") || RULE_START_PATTERN.test(nextLine)) {
                 break;
             }
             const lastChunk = rule.chunks.length - 1;
@@ -451,6 +502,8 @@ export function parseAbnf(source: string): AbnfDocument {
             tokens.push({ kind: "whitespace", text: " " });
             tokens.push(...chunkTokens);
         });
+
+        narrowCommentGaps(tokens);
 
         const summary = chunkSummaries.filter((part) => part !== "").join(" / ");
         const rule: AbnfRule = {
