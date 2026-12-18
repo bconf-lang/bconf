@@ -1,0 +1,14 @@
+---
+type Props = {
+    title: string;
+    description: string;
+    class?: string;
+};
+
+const { title, description, class: className } = Astro.props;
+---
+
+<div class:list={["border-accent-line border-l-[3px] pl-3", className]}>
+    <h2 class="text-xl font-bold">{title}</h2>
+    <p class="text-muted mt-2">{description}</p>
+</div>

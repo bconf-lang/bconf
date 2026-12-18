@@ -1,0 +1,17 @@
+---
+import { Code } from "astro:components";
+import type { HTMLAttributes } from "astro/types";
+import { loadBconfGrammar } from "@lib/specs/files";
+
+type Props = Omit<HTMLAttributes<"pre">, "code"> & {
+    code: string;
+    class?: string;
+};
+
+const { code, class: className, ...rest } = Astro.props;
+const bconfLang = loadBconfGrammar();
+
+const classes = ["overflow-x-auto", className].filter(Boolean).join(" ");
+---
+
+<Code code={code} lang={bconfLang} theme="monokai" class={classes || undefined} {...rest} />

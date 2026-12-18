@@ -1,6 +1,6 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { DEFAULT_LOCALE, LOCALES, SPEC_PAGE_LABELS } from "./config";
-import { isDraftSpecVersion, isReleasedSpecVersion } from "./versions";
+import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
 
 export type SpecMeta = {
     version: string;
@@ -38,6 +38,23 @@ export async function getSpecs(): Promise<Spec[]> {
 export function getSpecUrl(spec: Pick<SpecMeta, "lang" | "version" | "page">): string {
     const root = `/${spec.lang}/specs/${spec.version}`;
     return spec.page === "spec" ? root : `${root}/${spec.page}`;
+}
+
+export type LatestSpec = {
+    version: string;
+    url: string;
+};
+
+/** The newest spec version for a language and its URL. */
+export async function getLatestSpec(lang: string = DEFAULT_LOCALE): Promise<LatestSpec> {
+    const specs = await getSpecs();
+    const versions = specs.filter((spec) => spec.lang === lang).map((spec) => spec.version);
+    const version = summarizeSpecVersions(versions).latest ?? "draft";
+    return { version, url: `/${lang}/specs/${version}` };
+}
+
+export async function getLatestSpecUrl(lang: string = DEFAULT_LOCALE): Promise<string> {
+    return (await getLatestSpec(lang)).url;
 }
 
 function extractHeading(body: string): string | undefined {

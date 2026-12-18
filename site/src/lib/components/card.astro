@@ -1,0 +1,16 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+export type CardTag = "article" | "div" | "li" | "section";
+
+type Props = HTMLAttributes<"div"> & {
+    as?: CardTag;
+    class?: string;
+};
+
+const { as: Tag = "div", class: className, ...rest } = Astro.props;
+---
+
+<Tag class:list={["border-line bg-raised rounded-md border p-4", className]} {...rest}>
+    <slot />
+</Tag>

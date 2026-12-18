@@ -1,0 +1,25 @@
+---
+import Card from "@lib/components/card.astro";
+import CodeExample from "@lib/components/code-example.astro";
+
+type Props = {
+    title: string;
+    description: string;
+    href: string;
+    code: string;
+    class?: string;
+};
+
+const { title, description, href, code, class: className } = Astro.props;
+// Descriptions can wrap inline code in backticks.
+const descriptionParts = description.split("`");
+---
+
+<Card as="article" class:list={["flex h-full flex-col gap-3", className]}>
+    <h3 class="text-xl font-bold">{title}</h3>
+    <p class="text-muted">{descriptionParts.map((part, index) => (index % 2 === 1 ? <code>{part}</code> : part))}</p>
+    <CodeExample code={code} />
+    <a href={href} class="text-accent-fg mt-auto self-end no-underline hover:underline">
+        Read more →
+    </a>
+</Card>

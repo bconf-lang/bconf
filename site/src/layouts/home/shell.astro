@@ -1,30 +1,15 @@
 ---
-import GithubLink from "@lib/components/github-link.astro";
-import { ThemeSwitcher } from "@lib/theme";
-import { LanguageSwitcher } from "@lib/locale";
+import SiteFooter from "./components/site-footer.astro";
+import SiteHeader from "./components/site-header.astro";
 import BaseShell from "../_base.astro";
 
 // TODO: Create <link> tags for alternate languages
 ---
 
 <BaseShell>
-    <main class="mx-auto max-w-7xl p-8">
+    <SiteHeader />
+    <main class="mx-auto w-full max-w-7xl p-4 sm:p-8">
         <slot />
     </main>
-
-    <footer class="flex w-full flex-col items-center justify-between gap-3 bg-red-400 px-6 py-3 sm:flex-row-reverse">
-        <div class="flex w-full items-center justify-center sm:justify-end">
-            <GithubLink size="32" class="sm:pr-4" />
-            <div class="flex items-center gap-2 border-l-neutral-200 pl-4 sm:border-l">
-                <ThemeSwitcher />
-                <LanguageSwitcher placement="above" />
-            </div>
-        </div>
-        <p class="shrink-0 border-t-neutral-200 text-center not-sm:w-full not-sm:border-t not-sm:pt-3">
-            Created by{" "}
-            <a class="font-medium underline" href="https://brodz.dev">
-                Brody Neumann
-            </a>
-        </p>
-    </footer>
+    <SiteFooter />
 </BaseShell>
