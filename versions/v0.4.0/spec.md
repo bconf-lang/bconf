@@ -1,11 +1,4 @@
----
----
-
 # bconf v0.4.0
-
-**NOTE**: This spec is still under heavy development and is considered unstable. It is recommended to wait for the v1.0.0 release for actual use.
-
----
 
 ## Introduction
 

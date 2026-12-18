@@ -1,9 +1,4 @@
----
----
-
-# bconf v0.2.0
-
-**NOTE**: This spec is still under heavy development and is considered unstable. It is recommended to wait for the v1.0.0 release for actual use.
+# bconf v0.3.0
 
 ## Introduction
 
@@ -217,38 +212,6 @@ not_an_array = "hello"
 not_an_array[0] = "H"
 ```
 
-### Map Indexes
-
-Like arrays, values in a map can be accessed or assigned by appending a keyed index accessor to a key. The index key must be an allowed map key (bare key or single line string) wrapped in square brackets (`[]`). Map indexes can be chained for multi-dimensional array access.
-
-While pure numbers such as `10` are valid keys, they should always be stringified and match a key with the same value, rather than accessing the element at the 10th position.
-
-A map index accessor must always be associated with a key; it cannot stand alone. If a map index accessor is used on a key that holds a non-map value, such as a block, array, string, or number, it should create a map at that key.
-
-```bconf
-// Create a new map and assign a value for key `foo`
-// new_map becomes <foo: "world">
-new_map[foo] = "world"
-
-// Overwrite a value in an existing array
-new_map[foo] = "bconf" // new_map is now <foo: "bconf">
-
-// Insert a new entry into the map
-new_map[bar] = "foo" // new_map is now <foo: "bconf", bar: "foo">
-
-// Chain map indexes for multi-dimensional map access
-multi_dimensional_index[first][second] = "nested"
-
-// INVALID: accessor must be attached to a key
-[foo] = "value"
-
-// Given this non-map value:
-not_a_map = "hello"
-
-// VALID: the previous value will be replaced with a map that has "H" at key `hello`
-not_a_map[hello] = "H"
-```
-
 ## Strings
 
 A string can either be single-line or multi-line.
@@ -398,33 +361,6 @@ Defining a block also creates a new scope. Scopes only affect the availability o
 
 Scopes inherit the scope of the parent, allowing anything that was defined in the parent block to also be accessible the child. Once the parser reaches the end of the block, all variables defined inside that scope will no longer be accessible. Parsers do not need to hang onto the scope created once a block has finished parsing.
 
-## Maps
-
-A map is a collection of key-value pairs where insertion order is preserved. Only bare or single line strings can be used as a key, and statements are not allowed as a value. Keys and their values are separated by a colon (`:`).
-
-```bconf
-map = <foo: "bar", baz: "foo", "$another_key": 123>
-```
-
-Similar to arrays, items in a map can be indexed using their key wrapped in square brackets (`[]`). If
-
-Items indexed using a key that does not yet exist in the list should be appended to the end of the map, while indexing with a key that does exist in the map should update the value in its existing position.
-
-```bconf
-map[foo] = "baz"
-map[baz] = null
-map[bar] = "foo" // Will be inserted at the end of the list
-```
-
-Implementations _must_ preserve the insertion order of map entries when deserializing to native data structures.
-
-For languages without native ordered map support, implementations must use an alternative data structure that maintains insertion order, such as:
-
-- A array of key-value pairs
-- A composite structure combining an ordered key list with a hash table
-
-Implementations may provide configuration options to use unordered structures for performance, but must not do so by default.
-
 ## Arrays
 
 An array is an ordered list of values wrapped in square brackets (`[]`). Values _must_ be separated by a comma, and trailing commas are allowed. Arrays can contain a mix of value types.
@@ -446,6 +382,133 @@ mixed_array = [
 ]
 ```
 
+## Spread Expressions
+
+A spread expression inserts the contents of an existing value inline into a surrounding array or block. The syntax is three dots (`...`) immediately followed by a value called the "spread source". A spread source must be one of the following. Any other value is invalid:
+
+- A variable or modifier that resolves to an array or block
+- An array literal (`[...]`)
+- An block literal (`{ ... }`)
+
+```bconf
+$ports = [8080, 8443]
+server.hosts = ["localhost", "example.com"]
+
+// VALID: variable as source
+all_ports = [...$ports, 9000]
+
+// VALID: modifier as source (assuming getPorts() returns an array)
+dynamic = [...getPorts(), 9000]
+
+// VALID: inline array literal as source
+all_ports = [...[8080, 8443], 9000]
+
+// VALID: inline block literal as source
+server {
+    ...{ host = "localhost"; timeout = 30 }
+    port = 8080
+}
+```
+
+> Important: This syntax is designed for composition of blocks and arrays from locally available values and _not_ for directly merging configuration files. See the [extends](#extends) built-in statement instead.
+
+The type of value being spread must match the context it is being spread into. These rules are strict and violations must be rejected at parse time:
+
+- A spread value that resolves to an **array** may only be used inside an **array**. Spreading an array into a block is invalid.
+- A spread value that resolves to a **block** may only be used inside a **block**. Spreading a block into an array is invalid.
+- A spread value that resolves to any other type is always invalid regardless of context, there is no implicit coercion. For example, a spread value that is a primitive, modifier result that is not an array or block, etc.
+
+```bconf
+$ports = [8080, 8443]
+$config = { host = "localhost" }
+
+// VALID: array spread into array
+all_ports = [...$ports, 9000]
+
+// VALID: block spread into block
+server {
+    ...$config
+    port = 8080
+}
+
+// INVALID: array spread into block
+server {
+    ...$ports
+}
+
+// INVALID: block spread into array
+all = [...$config, "extra"]
+
+// INVALID: primitive spread
+$label = "main"
+invalid = [...$label]
+```
+
+Spread expressions are not valid as statement arguments. They may only appear inside array literals or blocks.
+
+```bconf
+$hosts = ["localhost", "example.com"]
+
+// INVALID: spread cannot be used as a statement argument
+allow from ...$hosts
+
+// VALID: construct the array first, then use it
+$allowed = [...$hosts, "extra.com"]
+allow from $allowed
+```
+
+### Ordering
+
+Spread expressions are evaluated in the order they appear. The "last write wins" rule continue to apply, meaning a key or value written after a spread overrides anything introduced by the spread, and a key or value written before a spread is overridden by it if the spread introduces the same key.
+
+```bconf
+$base = { host = "localhost"; port = 8080 }
+
+// `port` from $base is overridden by the explicit assignment after the spread
+server {
+    ...$base
+    port = 9000 // wins - port is 9000
+}
+
+// `port` set before the spread is overridden by $base
+server {
+    port = 7000 // loses - overridden by spread
+    ...$base // port becomes 8080
+}
+```
+
+The same applies for arrays. Spread elements are inserted at the position of the expression, preserving the order of elements within the spread value:
+
+```bconf
+$extras = [4, 5, 6]
+result = [1, 2, 3, ...$extras, 7]  // [1, 2, 3, 4, 5, 6, 7]
+```
+
+### Multiple Spreads
+
+Multiple spread expressions are allowed in the same array or block. Each is evaluated in order. For blocks, the same "last write wins" rule applies across all spreads and explicit assignments together.
+
+```bconf
+$a = { host = "localhost" }
+$b = { port = 8080 }
+$c = { timeout = 30; port = 9000 }
+
+// host = "localhost", port = 9000, timeout = 30
+// $b sets port to 8080, then $c overrides it to 9000
+server {
+    ...$a
+    ...$b
+    ...$c
+}
+```
+
+```bconf
+$first = [1, 2, 3]
+$second = [4, 5, 6]
+
+result = [...$first, ...$second]    // [1, 2, 3, 4, 5, 6]
+```
+
 ## Statements
 
 Statements provide a special syntax for creating configurations that read like a sentence or command. A statement consists of a key followed by a series of space-separated values. Statements exist independently from key-value pairs and do not interact with them — a statement key and a key-value pair can share the same name in the same scope without conflict. Statements are stripped from the resolved document and are purely processed at parse time.
@@ -465,8 +528,7 @@ The values following the key in a statement can be any of the following types:
 - Arrays
 - Modifiers
 - Variables
-- Bare keys
-    - These are parsed as a string. Dotted keys and array index accessors are allowed, with the full key being resolved to a string (eg. `foo.bar[0]`)
+- Bare keys. Dotted keys and array index accessors are allowed (eg. `foo.bar[0]`)
 
 To avoid ambiguity, implementations must prioritize matching standard value types first. For instance, `true` will always be parsed as a boolean, and `123.1` as a number BEFORE being parsed as a bare key. Only if a value does not match any other type will it be treated as an unquoted string.
 
@@ -1005,7 +1067,7 @@ bool_modifier6 = bool("") // false
 
 Compare two values for equality, returning a boolean. If the two values are of different types (ie. comparing a string to a number), the values will never be equal and must return `false`. Variables and modifiers must be resolved before the comparison is made.
 
-Blocks, arrays and maps are valid values but are not comparable. Any comparison that involving a block, array or map must always return false.
+Blocks and arrays are valid values but are not comparable. Any comparison that involving a block or an array must always return false.
 
 ```bconf
 eq_modifier1 = eq(1, 1)           // true

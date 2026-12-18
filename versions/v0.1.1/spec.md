@@ -1,11 +1,6 @@
----
----
-
-# bconf v0.1.0
+# bconf v0.1.1
 
 For better configuration files
-
-**NOTE**: This spec is still under heavy development and is considered unstable. It is recommended to wait for the v1.0.0 release for actual use.
 
 ## Introduction
 
@@ -16,8 +11,9 @@ Every bconf document must follow these basic rules:
 - Whitespace refers to spaces and/or tabs
 - bconf is case-sensitive, so `key` is different from `Key`
 - Values are not hoisted; variables, imports, etc., must be declared before they are used.
-- The root of the document is always an object
+- The root of the document is always a [block](#block) and follows the same rules (eg. semi-colons/newlines as a delimiter). The root is not required to be wrapped in curly-braces, however, it must be the first valid token if so.
 - A primitive value is a simple, single value. These are `strings`, `numbers`, `booleans`, or `null`.
+- Parsers should preserve the order that key-value pairs, statements, etc. appear in text (ie. parse the file top to bottom), however, insertion order does not need to be preserved when converted to native data structures.
 
 ## Comments
 
@@ -41,9 +37,9 @@ A value must be one of the following types:
 - [Numbers](#numbers)
 - [Boolean](#boolean)
 - [Null](#null)
-- [Objects](#objects)
+- [Blocks](#blocks)
 - [Arrays](#arrays)
-- [Tags](#tags)
+- [Modifiers](#modifiers)
 - [Variables](#variables)
 
 Every key must be assigned a value. A key declaration without a value is invalid.
@@ -63,16 +59,22 @@ invalid_key = "value" another_invalid_key = "value"
 valid_key = "value"
 ```
 
-If a key is declared multiple times in the same scope, the last one wins. Any other previously assigned value is overwritten.
+If a key is declared multiple times in the same scope, the last one wins regardless of the operator used. Any other previously assigned value is overwritten.
 
 ```bconf
 foo = "first value"
 foo = "second value" // This will be the actual value of `foo` since it is the last one
 
-object {
+block {
     foo = "third value"
-    foo = "fourth value" // This is in a different object scope - only `object.foo` is affected and not `foo` in the root
+    foo = "fourth value" // This is in a different block scope - only `block.foo` is affected and not `foo` in the root
 }
+
+bar = "fifth value"
+bar << "sixth value" // This will override `bar` since its the last one
+
+allow = "localhost"
+allow "localhost" // This will override `allow` since its the last one
 ```
 
 ### Explicit
@@ -94,16 +96,16 @@ key << "another value" // ["value", "another value"]
 
 ### Implicit
 
-An implicit pair is a shorthand for assigning an object to a key by omitting the `=` operator.
+An implicit pair is a shorthand for assigning a block to a key by omitting the `=` operator.
 
 ```bconf
-// Equivalent to `object = { ... }`
-object {
+// Equivalent to `block = { ... }`
+block {
     key = "value"
 }
 ```
 
-This shorthand is only for objects. If the operator is omitted for any other value (eg. array, string, number, etc.) it is a [statement](#statement).
+This shorthand is only for blocks. If the operator is omitted for any other value (eg. array, string, number, etc.) it is a [statement](#statement).
 
 A bare key without an operator or value is shorthand for assigning `true`.
 
@@ -142,16 +144,16 @@ Quoted keys are a single-line string used as a key. They follow the same rules a
 Dotted keys are a sequence of keys joined by a dot. Any type of key can be used in a dotted key.
 
 ```bconf
-// This creates a nested object structure.
+// This creates a nested block structure.
 a.b.c = "value"
 
 // Any key type can be used in the chain.
 a."b".c = "value"
 ```
 
-Values in an array can be accessed or assigned by appending an index accessor to a key. The syntax is a non-negative, zero-based integer wrapped in square brackets (`[]`).
+Values in an array can be accessed or assigned by appending an index accessor to a key. The syntax is a non-negative, zero-based integer wrapped in square brackets (`[]`). Array indexes can be chained for multi-dimensional array access.
 
-An index accessor must always be associated with a key; it cannot stand alone. It is invalid to use an index accessor on a key that holds a non-array value, such as an object, string, or number.
+An index accessor must always be associated with a key; it cannot stand alone. It is invalid to use an index accessor on a key that holds a non-array value, such as a block, string, or number.
 
 If the key does not yet exist, a new array is created. If an index is assigned beyond the array's current bounds, the array will be padded with `null` values (or an equivalent) to accommodate the new value at the specified position.
 
@@ -165,6 +167,9 @@ new_list[1] = "bconf" // new_list is now [null, "bconf"]
 
 // Use with dotted keys to create nested structures
 data.users[0] = "Alice" // data.users becomes ["Alice"]
+
+// Chain array indexes for multi-dimensional array access
+multi_dimensional_index[0][1] = "nested"
 
 // INVALID: Index cannot be negative
 data.users[-1] = "Bob"
@@ -231,7 +236,7 @@ The following escape sequences are reserved. Using any other escape sequence (eg
 
 Any Unicode character may be escaped with the `\uHHHH` or `\UHHHHHHHH` forms and must be Unicode scalar values.
 
-You can embed values in a string using the `${...}` syntax. The resolved value must be a string or a type that can be converted to one (like a number or boolean). Resolved values that are not a primitive value (like objects and arrays) are invalid. Variables and tags must resolve to a primitive value.
+You can embed values in a string using the `${...}` syntax. The fully resolved value must be a primitive such that the values can be converted into a string. Resolved values that are not a primitive value (like blocks and arrays) are invalid. Variables and modifiers must also resolve to a primitive value.
 
 ```bconf
 $variable = "embedded value"
@@ -316,14 +321,14 @@ null1 = null
 
 For implementations where a direct null equivalent is absent or discouraged (eg. Go's `nil` with non-pointer types), parsers may omit keys with null values from the final output.
 
-## Objects
+## Blocks
 
-An object is a collection of key-value pairs and statements wrapped in curly braces (`{}`). Pairs can be separated by newlines or commas. Trailing commas are allowed.
+A block is a collection of key-value pairs and statements wrapped in curly braces (`{}`). Values can be separated by newlines or semi-colons. Trailing semi-colons are allowed.
 
 ```bconf
 config {
-    enabled
-    host = "localhost",
+    enabled;
+    host = "localhost";
     port = 8080
 
     hooks ondeploy {
@@ -331,15 +336,21 @@ config {
     }
 }
 
-// Objects can also be defined inline.
-inline_object = { enabled, port = 8080 }
+// Blocks can also be defined inline.
+inline_block = { enabled; port = 8080; }
 ```
+
+### Scoping
+
+Defining a block also creates a new scope. Scopes only affect the availability of [variables](#variables), other dynamic features such as statements and modifiers are free to ignore scopes. Although dotted keys and blocks may affect the same values, dotted keys **do not** create scopes. Instead, they use the current scope in which they are being defined.
+
+Scopes inherit the scope of the parent, allowing anything that was defined in the parent block to also be accessible the child. Once the parser reaches the end of the block, all variables defined inside that scope will no longer be accessible. Parsers do not need to hang onto the scope created once a block has finished parsing.
 
 ## Arrays
 
-An array is an ordered list of values wrapped in square brackets (`[]`). Like objects, values can be separated by newlines or commas, and trailing commas are allowed. Arrays can contain a mix of value types.
+An array is an ordered list of values wrapped in square brackets (`[]`). Values _must_ be separated by a comma, and trailing commas are allowed. Arrays can contain a mix of value types.
 
-Arrays can only contain primitive values, objects, arrays, variables and tags. Any other value is invalid.
+Arrays can only contain primitive values, blocks, arrays, variables and modifiers. Any other value is invalid.
 
 ```bconf
 // An array of strings
@@ -383,30 +394,30 @@ Is parsed into a structure like this (represented as JSON):
 The values following the key in a statement can be any of the following types:
 
 - Primitives
-- Objects
+- Blocks
 - Arrays
-- Tags
+- Modifiers
 - Variables
 - Unquoted Strings: A sequence of characters matching the alphanumeric key syntax (eg. `from`, `my-key`) is permitted and parsed as a simple string. Dotted keys and array index accessors are not allowed as unquoted string values.
 
 To avoid ambiguity, implementations must prioritize matching standard value types first. For instance, `true` will always be parsed as a boolean, and `123` as a number. Only if a value does not match any other type will it be treated as an unquoted string.
 
-Important: This syntax is only considered a statement if the value immediately after the key is not an object (`{`). A key followed directly by an object is an [implicit key-value](#implicit) pair.
+Important: This syntax is only considered a statement if the value immediately after the key is not a block (`{`). A key followed directly by a block is an [implicit key-value](#implicit) pair.
 
-## Tags
+## Modifiers
 
-Tags act like functions that process or generate a value during parsing.
+Modifiers act like functions that process or generate a value during parsing.
 
-The syntax is a tag name followed by a single argument enclosed in parentheses, like `tag_name(argument)`. The argument can be any valid value, including a key path with dots and array indexers (eg. `server.ports[0]`).
+The syntax is a modifier name followed by a single argument enclosed in parentheses, like `modifier_name(argument)`. The argument can be any valid value, including a key path with dots and array indexers (eg. `server.ports[0]`).
 
-If the parser recognizes the tag name (eg. a built-in like `ref()`), it replaces the tag with the resolved value.
+If the parser recognizes the modifier name (eg. a built-in like `ref()`), it replaces the modifier with the resolved value.
 
 ```bconf
 // ref() resolves to the value at the specified path.
 default_port = ref(server.port)
 ```
 
-If the parser encounters an unrecognized tag, it treats it as a custom tag. Instead of resolving it, the parser serializes it as a tuple: `[tag_name, argument]`. When the argument is a key path, it's serialized as a string. This allows the application itself to implement custom logic after the file has been parsed.
+If the parser encounters an unrecognized modifier, it treats it as a custom modifier. Instead of resolving it, the parser serializes it as a tuple: `[modifier_name, argument]`. When the argument is a key path, it's serialized as a string. This allows the application itself to implement custom logic after the file has been parsed.
 
 For example:
 
@@ -415,12 +426,12 @@ For example:
 // It would be parsed to: ["date", "2025-10-09"]
 last_login = date("2025-10-09")
 
-// A custom tag using a key path as an argument
+// A custom modifier using a key path as an argument
 // It would be parsed to: ["to_upper", "app.name"]
 capitalized_name = to_upper(app.name)
 ```
 
-Implementations may optionally allow users to register their own custom tags with the parser, enabling them to be resolved at parse-time. However, this is not required.
+Implementations may optionally allow users to register their own custom modifiers with the parser, enabling them to be resolved at parse-time. However, this is not required.
 
 ## Variables
 
@@ -442,31 +453,43 @@ $allowed_origins << "test.com"
 origins = $allowed_origins // Value becomes ["test.com"]
 ```
 
-Variables are scoped. A variable defined inside an object is only accessible within that object and its descendants.
+Variables are scoped. A variable defined inside a block is only accessible within that block and its descendants.
 
 ```bconf
+server.features {
+    $apiV2Enabled = true
+}
+
 app {
     $port = 3000
 
     // VALID: $port is in a parent scope.
     server.port = $port
+
+    // INVALID: this may have been defined before for `server.features`, but it went
+    // out of scope once that block was finished parsing
+    server.features.apiV2 = $apiV2Enabled
 }
 
 // INVALID: $port is not accessible in the root scope.
 default_port = $port
 ```
 
+Since only blocks can define new scopes, variables cannot be defined inside a dotted key. For example, `app.$port` would be invalid since no new scope is created and any scope previously created for `app` would no longer available. However, something like `$port.app` would be valid since it is defining a variable in the current scope.
+
 ## Built-ins
 
-Parsers are expected to implement the following built-in functionality. These are a mix of reserved keys and tags.
+Parsers are expected to implement the following built-in functionality. These are a mix of reserved keys and modifiers.
 
 ### Reserved Keys
 
 #### import
 
-Syntax: `import from "path/to/file.bconf" { $var1, $var2, ... }`
+Syntax: `import from "path/to/file.bconf" { $var1; $var2; ... }`
 
 The `import` statement allows for importing variables defined in other bconf files for use within the current file. Only local file paths are supported (relative or absolute). `import` statements must be defined before their variables can be used.
+
+Paths to files must either be absolute or relative. URI schemas such as `file://` or `https://` are unsupported.
 
 ```bconf
 // INVALID: Cannot use $app_name before it has been imported
@@ -476,10 +499,10 @@ import from "./common.bconf" { $app_name }
 name = $app_name
 ```
 
-It's important to understand the difference between a variable's actual value (the data to be imported and what should actually be used) and the import instruction (the values assigned to the variable inside the import statement object).
+It's important to understand the difference between a variable's actual value (the data to be imported and what should actually be used) and the import instruction (the values assigned to the variable inside the import statement block).
 
 - Actual Value: This is the value defined for the variable in the source file. It's the value that will be made available in your current file.
-- Import Instruction: This is the value assigned to the variable inside the import statement object. This defines what/how a variable should be imported
+- Import Instruction: This is the value assigned to the variable inside the import statement block. This defines what/how a variable should be imported
 
 ```bconf
 // common.bconf
@@ -521,8 +544,8 @@ import from "path/to/file.bconf" {
     // INVALID: The instruction is a string.
     $invalid_string = "some value"
 
-    // INVALID: The instruction is an object.
-    $invalid_object = { a = 1 }
+    // INVALID: The instruction is an block.
+    $invalid_block = { a = 1 }
 }
 ```
 
@@ -550,11 +573,11 @@ $aliased = "aliased"
 
 #### export
 
-Syntax: `export vars { $var1, $var2, ... }`
+Syntax: `export vars { $var1; $var2; ... }`
 
 The `export` statement makes variables from the current file available for other files to `import`.
 
-Inside the object, variable key names can either be a reference to a variable already defined in the file, or an inline definition just for export. Much like the `import` statement, there is the actual value and export instruction.
+Inside the block, variable key names can either be a reference to a variable already defined in the file, or an inline definition just for export. Much like the `import` statement, there is the actual value and export instruction.
 
 An export instruction is `true` or an `alias statement`. Any other value can immediately be considered as an inline definition. Any other statement is invalid. The following is the expected logic for each valid export instruction:
 
@@ -594,7 +617,7 @@ export vars {
 $is_enabled = false // This variable is separate from the one exported above.
 ```
 
-The export object must only contain variable keys. Non-variable keys or duplicate exports of the same name are invalid.
+The export block must only contain variable keys. Non-variable keys or duplicate exports of the same name are invalid.
 
 ```bconf
 export vars {
@@ -611,7 +634,9 @@ export vars {
 
 Syntax: `extends "path/to/base/file.bconf"`
 
-The `extends` statement inserts the resolved contents of the extended file at its location. This means all variables, tags, and other built-ins in the extended file must be processed first, leaving only the final key-value structure to be inserted. The "last key wins" rule still applies.
+The `extends` statement inserts the resolved contents of the extended file at its location. This means all variables, modifiers, and other built-ins in the extended file must be processed first, leaving only the final key-value structure to be inserted. The "last key wins" rule still applies.
+
+Paths to files must either be absolute or relative. URI schemas such as `file://` or `https://` are unsupported.
 
 ```bconf
 // base.bconf
@@ -629,7 +654,7 @@ env = "staging"
 extends "./base.bconf"
 ```
 
-### Tags
+### Modifiers
 
 #### ref()
 
@@ -648,6 +673,15 @@ cors.allowed_origins << "test.com"
 host = ref(cors.allowed_origins[1])
 ```
 
+Circular dependencies should be rejected and immediately invalidate the document. For example, this is invalid:
+
+```bconf
+foo = ref(bar)
+bar = ref(foo)
+```
+
+Key paths that start with a variable are not expected to work as variables should be resolved first (eg. `ref($foo.bar)`). So the resulting value provided to the `ref()` modifier will not be a key path and is therefore invalid.
+
 #### env()
 
 Reads the value of an operating system environment variable. The argument must be a string. It is invalid if the environment variable does not exist when parsing.
@@ -660,7 +694,7 @@ environment = env("APP_ENV")
 
 Converts a value to its string representation.. The following are valid values which can be converted to a string - any other value is invalid:
 
-- `variable` / `tag`: These should be resolved first and then follow the rules below
+- `variable` / `modifier`: These should be resolved first and then follow the rules below
 - `number`: The value should be quoted (eg. `"123"`, `"123.45"`, `"123.45e6"`)
 - `boolean`: The value should be quoted (eg. `"true"`, `"false"`)
 - `null`: The value should be quoted (eg. `"null"`)
@@ -669,19 +703,19 @@ Converts a value to its string representation.. The following are valid values w
 ```bconf
 $variable = 321
 
-string_tag1 = string(123) // "123"
-string_tag2 = string(true) // "true"
-string_tag3 = string(false) // "false"
-string_tag4 = string(null) // "null"
-string_tag5 = string("some string") // "some string"
-string_tag6 = string($variable) // "321"
+string_modifier1 = string(123) // "123"
+string_modifier2 = string(true) // "true"
+string_modifier3 = string(false) // "false"
+string_modifier4 = string(null) // "null"
+string_modifier5 = string("some string") // "some string"
+string_modifier6 = string($variable) // "321"
 ```
 
 #### number()
 
 Converts a value to a number, inferring an integer or float type. The following are valid values which can be converted to a number - any other value is invalid:
 
-- `variable` / `tag`: These should be resolved first and then follow the rules below
+- `variable` / `modifier`: These should be resolved first and then follow the rules below
 - `true`: Always resolves to `1`
 - `false`: Always resolves to `0`
 - `null`: Always resolves to `0`
@@ -691,15 +725,15 @@ Converts a value to a number, inferring an integer or float type. The following 
 ```bconf
 $variable = "some string"
 
-number_tag1 = number(123) // 123
-number_tag2 = number(true) // 1
-number_tag3 = number(false) // 0
-number_tag4 = number(null) // 0
-number_tag5 = number($variable) // Invalid since variable is `"some string"` and an invalid number
-number_tag6 = number("123") // 123
-number_tag7 = number("123.321") // 123.321
-number_tag8 = number("123.321e10") // 123.321e10
-number_tag9 = number("-123_456") // -123456
+number_modifier1 = number(123) // 123
+number_modifier2 = number(true) // 1
+number_modifier3 = number(false) // 0
+number_modifier4 = number(null) // 0
+number_modifier5 = number($variable) // Invalid since variable is `"some string"` and an invalid number
+number_modifier6 = number("123") // 123
+number_modifier7 = number("123.321") // 123.321
+number_modifier8 = number("123.321e10") // 123.321e10
+number_modifier9 = number("-123_456") // -123456
 ```
 
 To convert specifically to an integer or float, see [int()](#int) and [float()](#float).
@@ -708,7 +742,7 @@ To convert specifically to an integer or float, see [int()](#int) and [float()](
 
 Converts a value to an integer. The following are valid values which can be converted to a integer - any other value is invalid:
 
-- `variable` / `tag`: These should be resolved first and then follow the rules below
+- `variable` / `modifier`: These should be resolved first and then follow the rules below
 - `true`: Always resolves to `1`
 - `false`: Always resolves to `0`
 - `null`: Always resolves to `0`
@@ -719,22 +753,22 @@ Converts a value to an integer. The following are valid values which can be conv
 ```bconf
 $variable = "invalid number"
 
-int_tag1 = int(3.7) // 3
-int_tag2 = int(true) // 1
-int_tag3 = int(false) // 0
-int_tag4 = int(null) // 0
-int_tag5 = int($variable) // Invalid since variable is `"invalid number"` and an invalid integer
-int_tag6 = int("123") // 123
-int_tag7 = int("123.321") // 123 since the string is first evaluated as a float, so it should be truncated
-int_tag8 = int(456.321e2) // 45632 as the exponent is evaluated and then the result is truncated
-int_tag9 = int("-123_456") // -123456
+int_modifier1 = int(3.7) // 3
+int_modifier2 = int(true) // 1
+int_modifier3 = int(false) // 0
+int_modifier4 = int(null) // 0
+int_modifier5 = int($variable) // Invalid since variable is `"invalid number"` and an invalid integer
+int_modifier6 = int("123") // 123
+int_modifier7 = int("123.321") // 123 since the string is first evaluated as a float, so it should be truncated
+int_modifier8 = int(456.321e2) // 45632 as the exponent is evaluated and then the result is truncated
+int_modifier9 = int("-123_456") // -123456
 ```
 
 #### float()
 
 Converts a value to a float. The following are valid values which can be converted to a float - any other value is invalid:
 
-- `variable` / `tag`: These should be resolved first and then follow the rules below
+- `variable` / `modifier`: These should be resolved first and then follow the rules below
 - `true`: Always resolves to `1.0`
 - `false`: Always resolves to `0.0`
 - `null`: Always resolves to `0.0`
@@ -745,22 +779,22 @@ Converts a value to a float. The following are valid values which can be convert
 ```bconf
 $variable = "false"
 
-float_tag1 = float(3) // 3.0
-float_tag2 = float(true) // 1.0
-float_tag3 = float(false) // 0.0
-float_tag4 = float(null) // 0.0
-float_tag5 = float($variable) // Invalid since variable is `"false"` and an invalid integer
-float_tag6 = float("123") // 123.0 since the string is first evaluated as an int
-float_tag7 = float("123.321") // 123.321
-float_tag8 = float("456.321e10") // 456.321e10
-float_tag9 = float("-123_456") // -123456.0
+float_modifier1 = float(3) // 3.0
+float_modifier2 = float(true) // 1.0
+float_modifier3 = float(false) // 0.0
+float_modifier4 = float(null) // 0.0
+float_modifier5 = float($variable) // Invalid since variable is `"false"` and an invalid integer
+float_modifier6 = float("123") // 123.0 since the string is first evaluated as an int
+float_modifier7 = float("123.321") // 123.321
+float_modifier8 = float("456.321e10") // 456.321e10
+float_modifier9 = float("-123_456") // -123456.0
 ```
 
 #### bool()
 
 Converts a value to a boolean. The following are valid values which can be converted to a boolean - any other value is invalid:
 
-- `variable` / `tag`: These should be resolved first and then follow the rules below
+- `variable` / `modifier`: These should be resolved first and then follow the rules below
 - `null`: Always resolves to `false`
 - `string`: Non-empty strings always resolve to `true`, while empty strings are `false`
 - `number`: Any non-zero number always resolved to `true` (including negatives). Only `0`, `0.0` and `-0.0` resolve to `false`
@@ -769,10 +803,10 @@ Converts a value to a boolean. The following are valid values which can be conve
 ```bconf
 $variable = "non-empty string!"
 
-bool_tag1 = bool(-3) // true
-bool_tag1 = bool(3) // true
-bool_tag2 = bool(0) // false
-bool_tag4 = bool(null) // false
-bool_tag5 = bool($variable) // true - since it resolves to a non-empty string
-bool_tag6 = bool("") // false
+bool_modifier1 = bool(-3) // true
+bool_modifier1 = bool(3) // true
+bool_modifier2 = bool(0) // false
+bool_modifier4 = bool(null) // false
+bool_modifier5 = bool($variable) // true - since it resolves to a non-empty string
+bool_modifier6 = bool("") // false
 ```
