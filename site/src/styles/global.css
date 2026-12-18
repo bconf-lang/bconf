@@ -1,6 +1,60 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/*
+ * Shared colours for both themes. Components use these (bg-raised, text-muted, border-line, ...) instead of
+ * picking greys one by one, so light and dark stay consistent. Every text colour here meets WCAG AA (4.5:1) on
+ * page, raised, and fill backgrounds.
+ *
+ * page         page background
+ * fg           body text
+ * muted        secondary text (dates, hints, captions)
+ * line         borders and dividers
+ * raised       surfaces above the page: inputs, menus, cards
+ * fill         hover and selected background on the page
+ * fill-raised  hover and selected background inside a raised surface
+ * accent       red fills such as buttons and the footer; put on-accent text on them
+ * accent-fg    red text and links
+ * accent-line  red bars and underlines
+ */
+@theme inline {
+    --color-page: var(--page);
+    --color-fg: var(--fg);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-raised: var(--raised);
+    --color-fill: var(--fill);
+    --color-fill-raised: var(--fill-raised);
+    --color-accent: var(--color-red-400);
+    --color-on-accent: var(--color-neutral-800);
+    --color-accent-fg: var(--accent-fg);
+    --color-accent-line: var(--accent-line);
+}
+
+:root {
+    --page: var(--color-neutral-100);
+    --fg: var(--color-neutral-800);
+    --muted: var(--color-neutral-600);
+    --line: var(--color-neutral-300);
+    --raised: var(--color-white);
+    --fill: var(--color-neutral-200);
+    --fill-raised: var(--color-neutral-100);
+    --accent-fg: var(--color-red-700);
+    --accent-line: var(--color-red-600);
+}
+
+[data-theme="dark"] {
+    --page: var(--color-neutral-900);
+    --fg: var(--color-neutral-100);
+    --muted: var(--color-neutral-400);
+    --line: var(--color-neutral-700);
+    --raised: var(--color-neutral-800);
+    --fill: var(--color-neutral-800);
+    --fill-raised: var(--color-neutral-700);
+    --accent-fg: var(--color-red-400);
+    --accent-line: var(--color-red-400);
+}
+
 html {
     @apply scroll-smooth;
 }
