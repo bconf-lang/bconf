@@ -2,6 +2,7 @@
 import GithubLink from "@lib/components/github-link.astro";
 import { DEFAULT_LOCALE } from "@lib/specs/config";
 import { getLatestSpecUrl } from "@lib/specs/entries";
+import { ThemeSwitcher } from "@lib/theme";
 
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const latestSpecUrl = await getLatestSpecUrl(lang);
@@ -27,6 +28,7 @@ const linkClass = "text-on-accent no-underline hover:underline";
                 License
             </a>
             <GithubLink size={32} />
+            <ThemeSwitcher />
         </nav>
     </div>
 </footer>
