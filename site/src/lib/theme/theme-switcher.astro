@@ -1,60 +1,80 @@
 ---
-import * as Switcher from "@lib/components/switcher";
 import { LaptopIcon, MoonIcon, SunlightIcon } from "@lib/icons";
 
-type Props = {
-    placement?: "above" | "below";
-};
+// Three buttons for the light, system, and dark themes. The selected one is styled from the `data-selected-theme`
+// attribute that the base layout sets on <html> before the page is drawn, so the right button shows as selected
+// without waiting for the script.
+const options = [
+    { value: "light", label: "Light theme", Icon: SunlightIcon },
+    { value: "auto", label: "System theme", Icon: LaptopIcon },
+    { value: "dark", label: "Dark theme", Icon: MoonIcon },
+] as const;
 
-const { placement = "below" } = Astro.props;
+// Spelled out in full so Tailwind finds the classes.
+const selectedClasses = {
+    light: "group-data-[selected-theme=light]/root:bg-neutral-50 group-data-[selected-theme=light]/root:text-neutral-900 group-data-[selected-theme=light]/root:shadow-sm dark:group-data-[selected-theme=light]/root:bg-neutral-600 dark:group-data-[selected-theme=light]/root:text-neutral-50",
+    auto: "group-data-[selected-theme=auto]/root:bg-neutral-50 group-data-[selected-theme=auto]/root:text-neutral-900 group-data-[selected-theme=auto]/root:shadow-sm dark:group-data-[selected-theme=auto]/root:bg-neutral-600 dark:group-data-[selected-theme=auto]/root:text-neutral-50",
+    dark: "group-data-[selected-theme=dark]/root:bg-neutral-50 group-data-[selected-theme=dark]/root:text-neutral-900 group-data-[selected-theme=dark]/root:shadow-sm dark:group-data-[selected-theme=dark]/root:bg-neutral-600 dark:group-data-[selected-theme=dark]/root:text-neutral-50",
+};
 ---
 
-<Switcher.Root name="theme" placement={placement}>
-    <Switcher.Trigger>
-        <div class="flex items-center gap-2">
-            <div>
-                <LaptopIcon class="group-not-data-[selected-theme=auto]/root:hidden" />
-                <MoonIcon class="group-not-data-[selected-theme=dark]/root:hidden" />
-                <SunlightIcon class="group-not-data-[selected-theme=light]/root:hidden" />
-            </div>
-            <div class="not-lg:hidden">
-                <span class="group-not-data-[selected-theme=auto]/root:hidden">Auto</span>
-                <span class="group-not-data-[selected-theme=light]/root:hidden">Light</span>
-                <span class="group-not-data-[selected-theme=dark]/root:hidden">Dark</span>
-            </div>
-        </div>
-    </Switcher.Trigger>
-    <Switcher.ItemsRoot>
-        <Switcher.Item value="auto" text="Auto">
-            <LaptopIcon slot="icon-left" />
-        </Switcher.Item>
-        <Switcher.Item value="dark" text="Dark">
-            <MoonIcon slot="icon-left" />
-        </Switcher.Item>
-        <Switcher.Item value="light" text="Light">
-            <SunlightIcon slot="icon-left" />
-        </Switcher.Item>
-    </Switcher.ItemsRoot>
-</Switcher.Root>
+<div
+    role="group"
+    aria-label="Theme"
+    data-theme-switcher
+    class="flex items-center gap-0.5 rounded-md bg-neutral-200 p-0.5 dark:bg-neutral-800"
+>
+    {options.map(({ value, label, Icon }) => (
+        <button
+            type="button"
+            data-theme-value={value}
+            aria-label={label}
+            title={label}
+            aria-pressed="false"
+            class:list={[
+                "rounded p-1 text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50",
+                selectedClasses[value],
+            ]}
+        >
+            <Icon size={18} />
+        </button>
+    ))}
+</div>
 
 <script>
-    const allowedThemes = ["auto", "dark", "light"];
+    const themes = ["auto", "light", "dark"];
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
-    const themeSwitchers = document.querySelectorAll("[data-switcher='theme']");
-    themeSwitchers.forEach((el) => {
-        el.addEventListener("switcher:itemselect", ((e: CustomEvent) => {
-            let theme = e.detail.value;
-            if (!allowedThemes.includes(theme)) {
-                theme = "auto";
-            }
+    function selectedTheme(): string {
+        const theme = document.documentElement.getAttribute("data-selected-theme") ?? "auto";
+        return themes.includes(theme) ? theme : "auto";
+    }
 
-            document.documentElement.setAttribute("data-selected-theme", theme);
-            document.documentElement.setAttribute("data-theme", theme === "auto" ? inferTheme() : theme);
+    function applyTheme(theme: string) {
+        document.documentElement.setAttribute("data-selected-theme", theme);
+        document.documentElement.setAttribute(
+            "data-theme",
+            theme === "auto" ? (systemDark.matches ? "dark" : "light") : theme
+        );
+        document.querySelectorAll<HTMLButtonElement>("[data-theme-value]").forEach((button) => {
+            button.setAttribute("aria-pressed", String(button.dataset.themeValue === theme));
+        });
+    }
+
+    document.querySelectorAll<HTMLButtonElement>("[data-theme-value]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const theme = button.dataset.themeValue ?? "auto";
             localStorage.setItem("theme", theme);
-        }) as EventListener);
+            applyTheme(theme);
+        });
     });
 
-    function inferTheme() {
-        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    }
+    // With the system theme selected, follow the system when it changes.
+    systemDark.addEventListener("change", () => {
+        if (selectedTheme() === "auto") {
+            applyTheme("auto");
+        }
+    });
+
+    applyTheme(selectedTheme());
 </script>

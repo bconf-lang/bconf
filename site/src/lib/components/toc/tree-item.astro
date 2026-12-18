@@ -1,0 +1,75 @@
+---
+import { ChevronDownIcon } from "@lib/icons";
+import type { SpecTreeNode } from "./tree";
+
+type Props = {
+    item: SpecTreeNode;
+    path: string;
+};
+
+const { item, path } = Astro.props;
+const hasChildren = item.children.length > 0;
+const groupId = hasChildren ? `tree-group-${path}` : undefined;
+const showBadge = hasChildren && item.children.length >= 8;
+const isCurrentPage = item.kind === "page" && item.isCurrentPage;
+const labelClass = isCurrentPage
+    ? "bg-neutral-200 font-bold dark:bg-neutral-800"
+    : item.kind === "page"
+      ? "hover:bg-neutral-200 dark:hover:bg-neutral-800"
+      : "hover:font-bold hover:not-data-active:text-neutral-800 data-active:bg-neutral-200 data-active:font-bold dark:not-data-active:hover:text-neutral-50 dark:data-active:bg-neutral-200 dark:data-active:text-neutral-800";
+---
+
+<li
+    class:list={["group/tree", hasChildren && "tree-branch"]}
+    data-tree-node
+    data-node-key={item.key}
+    data-branch={hasChildren ? "true" : undefined}
+    data-current-page={isCurrentPage ? "true" : undefined}
+>
+    <div class="flex items-center gap-0.5" data-tree-row>
+        {hasChildren ? (
+            <button
+                type="button"
+                class="flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                data-tree-toggle
+                aria-expanded="true"
+                aria-controls={groupId}
+                aria-label={`Toggle ${item.label}`}
+            >
+                <ChevronDownIcon
+                    size={16}
+                    class="transition-transform duration-150 group-data-[collapsed=true]/tree:-rotate-90 motion-reduce:transition-none"
+                />
+            </button>
+        ) : (
+            <span class="size-7 shrink-0" aria-hidden="true" />
+        )}
+        <a
+            href={item.href}
+            class:list={["min-w-0 flex-1 truncate rounded-md px-2 py-2", labelClass]}
+            aria-current={isCurrentPage ? "page" : undefined}
+        >
+            {item.label}
+        </a>
+        {showBadge && (
+            <span
+                class="hidden shrink-0 rounded-md bg-neutral-200 px-1.5 py-0.5 text-xs font-medium text-neutral-500 group-data-[collapsed=true]/tree:inline dark:bg-neutral-800 dark:text-neutral-400"
+                data-child-count
+                title={`${item.children.length} sections`}
+            >
+                {item.children.length}
+            </span>
+        )}
+    </div>
+    {hasChildren && (
+        <ul
+            id={groupId}
+            class="ml-3 flex flex-col gap-1 border-l border-l-neutral-300 pl-2 group-data-[collapsed=true]/tree:hidden"
+            data-tree-children
+        >
+            {item.children.map((child, index) => (
+                <Astro.self item={child} path={`${path}-${index}`} />
+            ))}
+        </ul>
+    )}
+</li>

@@ -1,1 +1,2 @@
-export { default as TableOfContents } from "./table-of-contents.astro";
+export { default as SpecTree } from "./spec-tree.astro";
+export type { SpecTreeNode, VersionPage } from "./tree";

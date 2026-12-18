@@ -11,27 +11,26 @@ type BuildHeadingTreeOptions = {
 
 export const buildHeadingTree = (headings: MarkdownHeading[], opts?: BuildHeadingTreeOptions): HeadingNode[] => {
     const nodes: HeadingNode[] = [];
+    const stack: HeadingNode[] = [];
 
-    const parentHeadings = new Map<number, HeadingNode>();
     for (const heading of headings) {
         if (opts?.skipDepthOne && heading.depth === 1) {
             continue;
         }
 
         const node: HeadingNode = { ...heading, children: [] };
-        parentHeadings.set(node.depth, node);
-
-        if (heading.depth === 2) {
-            nodes.push(node);
-            continue;
+        while ((stack.at(-1)?.depth ?? 0) >= node.depth) {
+            stack.pop();
         }
 
-        const parent = parentHeadings.get(node.depth - 1);
+        const parent = stack.at(-1);
         if (parent) {
             parent.children.push(node);
         } else {
             nodes.push(node);
         }
+
+        stack.push(node);
     }
 
     return nodes;

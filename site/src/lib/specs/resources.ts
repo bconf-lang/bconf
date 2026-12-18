@@ -1,0 +1,114 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { getVersionsDir, listVersionAssets } from "./files";
+
+export type ResourceLink = {
+    label: string;
+    fileName: string;
+    href: string;
+    // Other formats of the same resource, shown as small links instead of the file name.
+    formats?: { text: string; href: string }[];
+};
+
+type FileAsset = {
+    file: string;
+    filePath: string;
+};
+
+const VERSION_FILE_LABELS: Record<string, string> = {
+    "bconf.abnf": "ABNF grammar",
+    "bconf.tmLanguage.json": "TextMate grammar",
+};
+
+const CONTENT_TYPES: Record<string, string> = {
+    abnf: "text/plain; charset=utf-8",
+    json: "application/json; charset=utf-8",
+    png: "image/png",
+    svg: "image/svg+xml",
+    txt: "text/plain; charset=utf-8",
+};
+
+// The repo root is the parent of the versions folder.
+function getRepoRoot(): string {
+    return resolve(getVersionsDir(), "..");
+}
+
+// The non-markdown files of one version, linked through the `/specs/<version>/<file>` endpoint.
+export function getVersionResourceLinks(version: string): ResourceLink[] {
+    return listVersionAssets()
+        .filter((asset) => asset.version === version)
+        .toSorted((a, b) => a.file.localeCompare(b.file))
+        .map((asset) => ({
+            label: VERSION_FILE_LABELS[asset.file] ?? asset.file,
+            fileName: asset.file,
+            href: `/specs/${asset.version}/${asset.file}`,
+        }));
+}
+
+// The License is served as `/resources/LICENSE.txt` so browsers show it as plain text.
+export function getLicenseAsset(): FileAsset {
+    return {
+        file: "LICENSE.txt",
+        filePath: join(getRepoRoot(), "LICENSE"),
+    };
+}
+
+export function listLogoAssets(): FileAsset[] {
+    const logosDir = join(getRepoRoot(), "logos");
+    const entries = readdirSync(logosDir, { withFileTypes: true });
+    return entries
+        .filter((entry) => entry.isFile())
+        .map((entry) => ({
+            file: entry.name,
+            filePath: join(logosDir, entry.name),
+        }))
+        .toSorted((a, b) => {
+            const aSvg = a.file.endsWith(".svg");
+            const bSvg = b.file.endsWith(".svg");
+            if (aSvg !== bSvg) {
+                return aSvg ? -1 : 1;
+            }
+            return a.file.localeCompare(b.file, undefined, { numeric: true });
+        });
+}
+
+// "bconf.svg" is shown as "SVG" and "bconf-100.png" as "100px".
+function logoFormat(file: string): string {
+    if (file.endsWith(".svg")) {
+        return "SVG";
+    }
+
+    const size = /-(\d+)\.png$/.exec(file)?.[1];
+    return size ? `${size}px` : file;
+}
+
+export function getGeneralResourceLinks(): ResourceLink[] {
+    const license = getLicenseAsset();
+    const licenseLink: ResourceLink = {
+        label: "License",
+        fileName: "LICENSE",
+        href: `/resources/${license.file}`,
+    };
+    // All logo files share one row, with a link per format.
+    const logos = listLogoAssets().map((logo) => ({
+        text: logoFormat(logo.file),
+        href: `/resources/logos/${logo.file}`,
+    }));
+    if (logos.length === 0) {
+        return [licenseLink];
+    }
+
+    return [licenseLink, { label: "Logo", fileName: "", href: logos[0].href, formats: logos }];
+}
+
+export function getResourceContentType(file: string): string {
+    const extension = file.split(".").pop()?.toLowerCase() ?? "";
+    return CONTENT_TYPES[extension] ?? "application/octet-stream";
+}
+
+export function readResourceAsset(filePath: string): ArrayBuffer {
+    const contents: Uint8Array = readFileSync(filePath);
+    const bytes = new Uint8Array(contents.byteLength);
+    bytes.set(contents);
+    return bytes.buffer;
+}

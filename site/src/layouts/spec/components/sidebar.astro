@@ -1,10 +1,12 @@
 ---
 import type { MarkdownHeading } from "astro";
-import { buildHeadingTree } from "@lib/utils/markdown";
-import { TableOfContents } from "@lib/components/toc";
+import { SpecTree } from "@lib/components/toc";
 import { Search } from "@lib/components/search";
+import GithubLink from "@lib/components/github-link.astro";
+import { ThemeSwitcher } from "@lib/theme";
 import type { SpecPage } from "@lib/specs/pages";
 import ActionBar from "./action-bar.astro";
+import Resources from "./sidebar/resources.astro";
 
 type Props = {
     // The page being shown.
@@ -16,52 +18,27 @@ type Props = {
 };
 
 const { page: spec, pages: versionPages, allPages } = Astro.props;
-const pages = versionPages.map((entry) => entry.page);
-const headings = versionPages.find((entry) => entry.page.page === spec.page)?.headings ?? [];
-const headingTree = buildHeadingTree(headings, { skipDepthOne: true });
-const hasMultiplePages = pages.length > 1;
 ---
 
+<!--
+    The header (version, language, search) and the bottom bar (GitHub, theme) stay in place; only the part between
+    them scrolls.
+-->
 <aside
     id="sidebar"
     data-mobile-state="closed"
-    class="fixed top-0 left-0 max-h-screen w-full space-y-2 overflow-y-auto border-l-neutral-300 bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:block lg:border-l"
+    class="fixed top-0 left-0 flex h-dvh w-full flex-col border-l-neutral-300 bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:h-screen lg:border-l dark:border-l-neutral-700"
 >
     <ActionBar page={spec} allPages={allPages} />
     <Search />
-    {hasMultiplePages ? (
-        <nav class="px-4 py-2" aria-label="Spec pages">
-            <ul class="flex flex-col gap-1">
-                {pages.map((page) => {
-                    const isCurrent = page.page === spec.page;
-                    return (
-                        <li>
-                            {isCurrent ? (
-                                <>
-                                    <span
-                                        class="block rounded-md bg-neutral-200 px-4 py-2 font-bold dark:bg-neutral-800"
-                                        aria-current="page"
-                                    >
-                                        {page.label}
-                                    </span>
-                                    <TableOfContents headings={headingTree} indent />
-                                </>
-                            ) : (
-                                <a
-                                    href={page.url}
-                                    class="block rounded-md px-4 py-2 hover:bg-neutral-200 dark:hover:bg-neutral-800"
-                                >
-                                    {page.label}
-                                </a>
-                            )}
-                        </li>
-                    );
-                })}
-            </ul>
-        </nav>
-    ) : (
-        <TableOfContents headings={headingTree} />
-    )}
+    <div id="sidebar-scroll" class="min-h-0 flex-1 space-y-2 overflow-y-auto">
+        <SpecTree page={spec} pages={versionPages} />
+        <Resources version={spec.version} />
+    </div>
+    <div class="flex items-center justify-between border-t border-t-neutral-300 px-4 py-2 dark:border-t-neutral-700">
+        <GithubLink size="24" />
+        <ThemeSwitcher />
+    </div>
 </aside>
 
 <script>

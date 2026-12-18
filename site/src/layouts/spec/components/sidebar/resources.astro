@@ -1,0 +1,132 @@
+---
+import { ChevronDownIcon } from "@lib/icons";
+import { getGeneralResourceLinks, getVersionResourceLinks } from "@lib/specs/resources";
+
+type Props = {
+    version: string;
+};
+
+const { version } = Astro.props;
+const versionLinks = getVersionResourceLinks(version);
+const generalLinks = getGeneralResourceLinks();
+---
+
+<section class="group/resources border-t border-t-neutral-300 px-4 py-2" data-sidebar-resources data-open="true">
+    <button
+        type="button"
+        class="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 font-bold hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500 dark:hover:bg-neutral-800"
+        data-resources-toggle
+        aria-expanded="true"
+        aria-controls="sidebar-resources-content"
+    >
+        <span>Resources</span>
+        <ChevronDownIcon
+            size={16}
+            class="shrink-0 transition-transform duration-200 group-data-[open=false]/resources:-rotate-90 motion-reduce:transition-none"
+        />
+    </button>
+    <div
+        id="sidebar-resources-content"
+        class="grid grid-rows-[1fr] transition-[grid-template-rows] duration-200 ease-out group-data-[open=false]/resources:grid-rows-[0fr] motion-reduce:transition-none"
+        data-resources-panel
+    >
+        <div class="min-h-0 overflow-hidden">
+            <div class="flex flex-col gap-3 pt-1 pb-2">
+                {versionLinks.length > 0 && (
+                    <div>
+                        <h3 class="px-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400">This version</h3>
+                        <ul class="mt-1 flex flex-col gap-0.5">
+                            {versionLinks.map((link) => (
+                                <li>
+                                    <a
+                                        href={link.href}
+                                        class="flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm hover:bg-neutral-200 dark:hover:bg-neutral-800"
+                                    >
+                                        <span class="truncate">{link.label}</span>
+                                        <span class="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
+                                            {link.fileName}
+                                        </span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+                <div>
+                    <h3 class="px-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400">General</h3>
+                    <ul class="mt-1 flex flex-col gap-0.5">
+                        {generalLinks.map((link) =>
+                            link.formats ? (
+                                <li class="flex items-baseline justify-between gap-3 px-2 py-1 text-sm">
+                                    <span class="truncate">{link.label}</span>
+                                    <span class="flex shrink-0 gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                                        {link.formats.map((format) => (
+                                            <a
+                                                href={format.href}
+                                                class="hover:text-neutral-900 hover:underline dark:hover:text-neutral-50"
+                                            >
+                                                {format.text}
+                                            </a>
+                                        ))}
+                                    </span>
+                                </li>
+                            ) : (
+                                <li>
+                                    <a
+                                        href={link.href}
+                                        class="flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm hover:bg-neutral-200 dark:hover:bg-neutral-800"
+                                    >
+                                        <span class="truncate">{link.label}</span>
+                                        <span class="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
+                                            {link.fileName}
+                                        </span>
+                                    </a>
+                                </li>
+                            )
+                        )}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    const resources = document.querySelector<HTMLElement>("[data-sidebar-resources]");
+
+    if (resources) {
+        const toggle = resources.querySelector<HTMLButtonElement>("[data-resources-toggle]");
+        const panel = resources.querySelector<HTMLElement>("[data-resources-panel]");
+        const storageKey = "bconf:sidebar-resources";
+        let open = true;
+
+        try {
+            const saved = localStorage.getItem(storageKey);
+            if (saved === "closed") {
+                open = false;
+            } else if (saved === "open") {
+                open = true;
+            }
+        } catch {
+            // Storage can be unavailable; keep the default open state.
+        }
+
+        function applyOpen(value: boolean) {
+            resources?.setAttribute("data-open", String(value));
+            toggle?.setAttribute("aria-expanded", String(value));
+            panel?.toggleAttribute("inert", !value);
+        }
+
+        applyOpen(open);
+
+        toggle?.addEventListener("click", () => {
+            open = !open;
+            applyOpen(open);
+            try {
+                localStorage.setItem(storageKey, open ? "open" : "closed");
+            } catch {
+                // Storage can be unavailable; the section still folds for this page view.
+            }
+        });
+    }
+</script>
