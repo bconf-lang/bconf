@@ -9,7 +9,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function mergeMessages(base: Messages, override: DeepPartial<Messages>): Messages {
+export function mergeMessages(base: Messages, override: DeepPartial<Messages>): Messages {
     const merged: Record<string, unknown> = { ...base };
     for (const [key, value] of Object.entries(override)) {
         if (value === undefined) continue;

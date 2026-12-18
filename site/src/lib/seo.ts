@@ -36,30 +36,36 @@ function languagesWithSpecs(specs: readonly SpecPage[]): string[] {
     return LOCALES.filter((locale) => specs.some((spec) => spec.lang === locale));
 }
 
-export async function getHomeSeo(lang: string, site: URL | undefined): Promise<Seo> {
-    const specs = await getAllPages();
+export function getHomeSeoForPages(pages: readonly SpecPage[], lang: string, site: URL | undefined): Seo {
     return buildSeo(
         lang,
-        languagesWithSpecs(specs).map((code) => ({ lang: code, path: `/${code}` })),
+        languagesWithSpecs(pages).map((code) => ({ lang: code, path: `/${code}` })),
+        site
+    );
+}
+
+export async function getHomeSeo(lang: string, site: URL | undefined): Promise<Seo> {
+    return getHomeSeoForPages(await getAllPages(), lang, site);
+}
+
+export function getVersionsSeoForPages(pages: readonly SpecPage[], lang: string, site: URL | undefined): Seo {
+    return buildSeo(
+        lang,
+        languagesWithSpecs(pages).map((code) => ({ lang: code, path: `/${code}/specs` })),
         site
     );
 }
 
 export async function getVersionsSeo(lang: string, site: URL | undefined): Promise<Seo> {
-    const specs = await getAllPages();
-    return buildSeo(
-        lang,
-        languagesWithSpecs(specs).map((code) => ({ lang: code, path: `/${code}/specs` })),
-        site
-    );
+    return getVersionsSeoForPages(await getAllPages(), lang, site);
 }
 
-export async function getSpecSeo(
+export function getSpecSeoForPages(
+    pages: readonly SpecPage[],
     page: Pick<SpecPage, "lang" | "version" | "page">,
     site: URL | undefined
-): Promise<Seo> {
-    const specs = await getAllPages();
-    const languages = LOCALES.filter((locale) => hasSpecPage(specs, locale, page.version, page.page));
+): Seo {
+    const languages = LOCALES.filter((locale) => hasSpecPage(pages, locale, page.version, page.page));
     return buildSeo(
         page.lang,
         languages.map((code) => ({
@@ -68,6 +74,13 @@ export async function getSpecSeo(
         })),
         site
     );
+}
+
+export async function getSpecSeo(
+    page: Pick<SpecPage, "lang" | "version" | "page">,
+    site: URL | undefined
+): Promise<Seo> {
+    return getSpecSeoForPages(await getAllPages(), page, site);
 }
 
 export function getXDefault(alternates: readonly SeoAlternate[]): SeoAlternate | undefined {
