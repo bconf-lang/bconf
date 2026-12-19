@@ -9,6 +9,7 @@
         "build": "astro build && pagefind --site dist",
         "preview": "astro preview",
         "astro": "astro",
+        "check": "pnpm format:check && pnpm lint && pnpm astro check && pnpm test",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
         "lint": "oxlint",

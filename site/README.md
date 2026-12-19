@@ -1,66 +1,106 @@
 # bconf-lang.org
 
-Source code for [bconf-lang.org](https://bconf-lang.org) built with [Astro](https://astro.build) and [Tailwind](https://tailwindcss.com).
+Source code for [bconf-lang.org](https://bconf-lang.org), built with [Astro](https://astro.build) and [Tailwind](https://tailwindcss.com).
+
+## Development
+
+You need [pnpm](https://pnpm.io/installation). Run commands from `site/`:
+
+```sh
+pnpm install
+pnpm dev         # local dev server
+pnpm check       # format:check, lint, astro check and test, in that order
+pnpm build       # static build and Pagefind index in dist/
+pnpm preview     # preview the built site
+```
+
+CI runs `pnpm check` and `pnpm build` from [`check.yaml`](../.github/workflows/check.yaml).
 
 ## Spec content
 
-The specification markdown is not stored in this site. It comes from the repository's [`versions/`](../versions) directory, which is loaded as the `specs` content collection in [`src/content.config.ts`](./src/content.config.ts).
+The specification Markdown lives outside the site, in the repository's [`versions/`](../versions) directory. [`src/content.config.ts`](./src/content.config.ts) loads it as the `specs` content collection through a glob loader over `SPECS_BASE` (defined in [`src/lib/config.ts`](./src/lib/config.ts)).
 
-Each version is a folder such as `versions/v0.5.2/` or `versions/draft/`. English pages live directly in the version folder (`versions/v0.5.2/spec.md`); a translation can live in a locale folder (`versions/v0.5.2/fr/spec.md`) for a locale configured in the site's i18n settings. `spec.md` is the version's root page; other `.md` files become pages under the same version. Non-markdown files in a version folder (for example `bconf.abnf`) are served at `/resources/<version>/<file>`, since they are the same in every language. Every `.md` file is also served byte-for-byte at `/resources/<version>/<relative path>` (for example `/resources/v0.6.0/types.md`), and `/llms.txt` lists them for the latest release and links to every other version.
+- [`src/lib/specs/paths.ts`](./src/lib/specs/paths.ts) parses paths relative to `versions/` into a version, language and page (`parseSpecPath`), maps them back to file paths (`specPagePath`), and defines the reserved names (`spec` root page, `grammar` page, `bconf.abnf` and `bconf.tmLanguage.json`).
+- [`src/lib/specs/source.ts`](./src/lib/specs/source.ts) reads the filesystem: it lists every file in every version folder, skips hidden files, rejects version folders that are not `draft` or `v<major>.<minor>.<patch>`, and finds the Shiki grammar.
+- [`src/lib/specs/pages.ts`](./src/lib/specs/pages.ts) builds the pages for the site: one Markdown page per `.md` file, plus a grammar page for each version that has `bconf.abnf`. Page labels come from the `specPages` message group, falling back to the first `#` heading and then the file name; page order comes from `SPEC_PAGE_ORDER` in [`src/lib/config.ts`](./src/lib/config.ts).
+- [`src/lib/specs/versions.ts`](./src/lib/specs/versions.ts) and [`src/lib/specs/entries.ts`](./src/lib/specs/entries.ts) derive releases, the latest/main version, notices and language fallbacks from the same collection and folder names.
+- [`src/lib/urls.ts`](./src/lib/urls.ts) holds every URL helper: `homeUrl`, `specsIndexUrl`, `specUrl` (the root page has no trailing `/spec`), `resourceUrl`, `versionFileUrl`, `repoFileUrl`, `repoEditUrl` and `absoluteUrl`.
 
-Relative links between markdown files and to supporting files are rewritten at build time by [`plugins/rehype/rewriteLinks.js`](./plugins/rehype/rewriteLinks.js). Broken relative links fail the build.
+A version is a folder such as `versions/v0.5.2/` or `versions/draft/`. Default-language pages live directly in it (`versions/v0.5.2/spec.md`); translations live under a locale folder (`versions/v0.5.2/fr/spec.md`). `spec.md` is the version's root page. Every non-hidden file in a version folder, Markdown included, is also served byte-for-byte at `/resources/<version>/<relative path>`. The grammar page and default-language Markdown pages are listed in `/llms.txt` for the main version, which links to one root Markdown page per other version. Draft pages are marked `noindex`.
 
-### Adding a new version
+Relative links between Markdown files and to supporting files are rewritten at build time by [`plugins/rehype/rewriteLinks.ts`](./plugins/rehype/rewriteLinks.ts): Markdown links become spec page URLs and other files become `/resources/...` URLs. A missing Markdown or resource target, a file the resource catalog does not serve, or a Markdown link that cannot map to a spec page fails the build. External, absolute and `#` links are left alone. Raw HTML inside a Markdown file is parsed after this plugin runs, so links in raw HTML are neither rewritten nor checked.
 
-Copy `versions/draft/` to `versions/vX.Y.Z/`. The new version automatically appears in the version switcher, the latest-version helpers, the home page, and the `/en/specs/latest` redirect. Version notices update automatically based on the versions present in `versions/`. The Shiki grammar is loaded from the newest released version that has a `bconf.tmLanguage.json`, falling back to `draft`.
+The Shiki grammar comes from the newest released version that has a `bconf.tmLanguage.json`, falling back to `draft` ([`findBconfGrammarPath`](./src/lib/specs/source.ts)). Dates come from git tags and history ([`src/lib/specs/history.ts`](./src/lib/specs/history.ts)); a missing tag just omits the release date.
 
-### Editing notices and page labels
+## Recipes
 
-- The wording of the notice above each spec page (draft, outdated, or the latest release) and the labels of spec pages (the `specPages` group) live in the message files.
-- Sidebar page order, locales, and other shared spec settings are configured in [`src/lib/config.ts`](./src/lib/config.ts).
+### Add a spec version
 
-Draft pages are marked `noindex`.
+1. Copy `versions/draft/` to `versions/vX.Y.Z/`. Nothing else in `site/` needs changing: the collection, routes, version switcher, latest helpers, home page, `/<lang>/specs/latest` redirect, notices, resources and `/llms.txt` all derive from the folders in `versions/` and the version names.
+2. Optional: tag the release `vX.Y.Z` in git so the versions page can show its release date.
 
-## Translating the site
+### Add a spec page
 
-All site text—the homepage, header and footer, spec pages and sidebar, grammar page, search, theme switcher, and versions page—reads from per-language message files in [`src/lib/locale/messages/`](./src/lib/locale/messages). English lives in [`en.ts`](./src/lib/locale/messages/en.ts). Browser-side scripts for search and code copying read their translated strings from `data-*` labels rendered on their component, with an English fallback in the script.
+1. Add `versions/<version>/<page>.md` (or `versions/<version>/<locale>/<page>.md` for a translation). A new `.md` file automatically gets a page at `/<lang>/specs/<version>/<page>` and is served as a resource; `spec.md` is the version root.
+2. Add its label under `specPages` in [`src/lib/locale/messages/en.ts`](./src/lib/locale/messages/en.ts) (and in any translated message files). Without a label the page uses its first `#` heading, then its file name.
+3. Optional: add the page name to `SPEC_PAGE_ORDER` in [`src/lib/config.ts`](./src/lib/config.ts) to place it in sidebar and previous/next order. Pages not listed are appended alphabetically.
 
-To add a language:
+### Add a served resource or folder
 
-1. Create `src/lib/locale/messages/<lang>.ts` with a partial copy of the English messages, e.g. `import type { DeepPartial, Messages } from "./en"; export const fr: DeepPartial<Messages> = { ... };`.
-2. Register it in the `registry` map in [`src/lib/locale/messages/index.ts`](./src/lib/locale/messages/index.ts).
-3. Add the locale code to `LOCALES` and its display name to `LOCALE_LABELS` in [`src/lib/config.ts`](./src/lib/config.ts).
+1. To serve and list a general resource in the sidebar's General group and the footer, add an entry to `GENERAL_RESOURCES` in [`src/lib/resources/sources.ts`](./src/lib/resources/sources.ts): use `file(repoPath, urlPath?)` or `folder(repoPath)` (a folder entry also needs `primary`, a file inside it). Add its label to the `resources` group in [`src/lib/locale/messages/en.ts`](./src/lib/locale/messages/en.ts) and use `messages.resources.<key>` in `label`.
+2. To serve something without listing it, add `file(...)` or `folder(...)` to `UNLISTED_SOURCES` in the same file.
+3. In `sources.ts`, `repoPath` is relative to the repository root and `urlPath` is served at `/resources/<urlPath>`. The content type comes from the extension via `CONTENT_TYPES` in [`src/lib/resources/catalog.ts`](./src/lib/resources/catalog.ts), defaulting to `application/octet-stream`; a duplicate URL fails the build. Files already inside `versions/<version>/` are served and listed under "This version" automatically.
+4. To label a version file, add its path relative to the version folder to `resources.versionFiles` in `en.ts`, such as `"bconf.abnf": "ABNF grammar"`. Unlabelled files show their file name.
 
-Any key missing from a translation is filled in from English, at any depth. Features and tour cards are keyed by stable ids; their order, anchors, and bconf code samples stay in the homepage component. Strings with `{name}` placeholders are filled in with `format` from [`src/lib/locale/format.ts`](./src/lib/locale/format.ts).
+### Add or change copy
 
-## Testing
+1. Edit the English string in [`src/lib/locale/messages/en.ts`](./src/lib/locale/messages/en.ts). `Messages` is inferred from this file, so keys are type-checked. Translations are `DeepPartial<Messages>`; missing keys fall back to English at any depth ([`src/lib/locale/messages/index.ts`](./src/lib/locale/messages/index.ts)).
+2. Use `format` from [`src/lib/locale/format.ts`](./src/lib/locale/format.ts) to fill `{name}` placeholders. Unknown placeholders are left as-is.
+3. To add a message group, add it to `en.ts` and read it with `getMessages(lang)` in Astro components. Browser scripts cannot import messages: serialize the group on an element with `data-messages={JSON.stringify(...)}` (as [`src/lib/components/search/search.astro`](./src/lib/components/search/search.astro) does) and read it with `readMessages<T>(root)` from [`src/lib/locale/client.ts`](./src/lib/locale/client.ts). For simple label swaps, components can instead render localized `data-*` attributes, as the code copy button does.
 
-Unit tests for the site's utilities live next to the code as `*.test.ts` files and run with [Vitest](https://vitest.dev/):
+### Add a home feature or tour card
+
+1. For a feature, add its id to `featureIds` in [`src/layouts/home/content.ts`](./src/layouts/home/content.ts) and add `home.features.items.<id>` with `title` and `description` to [`en.ts`](./src/lib/locale/messages/en.ts) (plus any translations). Array order is display order.
+2. For a tour card, add `{ id, anchor, code }` to `tourCards` in `content.ts` and add `home.tour.cards.<id>` with `title` and `description` to `en.ts`. `anchor` is a heading slug on the latest spec's root page; the bconf code sample stays in `content.ts`. The hero sample is `heroExample` in the same file.
+3. [`src/layouts/home/content.test.ts`](./src/layouts/home/content.test.ts) checks every feature and card id matches one message key exactly. [`src/layouts/home/check-tour-anchors.ts`](./src/layouts/home/check-tour-anchors.ts) runs on the home page build and fails the build if a card anchor is missing from the latest spec's root page.
+
+### Add a language
+
+1. Add `src/lib/locale/messages/<lang>.ts` exporting a partial copy of English, such as `export const fr: DeepPartial<Messages> = { ... };` (import the types from [`en.ts`](./src/lib/locale/messages/en.ts)).
+2. Add a row to `LOCALE_TABLE` in [`src/lib/locale/locales.ts`](./src/lib/locale/locales.ts) with `code`, `label`, `ogLocale` and `messages` (the imported object). That one table registers the messages, locale list, labels, Open Graph locales and Astro i18n locales.
+3. Optional: add translated spec files at `versions/<version>/<lang>/<page>.md` plus their `specPages` labels in the language's message file. Site pages for a language without translated spec pages fall back to the default language's spec (`getSpecLanguage` in [`src/lib/specs/entries.ts`](./src/lib/specs/entries.ts)), and the language switcher only lists languages that have at least one spec page.
+
+## Styling
+
+- **Theme tokens.** The tokens and their roles are documented at the top of [`src/styles/global.css`](./src/styles/global.css): type sizes, radii and spacing notes in `@theme`, and light and dark colours in `:root` and `[data-theme="dark"]`. Components use token classes (`bg-page`, `text-muted`, `border-line`, `bg-raised`, `text-accent-fg`, ...) or `var(--...)`; colours come only from the Tailwind theme there, never ad hoc values.
+- **Shared utilities.** Defined in `global.css`:
+    - `focus-ring`: the one keyboard focus outline for controls and links; a surface can change its colour via `--focus-color`.
+    - `link-muted`: links in site chrome (header, footer, sidebar): muted at rest, body colour and underlined on hover.
+    - `link-accent`: accent text link, such as a card's "Read more".
+    - `row`: compact list row; callers add hover, active and focus state.
+    - `row-comfortable`: roomier padded row for divided lists such as the versions page.
+    - `section-label`: small muted group heading above lists of links.
+    - `field`: text input with a control-strength border and focus ring.
+    - `surface-accent`: solid accent band such as the footer bar; switches text and focus outlines to `on-accent`.
+- **Prose.** Styles for rendered spec Markdown and the grammar page live only under `.spec-prose` in [`src/styles/specs.css`](./src/styles/specs.css), so prose rules never affect component markup.
+- **Code.** Syntax highlighting uses the two Shiki themes in [`src/lib/code/themes/`](./src/lib/code/themes/) (`bconf-light.json` and `bconf-dark.json`), paired in [`src/lib/code/themes.ts`](./src/lib/code/themes.ts) and configured in [`astro.config.mjs`](./astro.config.mjs). `global.css` picks each theme's variables per `data-theme`.
+- **Logo.** [`public/logo.svg`](./public/logo.svg) keeps its fixed brand colours on purpose and is not theme-aware; the `--accent` token matches its red in both themes.
+- **Icons.** Icons are Lucide files copied into [`src/lib/icons/`](./src/lib/icons/) as `.astro` components, exported from [`src/lib/icons/index.ts`](./src/lib/icons/index.ts). [`src/lib/icons/utils.ts`](./src/lib/icons/utils.ts) applies shared defaults (`stroke-width` 1.5, `currentColor`, no fill) and the `size` prop.
+
+## Testing, linting and formatting
+
+Unit tests use [Vitest](https://vitest.dev/) and live next to the code as `*.test.ts` under `src/` and `plugins/`:
 
 ```sh
 pnpm test        # run once
 pnpm test:watch  # watch mode
 ```
 
-## Build report
-
-`pnpm build` runs [`plugins/build-report.js`](./plugins/build-report.js) when the build finishes and prints a compact summary of the generated HTML pages, sitemap, resources, and language coverage.
-The build fails if an HTML page is not in the sitemap and is not `noindex`, or if a sitemap URL or alternate does not map to a file in `dist/`.
-It also fails if a non-redirect page lacks one canonical, an alternate for its own language, or one `x-default`; if a `noindex` page is in the sitemap; or if an indexable page's canonical differs from its sitemap `<loc>`.
-
-## Developing locally
-
-You must have [pnpm](https://pnpm.io/installation) installed. After running `pnpm install`, you can start up the local dev environment with
-
 ```sh
-pnpm dev
-```
-
-## Linting and formatting
-
-```sh
-pnpm lint        # lint JavaScript and TypeScript with Oxlint
+pnpm check         # format:check, then lint, astro check and test
+pnpm lint          # Oxlint
 pnpm lint:fix
-pnpm format
+pnpm format        # oxfmt (config in .oxfmtrc.json)
 pnpm format:check
+pnpm astro check   # Astro and TypeScript diagnostics
 ```
