@@ -25,7 +25,7 @@
     h5,
     h6 {
         &[id] {
-            scroll-margin-top: 4rem;
+            scroll-margin-top: 1rem;
         }
     }
 
@@ -228,9 +228,71 @@
     margin: 0.6rem 0 1.1rem;
 }
 
-@media (min-width: 64rem) {
-    .spec-prose :is(h1, h2, h3, h4, h5, h6)[id] {
-        scroll-margin-top: 1rem;
+/* Keep the page still behind an open pages sheet or "On this page" sheet. */
+html[data-sheet-open] {
+    overflow: hidden;
+}
+
+/* Mobile sheet scrim: a plain black alpha, since scrims are not a theme surface (same as the search dialog's backdrop). */
+.sheet-scrim {
+    background: rgb(0 0 0 / 0.42);
+}
+
+/*
+ * Sheet slides: transform animates, while visibility flips at once on open (so focus can move into the sheet) and only
+ * after the slide finishes on close. The pages sheet only slides below lg, where it is a sheet rather than the column.
+ */
+@media (max-width: 63.999rem) {
+    .sheet-left {
+        transition:
+            transform 200ms var(--ease-standard),
+            visibility 0s linear 200ms;
+    }
+
+    .sheet-left[data-state="open"] {
+        transition:
+            transform 200ms var(--ease-standard),
+            visibility 0s linear 0s;
+    }
+}
+
+.sheet-up {
+    transition:
+        transform 200ms var(--ease-standard),
+        visibility 0s linear 200ms;
+}
+
+.sheet-up[data-state="open"] {
+    transition:
+        transform 200ms var(--ease-standard),
+        visibility 0s linear 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet-left,
+    .sheet-left[data-state="open"],
+    .sheet-up,
+    .sheet-up[data-state="open"] {
+        transition: none;
+    }
+}
+
+/*
+ * No-JavaScript fallbacks. The inline head script always sets data-selected-theme on <html> before paint, so its
+ * absence means JavaScript is off: hide controls that need it, keep the section title static, and keep the inline
+ * "On this page" disclosure visible below xl (at lg–xl it shows either way, as the desktop rail only starts at xl).
+ */
+html:not([data-selected-theme]) [data-js-only] {
+    display: none !important;
+}
+
+html:not([data-selected-theme]) [data-nojs-only] {
+    display: block;
+}
+
+@media (max-width: 79.999rem) {
+    html:not([data-selected-theme]) [data-inline-toc] {
+        display: block;
     }
 }
 

@@ -1,0 +1,45 @@
+---
+import IconButton from "@lib/components/icon-button.astro";
+import TocList from "@lib/components/toc/toc-list.astro";
+import { XIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+import type { MarkdownHeading } from "astro";
+
+type Props = {
+    headings: MarkdownHeading[];
+    lang: string;
+};
+
+const { headings, lang } = Astro.props;
+const entries = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const messages = getMessages(lang);
+---
+
+{entries.length > 0 && (
+    <div
+        id="toc-sheet"
+        data-sheet="toc"
+        data-state="closed"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="toc-sheet-title"
+        class="sheet-up border-line bg-page shadow-overlay fixed inset-x-0 bottom-0 z-50 flex max-h-[72dvh] flex-col rounded-t-lg border-t data-[state=closed]:invisible data-[state=closed]:translate-y-full lg:hidden"
+    >
+        <div aria-hidden="true" class="bg-line mx-auto mt-2 mb-1 h-1 w-9 shrink-0 rounded-full"></div>
+        <div class="flex shrink-0 items-center justify-between py-1 pr-3 pl-5">
+            <h2 id="toc-sheet-title" class="text-fg text-ui font-bold">
+                {messages.spec.onThisPage}
+            </h2>
+            <IconButton label={messages.spec.closeContents} data-sheet-close>
+                <XIcon size={20} stroke-width="2" aria-hidden="true" />
+            </IconButton>
+        </div>
+        <div
+            class="min-h-0 overflow-y-auto overscroll-contain px-3 pb-[max(18px,env(safe-area-inset-bottom))]"
+            data-toc-scroll
+            data-pagefind-ignore
+        >
+            <TocList headings={entries} variant="sheet" />
+        </div>
+    </div>
+)}

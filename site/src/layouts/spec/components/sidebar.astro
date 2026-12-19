@@ -1,6 +1,7 @@
 ---
 import SiteControls from "@lib/components/site-controls.astro";
 import { SearchTrigger } from "@lib/components/search";
+import { getMessages } from "@lib/locale";
 import type { SpecPage } from "@lib/specs/pages";
 import ActionBar from "./action-bar.astro";
 import Pages from "./sidebar/pages.astro";
@@ -16,18 +17,20 @@ type Props = {
 };
 
 const { page: spec, pages: versionPages, allPages } = Astro.props;
+const messages = getMessages(spec.lang);
 ---
 
 <!--
-    Navigation sidebar: version and search at the top, the version's pages in the middle (they scroll on their own if
-    a version has many), and a bottom bar with the Resources popover on the left and site controls on the right. The
+    Navigation sidebar on desktop; below lg it is the 320px pages sheet that slides in from the left over a scrim. The
     width is fixed so the page does not shift with long or bold labels. The popover is positioned in the bottom bar so
     it can open upward over the page list and overhang into the article.
 -->
 <aside
     id="sidebar"
-    data-mobile-state="closed"
-    class="border-line bg-page fixed top-0 left-0 z-40 flex h-dvh w-full flex-col not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:z-20 lg:h-screen lg:w-72 lg:shrink-0 lg:border-r"
+    data-sheet="pages"
+    data-state="closed"
+    data-sheet-label={messages.spec.contentsLabel}
+    class="sheet-left border-line bg-page shadow-overlay fixed top-0 left-0 z-50 flex h-dvh w-80 max-w-[calc(100vw-3rem)] flex-col border-r not-lg:data-[state=closed]:invisible not-lg:data-[state=closed]:-translate-x-full lg:sticky lg:z-20 lg:h-screen lg:w-72 lg:max-w-none lg:shrink-0 lg:shadow-none"
 >
     <ActionBar page={spec} allPages={allPages} />
     <div class="shrink-0">
@@ -36,19 +39,8 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
     <div class="min-h-0 flex-1 overflow-y-auto">
         <Pages current={spec} pages={versionPages} />
     </div>
-    <div class="border-line mt-auto flex shrink-0 items-center justify-between gap-2 border-t px-4 py-2">
+    <div class="border-line mt-auto flex shrink-0 items-center justify-between gap-2 border-t px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] lg:pb-2">
         <ResourcesPopover version={spec.version} lang={spec.lang} pages={versionPages} />
         <SiteControls page={spec} allPages={allPages} gap="tight" />
     </div>
 </aside>
-
-<script>
-    const sidebarEl = document.querySelector("aside#sidebar");
-
-    // Sidebar links close the mobile sidebar after navigation.
-    sidebarEl?.addEventListener("click", (e) => {
-        if (e.target instanceof Element && e.target.closest("a")) {
-            sidebarEl.setAttribute("data-mobile-state", "closed");
-        }
-    });
-</script>

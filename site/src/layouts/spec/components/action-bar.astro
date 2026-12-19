@@ -16,7 +16,7 @@ const { page, allPages } = Astro.props;
 const messages = getMessages(page.lang);
 ---
 
-<div class="flex shrink-0 items-center justify-between gap-2 p-4">
+<div class="flex shrink-0 items-center justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 lg:pt-4">
     <div class="flex items-center gap-2">
         <a
             href={homeUrl(page.lang)}
@@ -27,15 +27,7 @@ const messages = getMessages(page.lang);
         </a>
         <VersionSwitcher page={page} allPages={allPages} />
     </div>
-    <IconButton id="mobile-close-button" label={messages.spec.closeMenu} class="lg:hidden">
+    <IconButton id="mobile-close-button" label={messages.spec.closeMenu} data-sheet-close class="lg:hidden">
         <XIcon stroke-width="2" />
     </IconButton>
 </div>
-
-<script>
-    const sidebar = document.querySelector("aside#sidebar");
-    const closeButtonEl = document.querySelector<HTMLButtonElement>("button#mobile-close-button");
-    closeButtonEl?.addEventListener("click", () => {
-        sidebar?.setAttribute("data-mobile-state", "closed");
-    });
-</script>

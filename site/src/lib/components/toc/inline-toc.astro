@@ -11,10 +11,15 @@ type Props = {
 const { headings, lang } = Astro.props;
 const entries = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 const messages = getMessages(lang);
+// Visible at lg–xl, and below lg only without JavaScript (the page head always sets data-selected-theme before paint).
 ---
 
 {entries.length > 0 && (
-    <details class="group border-line mb-5 rounded-md border px-3 xl:hidden" data-inline-toc data-pagefind-ignore>
+    <details
+        class="group border-line mb-5 hidden rounded-md border px-3 lg:block xl:hidden"
+        data-inline-toc
+        data-pagefind-ignore
+    >
         <summary class="focus-ring flex cursor-pointer list-none items-center justify-between gap-2 rounded-sm py-2 text-[13px] leading-5 font-semibold [&::-webkit-details-marker]:hidden">
             <span>{messages.spec.onThisPage}</span>
             <ChevronDownIcon

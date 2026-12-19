@@ -1,0 +1,33 @@
+---
+import type { MarkdownHeading } from "astro";
+
+type Props = {
+    headings: MarkdownHeading[];
+    variant?: "rail" | "sheet";
+};
+
+const { headings, variant = "rail" } = Astro.props;
+const entries = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+---
+
+<!-- Shared heading list for the desktop rail and the mobile "On this page" bottom sheet; scroll-spy marks the active link. -->
+<ul class="flex flex-col gap-px">
+    {entries.map((heading) => (
+        <li>
+            <a
+                href={`#${heading.slug}`}
+                data-toc-link
+                title={heading.text}
+                class:list={[
+                    "focus-ring text-muted hover:bg-fill hover:text-fg block rounded-md transition-colors",
+                    "data-active:bg-fill data-active:text-fg data-active:font-bold data-active:shadow-[inset_3px_0_0_var(--color-accent-line)]",
+                    variant === "sheet"
+                        ? ["text-ui py-2 leading-5", heading.depth === 3 ? "pr-2 pl-6" : "px-2.5"]
+                        : ["truncate py-[5px] text-[13px] leading-[18px]", heading.depth === 3 ? "pr-2 pl-5" : "px-2"],
+                ]}
+            >
+                {heading.text}
+            </a>
+        </li>
+    ))}
+</ul>
