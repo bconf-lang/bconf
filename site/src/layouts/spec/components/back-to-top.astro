@@ -12,14 +12,14 @@ const messages = getMessages(lang);
 ---
 
 <!--
-    Floats in the bottom corner of the page column, clear of the desktop sidebar, once the reader has scrolled a screen
-    down. Hidden with `invisible` rather than only opacity, so it is out of the tab order until it shows. The fade sits
-    on a wrapper because the button's own colour transition would replace it. It comes before the sidebar in the
-    document, so the open mobile sidebar covers it.
+    Floats in the bottom corner of the page column, clear of the right-hand "On this page" rail at xl, once the reader
+    has scrolled a screen down. Hidden with `invisible` rather than only opacity, so it is out of the tab order until
+    it shows. The fade sits on a wrapper because the button's own colour transition would replace it. The sidebar is
+    above it in the stacking order, so the open mobile sidebar covers it.
 -->
 <div
     id="back-to-top"
-    class="invisible fixed right-4 bottom-4 opacity-0 transition-[opacity,visibility] data-visible:visible data-visible:opacity-100 lg:right-84"
+    class="invisible fixed right-4 bottom-4 opacity-0 transition-[opacity,visibility] data-visible:visible data-visible:opacity-100 xl:right-[15.25rem]"
 >
     <IconButton label={messages.spec.backToTop} surface="raised" class="shadow-overlay">
         <ArrowUpIcon size={20} stroke-width="2" aria-hidden="true" />

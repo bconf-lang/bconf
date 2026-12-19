@@ -1,0 +1,41 @@
+---
+import type { MarkdownHeading } from "astro";
+import { ChevronDownIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+
+type Props = {
+    headings: MarkdownHeading[];
+    lang: string;
+};
+
+const { headings, lang } = Astro.props;
+const entries = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const messages = getMessages(lang);
+---
+
+{entries.length > 0 && (
+    <details class="group border-line mb-5 rounded-md border px-3 xl:hidden" data-inline-toc data-pagefind-ignore>
+        <summary class="focus-ring flex cursor-pointer list-none items-center justify-between gap-2 rounded-sm py-2 text-[13px] leading-5 font-semibold [&::-webkit-details-marker]:hidden">
+            <span>{messages.spec.onThisPage}</span>
+            <ChevronDownIcon
+                size={16}
+                class="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+            />
+        </summary>
+        <ul class="flex flex-wrap gap-x-3.5 gap-y-1 pb-2.5 text-[13px] leading-5">
+            {entries.map((heading) => (
+                <li>
+                    <a
+                        href={`#${heading.slug}`}
+                        data-toc-link
+                        title={heading.text}
+                        class="link-muted focus-ring rounded-sm"
+                    >
+                        {heading.text}
+                    </a>
+                </li>
+            ))}
+        </ul>
+    </details>
+)}

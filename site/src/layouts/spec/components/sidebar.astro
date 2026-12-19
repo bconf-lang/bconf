@@ -1,17 +1,16 @@
 ---
-import type { MarkdownHeading } from "astro";
 import SiteControls from "@lib/components/site-controls.astro";
-import { SpecTree } from "@lib/components/toc";
 import { SearchTrigger } from "@lib/components/search";
 import type { SpecPage } from "@lib/specs/pages";
 import ActionBar from "./action-bar.astro";
-import Resources from "./sidebar/resources.astro";
+import Pages from "./sidebar/pages.astro";
+import ResourcesPopover from "./sidebar/resources-popover.astro";
 
 type Props = {
     // The page being shown.
     page: SpecPage;
-    // Every page of the version, in order, with its headings.
-    pages: { page: SpecPage; headings: MarkdownHeading[] }[];
+    // Every page of the version, in order.
+    pages: SpecPage[];
     // Every page of every version and language, for the switchers.
     allPages: SpecPage[];
 };
@@ -20,24 +19,27 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
 ---
 
 <!--
-    A stack of fixed and scrolling parts: the header (version, search) at the top, then the contents tree,
-    which takes the remaining height and scrolls on its own, then Resources, pinned below it so its header is always
-    visible, and the bottom bar (language, theme, GitHub). Opening Resources pushes the tree up instead of scrolling
-    with it.
-    The width is fixed so the page does not shift with long or bold labels.
+    Navigation sidebar: version and search at the top, the version's pages in the middle (they scroll on their own if
+    a version has many), and a bottom bar with the Resources popover on the left and site controls on the right. The
+    width is fixed so the page does not shift with long or bold labels. The popover is positioned in the bottom bar so
+    it can open upward over the page list and overhang into the article.
 -->
 <aside
     id="sidebar"
     data-mobile-state="closed"
-    class="border-line fixed top-0 left-0 flex h-dvh w-full flex-col bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:h-screen lg:w-80 lg:border-l"
+    class="border-line bg-page fixed top-0 left-0 z-40 flex h-dvh w-full flex-col not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:z-20 lg:h-screen lg:w-72 lg:shrink-0 lg:border-r"
 >
     <ActionBar page={spec} allPages={allPages} />
-    <SearchTrigger />
-    <div id="sidebar-scroll" class="min-h-0 flex-1 overflow-y-auto">
-        <SpecTree page={spec} pages={versionPages} />
+    <div class="shrink-0">
+        <SearchTrigger />
     </div>
-    <Resources version={spec.version} lang={spec.lang} pages={versionPages.map((entry) => entry.page)} />
-    <SiteControls page={spec} allPages={allPages} class="border-line justify-end border-t px-4 py-2" />
+    <div class="min-h-0 flex-1 overflow-y-auto">
+        <Pages current={spec} pages={versionPages} />
+    </div>
+    <div class="border-line mt-auto flex shrink-0 items-center justify-between gap-2 border-t px-4 py-2">
+        <ResourcesPopover version={spec.version} lang={spec.lang} pages={versionPages} />
+        <SiteControls page={spec} allPages={allPages} gap="tight" />
+    </div>
 </aside>
 
 <script>

@@ -38,8 +38,7 @@ const intro = document.intro.map((paragraph) =>
 );
 ---
 
-<SpecShell page={page} headings={headings} seo={seo}>
-    <h1>{messages.grammar.title}</h1>
+<SpecShell page={page} headings={headings} seo={seo} title={messages.grammar.title} width="wide">
     <div class="grammar-intro">
         {intro.map((parts) => (
             <p>{parts.map((part) => (part.isUrl ? <a href={part.text}>{part.text}</a> : part.text))}</p>

@@ -1,0 +1,93 @@
+---
+import Badge from "@lib/components/badge.astro";
+import { FileTextIcon, InfoIcon, LinkIcon, TriangleAlertIcon } from "@lib/icons";
+import { format, getMessages } from "@lib/locale";
+import type { SpecNotice } from "@lib/specs/notices";
+import { getPageMarkdownUrl, type SpecPage } from "@lib/specs/pages";
+
+type PageTitle = {
+    text: string;
+    // The heading slug, when the title also anchors a Markdown heading.
+    id?: string;
+};
+
+type Props = {
+    page: SpecPage;
+    title?: PageTitle;
+    notice?: SpecNotice;
+    tone?: "info" | "warn";
+    // Short status such as "Latest" or "WIP", shown next to the version.
+    versionBadge?: string;
+};
+
+const { page, title, notice, tone = "info", versionBadge } = Astro.props;
+const messages = getMessages(page.lang);
+const markdownUrl = getPageMarkdownUrl(page);
+const NoticeIcon = tone === "warn" ? TriangleAlertIcon : InfoIcon;
+---
+
+<header class="spec-page-header">
+    <div class="mt-7 flex flex-wrap items-center justify-between gap-x-3 gap-y-2" data-pagefind-ignore>
+        <p class="text-muted flex flex-wrap items-center gap-2 text-[13px] leading-5">
+            <span>{messages.spec.specification}</span>
+            <span aria-hidden="true">·</span>
+            <span class="text-fg font-semibold">{page.version}</span>
+            {versionBadge && <Badge tone="neutral">{versionBadge}</Badge>}
+        </p>
+        {markdownUrl && (
+            <Badge
+                tone="neutral"
+                href={markdownUrl}
+                aria-label={messages.spec.viewMarkdown}
+                title={messages.spec.viewMarkdown}
+            >
+                <FileTextIcon size={12} aria-hidden="true" />
+                {messages.spec.markdown}
+            </Badge>
+        )}
+    </div>
+    {title && (
+        <div class="spec-prose">
+            <h1 id={title.id}>
+                {title.text}
+                {title.id && (
+                    <a href={`#${title.id}`} aria-label={format(messages.spec.linkTo, { title: title.text })}>
+                        <LinkIcon size={20} stroke-width="2" aria-hidden="true" />
+                    </a>
+                )}
+            </h1>
+        </div>
+    )}
+    {notice && (
+        <div
+            role="note"
+            data-pagefind-ignore
+            class:list={[
+                "text-ui mb-6 flex items-start gap-2.5 border-l-2 pl-3 leading-[1.5]",
+                title ? "mt-0" : "mt-4",
+                tone === "warn" ? "border-accent-line" : "border-line",
+            ]}
+        >
+            <NoticeIcon
+                size={15}
+                stroke-width={2}
+                aria-hidden="true"
+                class={tone === "warn" ? "text-accent-fg mt-[3px] shrink-0" : "text-muted mt-[3px] shrink-0"}
+            />
+            <p class="my-0">
+                {notice.message}
+                {notice.link && (
+                    <>
+                        {" "}
+                        <a
+                            href={notice.link.href}
+                            class="focus-ring rounded-sm font-medium underline decoration-current/55 decoration-1 underline-offset-[.18em] hover:decoration-current"
+                        >
+                            {notice.link.label}
+                        </a>
+                    </>
+                )}
+            </p>
+        </div>
+    )}
+</header>

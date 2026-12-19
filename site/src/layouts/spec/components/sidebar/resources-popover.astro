@@ -1,0 +1,79 @@
+---
+import IconButton from "@lib/components/icon-button.astro";
+import ResourceRow from "@lib/components/resource-row.astro";
+import { PackageIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+import { getSidebarResourceGroups } from "@lib/resources";
+import type { SpecPage } from "@lib/specs/pages";
+
+type Props = {
+    version: string;
+    lang: string;
+    pages: SpecPage[];
+};
+
+const { version, lang, pages } = Astro.props;
+const messages = getMessages(lang);
+const groups = getSidebarResourceGroups(version, lang, pages);
+---
+
+<div class="relative flex" data-resources-popover>
+    <span class="inline-flex" title={messages.common.resources}>
+        <IconButton label={messages.common.resources} aria-controls="resources-popover" data-resources-trigger>
+            <PackageIcon size={20} aria-hidden="true" />
+        </IconButton>
+    </span>
+    <div
+        id="resources-popover"
+        data-resources-panel
+        data-state="closed"
+        class="border-line bg-raised shadow-overlay absolute bottom-[calc(100%+8px)] -left-2 z-30 w-[308px] max-w-[calc(100vw-16px)] rounded-lg border data-[state=closed]:hidden"
+    >
+        <div class="flex flex-col gap-3 p-2">
+            {groups.map((group) => (
+                <div>
+                    <h3 class="section-label px-2">{group.title}</h3>
+                    <ul class="mt-1 flex flex-col gap-0.5">
+                        {group.rows.map((row) => (
+                            <ResourceRow row={row} surface="raised" />
+                        ))}
+                    </ul>
+                </div>
+            ))}
+        </div>
+    </div>
+</div>
+
+<script>
+    import { createDisclosure } from "../../../../lib/ui/disclosure";
+
+    const root = document.querySelector<HTMLElement>("[data-resources-popover]");
+    const trigger = root?.querySelector<HTMLButtonElement>("[data-resources-trigger]");
+    const panel = root?.querySelector<HTMLElement>("[data-resources-panel]");
+
+    if (trigger && panel) {
+        const disclosure = createDisclosure({
+            trigger,
+            panel,
+            closeOnOutsideClick: true,
+            closeOnEscape: true,
+            restoreFocus: true,
+            closeOnLinkClick: true,
+        });
+        trigger.addEventListener("click", () => disclosure.toggle());
+        // Handle Escape before the mobile drawer's own bubble listener, so closing the popover on mobile keeps the
+        // drawer open and returns focus to the trigger inside it.
+        document.addEventListener(
+            "keydown",
+            (event) => {
+                if (event.key !== "Escape" || event.defaultPrevented || !disclosure.isOpen()) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                disclosure.close();
+            },
+            true
+        );
+    }
+</script>

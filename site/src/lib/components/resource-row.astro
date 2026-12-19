@@ -3,17 +3,20 @@ import type { ResourceRow } from "@lib/resources";
 
 type Props = {
     row: ResourceRow;
+    // Rows on a raised surface (such as a popover) hover with the raised fill instead of the page fill.
+    surface?: "page" | "raised";
     class?: string;
 };
 
-const { row, class: className } = Astro.props;
+const { row, surface = "page", class: className } = Astro.props;
+const hoverClass = surface === "raised" ? "hover:bg-fill-raised" : "hover:bg-fill";
 ---
 
 {row.kind === "file" ? (
     <li class:list={[className]}>
         <a
             href={row.href}
-            class="row hover:bg-fill focus-ring flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+            class:list={["row focus-ring flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1", hoverClass]}
         >
             <span class="min-w-0 flex-auto truncate" title={row.label}>
                 {row.label}

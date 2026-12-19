@@ -155,6 +155,8 @@ export const en = {
     spec: {
         closeMenu: "Close menu",
         openMenu: "Open menu",
+        specification: "Specification",
+        onThisPage: "On this page",
         contentsLabel: "Specification contents",
         toggleTreeItem: "Toggle {label}",
         viewSource: "View source",

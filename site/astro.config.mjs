@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
 import tailwindcss from "@tailwindcss/vite";
+import { rehypeRemoveLeadingH1 } from "./plugins/rehype/removeLeadingH1.ts";
 import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.ts";
 import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.ts";
 import { rehypeCodeCopy } from "./plugins/rehype/codeCopy.ts";
@@ -26,6 +27,7 @@ export default defineConfig({
         processor: unified({
             rehypePlugins: [
                 rehypeHeadingIds,
+                rehypeRemoveLeadingH1,
                 [rehypeRewriteLinks, specFiles],
                 [
                     rehypeSelfLinkHeadings,

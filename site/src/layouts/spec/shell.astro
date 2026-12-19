@@ -8,22 +8,26 @@ import BaseShell from "../_base.astro";
 import BackToTop from "./components/back-to-top.astro";
 import CodeCopy from "@lib/components/code/code-copy.astro";
 import { SearchDialog } from "@lib/components/search";
+import { InlineToc, PageRail } from "@lib/components/toc";
 import MobileHeader from "./components/mobile-header.astro";
 import PageFooter from "./components/page-footer.astro";
-import PageMeta from "./components/page-meta.astro";
+import PageHeader from "./components/page-header.astro";
 import Sidebar from "./components/sidebar.astro";
-import VersionNotice from "./components/version-notice.astro";
 import { getSpecNotice } from "@lib/specs/notices";
-import { getAllPages, getPageHeadings, getPageMarkdownUrl, getVersionPages, type SpecPage } from "@lib/specs/pages";
-import { isDraftSpecVersion } from "@lib/specs/versions";
+import { getAllPages, getPageMarkdownUrl, getVersionPages, type SpecPage } from "@lib/specs/pages";
+import { isDraftSpecVersion, summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
     page: SpecPage;
     headings: MarkdownHeading[];
     seo: Seo;
+    // Page title for generated pages such as the grammar page. Markdown pages use their first h1 heading.
+    title?: string;
+    // "wide" lets a page such as the grammar page use the full main column instead of the reading width.
+    width?: "prose" | "wide";
 };
 
-const { page, headings, seo } = Astro.props;
+const { page, headings, seo, title: titleOverride, width = "prose" } = Astro.props;
 const messages = getMessages(page.lang);
 const description = format(messages.spec.description, { title: page.label, version: page.version });
 const allPages = await getAllPages();
@@ -32,18 +36,25 @@ const currentIndex = versionPages.findIndex((entry) => entry.page === page.page)
 const previous = currentIndex > 0 ? versionPages[currentIndex - 1] : undefined;
 const next = currentIndex >= 0 ? versionPages[currentIndex + 1] : undefined;
 
-// Every page of the version with its headings, for the sidebar.
-const sidebarPages = await Promise.all(
-    versionPages.map(async (entry) => ({
-        page: entry,
-        headings: entry.page === page.page ? headings : await getPageHeadings(entry),
-    }))
-);
+// Markdown pages carry their title as the first h1, which the rehype step removes from the rendered content; the
+// shell renders it between the eyebrow and the notice strip using the heading's text and slug.
+const titleHeading = headings.find((heading) => heading.depth === 1);
+const titleText = titleOverride ?? titleHeading?.text;
+const titleId =
+    titleHeading && (titleOverride === undefined || titleOverride === titleHeading.text)
+        ? titleHeading.slug
+        : undefined;
+const title = titleText ? { text: titleText, id: titleId } : undefined;
 
 const notice = getSpecNotice(page, allPages);
 const isDraft = isDraftSpecVersion(page.version);
+const latest = summarizeSpecVersions(allPages.map((entry) => entry.version)).latest;
+const isLatest = page.version === latest;
+const noticeTone = isDraft || !isLatest ? "warn" : "info";
+const versionBadge = isDraft ? messages.badges.wip : isLatest ? messages.badges.latest : undefined;
 const markdownUrl = getPageMarkdownUrl(page);
 const markdownHref = markdownUrl ? new URL(markdownUrl, Astro.site).href : undefined;
+const mainWidthClass = width === "wide" ? "max-w-6xl" : "max-w-[calc(72ch+4rem)]";
 ---
 
 <BaseShell
@@ -57,25 +68,30 @@ const markdownHref = markdownUrl ? new URL(markdownUrl, Astro.site).href : undef
         {isDraft && <meta name="robots" content="noindex" />}
         {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
     </Fragment>
-    <div class="grid grid-cols-1 bg-inherit lg:grid-cols-[minmax(0px,1fr)_auto]">
+    <div class="grid grid-cols-1 bg-inherit lg:grid-cols-[18rem_minmax(0px,1fr)] xl:grid-cols-[18rem_minmax(0px,1fr)_228px]">
+        <Sidebar page={page} pages={versionPages} allPages={allPages} />
         <MobileHeader
             pageLabel={page.label}
             firstSection={headings.find((heading) => heading.depth > 1)?.text}
             lang={page.lang}
         />
-        <main class="mx-auto w-full max-w-[calc(72ch+4rem)] px-8 pb-4 outline-none" tabindex="-1" data-pagefind-body>
+        <main
+            class:list={["mx-auto w-full min-w-0 px-8 pb-4 outline-none", mainWidthClass]}
+            tabindex="-1"
+            data-pagefind-body
+        >
             <span hidden data-pagefind-meta={`label:${page.label}`}></span>
             <span hidden data-pagefind-meta={`version:${page.version}`}></span>
             <span hidden data-pagefind-filter={`version:${page.version}`}></span>
-            <VersionNotice notice={notice} />
-            <PageMeta page={page} />
+            <PageHeader page={page} title={title} notice={notice} tone={noticeTone} versionBadge={versionBadge} />
+            <InlineToc headings={headings} lang={page.lang} />
             <div class="spec-prose">
                 <slot />
             </div>
             <PageFooter page={page} previous={previous} next={next} />
         </main>
+        <PageRail headings={headings} lang={page.lang} />
         <BackToTop lang={page.lang} />
-        <Sidebar page={page} pages={sidebarPages} allPages={allPages} />
     </div>
     <CodeCopy />
     <SearchDialog lang={page.lang} version={page.version} />

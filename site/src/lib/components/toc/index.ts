@@ -1,2 +1,2 @@
-export { default as SpecTree } from "./spec-tree.astro";
-export type { SpecTreeNode, VersionPage } from "./tree";
+export { default as InlineToc } from "./inline-toc.astro";
+export { default as PageRail } from "./page-rail.astro";
