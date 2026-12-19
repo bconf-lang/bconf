@@ -2,7 +2,7 @@
 import Badge from "@lib/components/badge.astro";
 import SiteControls from "@lib/components/site-controls.astro";
 import { getMessages } from "@lib/locale";
-import { AUTHOR, ISSUES_URL, REPO_URL } from "@lib/config";
+import { ISSUES_URL, REPO_URL } from "@lib/config";
 import { DEFAULT_LOCALE } from "@lib/locale/locales";
 import { homeUrl, specUrl, specsIndexUrl, versionFileUrl } from "@lib/urls";
 import { getSpecLanguage, getVersionsForLang } from "@lib/specs/entries";
@@ -124,8 +124,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
             <p class="text-sm sm:text-base">
                 {messages.footer.createdBy}{" "}
-                <a class="focus-ring rounded-sm font-medium whitespace-nowrap underline" href={AUTHOR.url}>
-                    {AUTHOR.name}
+                <a class="focus-ring rounded-sm font-medium whitespace-nowrap underline" href="https://brodz.dev">
+                    Brody Neumann
                 </a>
             </p>
             <SiteControls surface="accent" />
