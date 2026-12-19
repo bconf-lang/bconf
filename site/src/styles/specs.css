@@ -1,31 +1,21 @@
 @import "./global.css";
 
 /*
-    Keep the page at a readable line length and centre it in the space beside the sidebar. The notice and footer share
-    the column, so their edges line up with the text.
+    Long-form spec text: rendered Markdown and the grammar page. Every rule is scoped to `.spec-prose` so component
+    markup in the shell is never restyled by prose rules, and most of the rhythm follows S3b.
 */
-main {
-    width: 100%;
-    max-width: calc(85ch + 4rem);
-    margin-inline: auto;
-}
+.spec-prose {
+    color: var(--fg);
+    font-size: 1rem;
+    line-height: 1.65;
 
-main {
-    h1[id],
-    h2[id],
-    h3[id],
-    h4[id],
-    h5[id],
-    h6[id] {
-        @apply flex items-center gap-2;
-
-        &:hover > a {
-            @apply inline;
-        }
-
-        & > a {
-            @apply hidden text-inherit no-underline;
-        }
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        @apply text-fg flex items-center gap-2 font-bold;
     }
 
     h1,
@@ -34,45 +24,229 @@ main {
     h4,
     h5,
     h6 {
-        @apply scroll-mt-16 lg:scroll-mt-4;
-    }
-
-    h1 {
-        @apply my-6 text-3xl font-bold;
-    }
-
-    h2 {
-        @apply my-5 text-2xl font-bold;
-    }
-
-    h3 {
-        @apply my-5 text-xl font-bold;
-    }
-
-    h4,
-    h5,
-    h6 {
-        @apply my-4 text-lg font-bold;
-    }
-
-    p,
-    pre {
-        @apply my-4;
-    }
-
-    ul {
-        @apply list-disc pl-8;
-    }
-
-    li {
-        @apply my-2;
-
-        &:last-of-type {
-            @apply mb-4;
+        &[id] {
+            scroll-margin-top: 4rem;
         }
     }
 
+    h1 {
+        margin: 1rem 0 1.25rem;
+        font-size: 2rem;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+    }
+
+    h2 {
+        margin: 2.5rem 0 0.75rem;
+        font-size: 1.5rem;
+        letter-spacing: -0.01em;
+        line-height: 1.3;
+    }
+
+    h3 {
+        margin: 1.75rem 0 0.5rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.35;
+    }
+
+    h4 {
+        margin: 1.25rem 0 0.375rem;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.45;
+    }
+
+    h5 {
+        margin: 1.25rem 0 0.375rem;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    h6 {
+        margin: 1rem 0 0.25rem;
+        color: var(--muted);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    p {
+        margin: 0 0 1.25rem;
+    }
+
+    strong {
+        font-weight: 600;
+    }
+
+    em {
+        font-style: italic;
+    }
+
     a {
-        @apply underline;
+        /* Preflight already inherits link colour; keep links in prose text-coloured and underlined by default. */
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.18em;
+        transition: text-decoration-color 120ms var(--ease-standard);
+        @apply focus-ring;
+
+        &:hover {
+            text-decoration-color: currentColor;
+        }
+    }
+
+    ul {
+        margin: 0 0 1.25rem;
+        padding-left: 1.375rem;
+        list-style: disc;
+
+        ul,
+        ol {
+            margin: 0.375rem 0;
+        }
+    }
+
+    ol {
+        margin: 0 0 1.25rem;
+        padding-left: 1.375rem;
+        list-style: decimal;
+
+        ul,
+        ol {
+            margin: 0.375rem 0;
+        }
+    }
+
+    li {
+        margin: 0.375rem 0;
+        padding-left: 0.125rem;
+
+        &::marker {
+            color: var(--muted);
+        }
+    }
+
+    hr {
+        margin: 2.25rem 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+    }
+
+    blockquote {
+        margin: 0 0 1.25rem;
+        padding: 0.125rem 0 0.125rem 1rem;
+        border-left: 3px solid var(--accent-line);
+        color: var(--muted);
+
+        p {
+            margin: 0;
+        }
+    }
+
+    table {
+        width: 100%;
+        margin: 0 0 1.25rem;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+        line-height: 1.55;
+    }
+
+    th,
+    td {
+        padding: 0.5rem 0.75rem 0.5rem 0;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+
+        &:last-child {
+            padding-right: 0;
+        }
+    }
+
+    th {
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.4;
+        vertical-align: bottom;
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    td code {
+        padding: 0.08em 0.32em;
+        font-size: 0.8em;
+    }
+
+    /* Heading self-links stay in the tab order; hidden until hover or focus, quiet on touch screens. */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        &[id] {
+            & > a {
+                display: inline-flex;
+                flex: none;
+                border-radius: var(--radius-sm);
+                color: inherit;
+                text-decoration: none;
+                opacity: 0;
+                transition:
+                    opacity 150ms var(--ease-standard),
+                    color 150ms var(--ease-standard);
+                @apply focus-ring;
+
+                &:hover {
+                    color: var(--accent-fg);
+                }
+            }
+
+            &:hover > a,
+            &:focus-within > a,
+            & > a:focus-visible {
+                opacity: 1;
+            }
+        }
+    }
+
+    /* The same fading cue as grammar rules, so heading deep links behave alike. */
+    :is(h2, h3, h4):target:not(.abnf-rule-title):not(.abnf-section-title) {
+        border-radius: var(--radius-md);
+        animation: prose-target-fade 2.4s ease-out both;
+    }
+}
+
+@media (min-width: 64rem) {
+    .spec-prose :is(h1, h2, h3, h4, h5, h6)[id] {
+        scroll-margin-top: 1rem;
+    }
+}
+
+@media (hover: none) {
+    .spec-prose :is(h1, h2, h3, h4, h5, h6)[id] > a {
+        opacity: 0.55;
+    }
+}
+
+@keyframes prose-target-fade {
+    from {
+        background-color: var(--accent-soft);
+    }
+
+    to {
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spec-prose :is(h2, h3, h4):target:not(.abnf-rule-title):not(.abnf-section-title) {
+        animation: none;
     }
 }

@@ -48,7 +48,7 @@ function renderTokens(tokens: AbnfToken[]): string {
                 return escapeHtml(token.text);
             }
             if (token.kind === "reference" && token.target) {
-                return `<a href="${escapeHtml(token.target.href)}" title="${escapeHtml(token.target.title)}" class="hover:text-accent-fg">${escapeHtml(token.text)}</a>`;
+                return `<a href="${escapeHtml(token.target.href)}" title="${escapeHtml(token.target.title)}" class="abnf-ref">${escapeHtml(token.text)}</a>`;
             }
             const className = tokenClass(token.kind);
             const text = escapeHtml(token.text);
@@ -75,7 +75,7 @@ function renderTokens(tokens: AbnfToken[]): string {
             rule.usedBy.map((name, index) => (
                 <>
                     {index > 0 && ", "}
-                    <a href={`#${name}`} class="text-fg hover:text-accent-fg">
+                    <a href={`#${name}`} class="abnf-used-by-link">
                         {name}
                     </a>
                 </>
