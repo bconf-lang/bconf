@@ -8,12 +8,16 @@ on:
         paths:
             - "site/**"
             - "versions/**"
+            - "LICENSE"
+            - "logos/**"
             - ".github/workflows/check.yaml"
     push:
         branches: [main]
         paths:
             - "site/**"
             - "versions/**"
+            - "LICENSE"
+            - "logos/**"
             - ".github/workflows/check.yaml"
 
 permissions:

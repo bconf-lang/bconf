@@ -7,6 +7,8 @@ on:
         paths:
             - "site/**"
             - "versions/**"
+            - "LICENSE"
+            - "logos/**"
             - ".github/workflows/deploy.yaml"
     workflow_dispatch:
 
