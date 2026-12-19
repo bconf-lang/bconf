@@ -10,6 +10,7 @@ type Props<Tag extends HTMLTag = HTMLTag> = Polymorphic<{
     size?: IconButtonSize;
     surface?: IconButtonSurface;
     class?: string;
+    hidden?: boolean;
 }>;
 
 const { as: Component = "button", class: className, label, size = "md", surface = "page", ...props } = Astro.props;

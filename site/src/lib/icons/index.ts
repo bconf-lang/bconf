@@ -19,6 +19,8 @@ export { default as MenuIcon } from "./menu.astro";
 export { default as MoonIcon } from "./moon.astro";
 export { default as LaptopIcon } from "./laptop.astro";
 export { default as PackageIcon } from "./package.astro";
+export { default as PauseIcon } from "./pause.astro";
+export { default as PlayIcon } from "./play.astro";
 export { default as ScaleIcon } from "./scale.astro";
 export { default as SearchIcon } from "./search.astro";
 export { default as SunlightIcon } from "./sunlight.astro";

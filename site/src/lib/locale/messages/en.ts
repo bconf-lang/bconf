@@ -56,6 +56,8 @@ export const en = {
             lead: "Short examples, each with the bconf source and the plain data it resolves to.",
             note: "Output is shown as JSON; key order is up to the implementation.",
             tabsLabel: "Tour topics",
+            pauseLabel: "Pause the tour",
+            playLabel: "Play the tour",
             outputLabel: "Resolved output",
             outputFormat: "JSON",
             readMore: "Read more",

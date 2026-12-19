@@ -1,8 +1,9 @@
 ---
 import { Code } from "astro:components";
 import CodeExample from "@lib/components/code-example.astro";
+import IconButton from "@lib/components/icon-button.astro";
 import { bconfThemes } from "@lib/code/themes";
-import { ArrowRightIcon } from "@lib/icons";
+import { ArrowRightIcon, PauseIcon, PlayIcon } from "@lib/icons";
 import { format, getMessages } from "@lib/locale";
 import { parseInlineCode } from "@lib/utils/inline-code";
 import { tourPanelId, tourTabId, type TourCardData } from "../content";
@@ -42,9 +43,9 @@ const items = cards.map((card, index) => {
         class="tour border-line bg-raised shadow-raised mt-5 grid overflow-hidden rounded-[10px] border md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]"
         data-tour
     >
-        <div class="relative min-w-0">
+        <div class="relative flex min-w-0 flex-col">
             <nav
-                class="tour-tablist bg-fill-raised border-line flex flex-nowrap gap-1.5 overflow-x-auto border-b p-2.5 md:h-full md:flex-col md:gap-0.5 md:overflow-visible md:border-r md:border-b-0 md:px-2 md:py-2.5"
+                class="tour-tablist bg-fill-raised border-line flex flex-nowrap gap-1.5 overflow-x-auto border-b p-2.5 md:min-h-0 md:flex-1 md:flex-col md:gap-0.5 md:overflow-visible md:border-r md:border-b-0 md:px-2 md:py-2.5"
                 aria-label={tour.tabsLabel}
             >
                 {items.map((item) => (
@@ -63,6 +64,24 @@ const items = cards.map((card, index) => {
                 class="tour-fade pointer-events-none absolute inset-y-0 right-0 w-10 md:hidden"
                 aria-hidden="true"
             ></span>
+            <div class="pointer-events-none absolute inset-y-0 right-2 flex items-center md:pointer-events-auto md:static md:mt-auto md:p-2 md:pt-0">
+                <IconButton
+                    label={tour.pauseLabel}
+                    size="sm"
+                    class="tour-toggle pointer-events-auto"
+                    data-tour-toggle
+                    data-pause-label={tour.pauseLabel}
+                    data-play-label={tour.playLabel}
+                    hidden
+                >
+                    <span class="inline-flex" data-tour-icon="pause">
+                        <PauseIcon size={14} aria-hidden="true" />
+                    </span>
+                    <span class="inline-flex" data-tour-icon="play" hidden>
+                        <PlayIcon size={14} aria-hidden="true" />
+                    </span>
+                </IconButton>
+            </div>
         </div>
 
         <div class="min-w-0">
@@ -169,6 +188,21 @@ const items = cards.map((card, index) => {
         color: var(--accent-fg);
     }
 
+    .tour[data-tour-rotating] .tour-tab[aria-selected="true"] {
+        background-image:
+            linear-gradient(var(--accent-line), var(--accent-line)),
+            linear-gradient(
+                color-mix(in srgb, var(--accent-line) 22%, transparent),
+                color-mix(in srgb, var(--accent-line) 22%, transparent)
+            );
+        background-position:
+            left bottom,
+            left bottom;
+        background-size:
+            calc(var(--tour-progress, 0) * 100%) 2px,
+            100% 2px;
+    }
+
     @media (min-width: 48rem) {
         .tour-tab {
             padding: 0.5rem 0.75rem;
@@ -178,6 +212,25 @@ const items = cards.map((card, index) => {
         .tour-tab[aria-selected="true"] {
             background-position: left;
             background-size: 3px 100%;
+        }
+
+        .tour[data-tour-rotating] .tour-tab[aria-selected="true"] {
+            background-position:
+                left top,
+                left top;
+            background-size:
+                3px calc(var(--tour-progress, 0) * 100%),
+                3px 100%;
+        }
+    }
+
+    @media (width < 48rem) {
+        .tour[data-tour-rotating] .tour-tablist {
+            padding-right: 2.75rem;
+        }
+
+        .tour[data-tour-rotating] .tour-fade {
+            right: 2.25rem;
         }
     }
 
@@ -219,159 +272,331 @@ const items = cards.map((card, index) => {
     .tour-io .code-block {
         margin-block: 0;
     }
+
+    .tour-toggle[hidden],
+    .tour-toggle [hidden] {
+        display: none !important;
+    }
 </style>
 
-<script is:inline>
-    (() => {
-        const roots = document.querySelectorAll("[data-tour]");
-        for (const root of roots) {
-            const tablist = root.querySelector(".tour-tablist");
-            const tabs = Array.from(root.querySelectorAll(".tour-tab"));
-            const panels = Array.from(root.querySelectorAll(".tour-panel"));
-            if (!tablist || !tabs.length || tabs.length !== panels.length) {
-                continue;
-            }
+<script>
+    import {
+        canCount,
+        createTourRotation,
+        pauseTour,
+        stopTour,
+        suspendTour,
+        tickTour,
+        tourProgress,
+        type TourGates,
+    } from "../tour-rotation";
 
-            tablist.setAttribute("role", "tablist");
-            if (!tablist.getAttribute("aria-label")) {
-                tablist.setAttribute("aria-label", "Tour topics");
-            }
-            tabs.forEach((tab, index) => {
-                const panel = panels[index];
-                tab.setAttribute("role", "tab");
-                tab.setAttribute("aria-controls", panel.id);
-                tab.setAttribute("aria-selected", "false");
-                tab.setAttribute("tabindex", "-1");
-                panel.setAttribute("role", "tabpanel");
-                panel.setAttribute("aria-labelledby", tab.id);
-            });
+    const RIGHT_CONTROL_INSET = 40;
 
-            const isVertical = () => getComputedStyle(tablist).flexDirection === "column";
-            const syncOrientation = () =>
-                tablist.setAttribute("aria-orientation", isVertical() ? "vertical" : "horizontal");
-
-            const updateFade = () => {
-                const atEnd = tablist.scrollLeft + tablist.clientWidth >= tablist.scrollWidth - 4;
-                root.toggleAttribute("data-scroll-end", atEnd);
-            };
-
-            // Keep the active tab visible in the sideways-scrolling phone row without scrolling the page.
-            const revealTab = (tab) => {
-                if (isVertical() || tablist.scrollWidth <= tablist.clientWidth + 1) {
-                    return;
-                }
-                const listRect = tablist.getBoundingClientRect();
-                const tabRect = tab.getBoundingClientRect();
-                if (tabRect.left < listRect.left) {
-                    tablist.scrollLeft -= listRect.left - tabRect.left + 8;
-                } else if (tabRect.right > listRect.right) {
-                    tablist.scrollLeft += tabRect.right - listRect.right + 8;
-                }
-            };
-
-            let current = 0;
-            const select = (index, options = {}) => {
-                current = (index + tabs.length) % tabs.length;
-                tabs.forEach((tab, tabIndex) => {
-                    const active = tabIndex === current;
-                    tab.setAttribute("aria-selected", active ? "true" : "false");
-                    tab.setAttribute("tabindex", active ? "0" : "-1");
-                    panels[tabIndex].hidden = !active;
-                });
-                if (options.focus) {
-                    tabs[current].focus();
-                }
-                if (options.hash) {
-                    try {
-                        history.replaceState(null, "", "#" + panels[current].id);
-                    } catch {
-                        // A browser that refuses replaceState still keeps the tabs working.
-                    }
-                }
-                revealTab(tabs[current]);
-                updateFade();
-            };
-
-            const move = (index) => select(index, { focus: true, hash: true });
-
-            tabs.forEach((tab, index) => {
-                tab.addEventListener("click", (event) => {
-                    // Let modified clicks open the topic's link in a new tab or window as usual.
-                    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                        return;
-                    }
-                    event.preventDefault();
-                    // Safari does not focus links on click; focus the tab so Tab continues from it.
-                    select(index, { focus: true, hash: true });
-                });
-                tab.addEventListener("keydown", (event) => {
-                    const vertical = isVertical();
-                    let handled = true;
-                    if (event.key === "ArrowDown" && vertical) {
-                        move(current + 1);
-                    } else if (event.key === "ArrowUp" && vertical) {
-                        move(current - 1);
-                    } else if (event.key === "ArrowRight" && !vertical) {
-                        move(current + 1);
-                    } else if (event.key === "ArrowLeft" && !vertical) {
-                        move(current - 1);
-                    } else if (event.key === "Home") {
-                        move(0);
-                    } else if (event.key === "End") {
-                        move(tabs.length - 1);
-                    } else if (event.key === " " || event.key === "Spacebar") {
-                        select(index, { hash: true });
-                    } else {
-                        handled = false;
-                    }
-                    if (handled) {
-                        event.preventDefault();
-                    }
-                });
-            });
-
-            const readHash = () => {
-                try {
-                    return decodeURIComponent(location.hash.slice(1));
-                } catch {
-                    return location.hash.slice(1);
-                }
-            };
-            const indexForHash = (hash) => panels.findIndex((panel) => panel.id === hash);
-
-            let initial = 0;
-            let fromHash = false;
-            const hash = readHash();
-            if (hash) {
-                const index = indexForHash(hash);
-                if (index !== -1) {
-                    initial = index;
-                    fromHash = true;
-                }
-            }
-            syncOrientation();
-            select(initial);
-            if (fromHash) {
-                panels[initial].scrollIntoView({ block: "start" });
-            }
-
-            window.addEventListener("resize", () => {
-                syncOrientation();
-                revealTab(tabs[current]);
-                updateFade();
-            });
-            window.addEventListener("hashchange", () => {
-                const index = indexForHash(readHash());
-                if (index === -1) {
-                    return;
-                }
-                if (index !== current) {
-                    select(index);
-                }
-                revealTab(tabs[index]);
-                panels[index].scrollIntoView({ block: "start" });
-            });
-            tablist.addEventListener("scroll", updateFade, { passive: true });
+    const roots = document.querySelectorAll<HTMLElement>("[data-tour]");
+    for (const root of roots) {
+        const tablist = root.querySelector<HTMLElement>(".tour-tablist");
+        const tabs = Array.from(root.querySelectorAll<HTMLElement>(".tour-tab"));
+        const panels = Array.from(root.querySelectorAll<HTMLElement>(".tour-panel"));
+        const toggle = root.querySelector<HTMLButtonElement>("[data-tour-toggle]");
+        if (!tablist || !tabs.length || tabs.length !== panels.length) {
+            continue;
         }
-    })();
+
+        tablist.setAttribute("role", "tablist");
+        if (!tablist.getAttribute("aria-label")) {
+            tablist.setAttribute("aria-label", "Tour topics");
+        }
+        tabs.forEach((tab, index) => {
+            const panel = panels[index];
+            tab.setAttribute("role", "tab");
+            tab.setAttribute("aria-controls", panel.id);
+            tab.setAttribute("aria-selected", "false");
+            tab.setAttribute("tabindex", "-1");
+            panel.setAttribute("role", "tabpanel");
+            panel.setAttribute("aria-labelledby", tab.id);
+        });
+
+        const isVertical = () => getComputedStyle(tablist).flexDirection === "column";
+        const syncOrientation = () =>
+            tablist.setAttribute("aria-orientation", isVertical() ? "vertical" : "horizontal");
+
+        const updateFade = () => {
+            const atEnd = tablist.scrollLeft + tablist.clientWidth >= tablist.scrollWidth - 4;
+            root.toggleAttribute("data-scroll-end", atEnd);
+        };
+
+        // Keep the active tab visible in the sideways-scrolling phone row without scrolling the page.
+        const revealTab = (tab: HTMLElement) => {
+            if (isVertical() || tablist.scrollWidth <= tablist.clientWidth + 1) {
+                return;
+            }
+            const overlay = root.hasAttribute("data-tour-rotating") ? RIGHT_CONTROL_INSET : 0;
+            const listRect = tablist.getBoundingClientRect();
+            const tabRect = tab.getBoundingClientRect();
+            if (tabRect.left < listRect.left) {
+                tablist.scrollLeft -= listRect.left - tabRect.left + 8;
+            } else if (tabRect.right > listRect.right - overlay) {
+                tablist.scrollLeft += tabRect.right - (listRect.right - overlay) + 8;
+            }
+        };
+
+        let current = 0;
+        const select = (index: number, options: { focus?: boolean; hash?: boolean } = {}) => {
+            current = (index + tabs.length) % tabs.length;
+            tabs.forEach((tab, tabIndex) => {
+                const active = tabIndex === current;
+                tab.setAttribute("aria-selected", active ? "true" : "false");
+                tab.setAttribute("tabindex", active ? "0" : "-1");
+                panels[tabIndex].hidden = !active;
+            });
+            if (options.focus) {
+                tabs[current].focus();
+            }
+            if (options.hash) {
+                try {
+                    history.replaceState(null, "", "#" + panels[current].id);
+                } catch {
+                    // A browser that refuses replaceState still keeps the tabs working.
+                }
+            }
+            revealTab(tabs[current]);
+            updateFade();
+        };
+
+        const move = (index: number) => select(index, { focus: true, hash: true });
+
+        const readHash = () => {
+            try {
+                return decodeURIComponent(location.hash.slice(1));
+            } catch {
+                return location.hash.slice(1);
+            }
+        };
+        const indexForHash = (hash: string) => panels.findIndex((panel) => panel.id === hash);
+
+        let initial = 0;
+        let fromHash = false;
+        const hash = readHash();
+        if (hash) {
+            const index = indexForHash(hash);
+            if (index !== -1) {
+                initial = index;
+                fromHash = true;
+            }
+        }
+        syncOrientation();
+        select(initial);
+        if (fromHash) {
+            panels[initial].scrollIntoView({ block: "start" });
+        }
+
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let active = false;
+        let timer = createTourRotation();
+        let rafId = 0;
+        const gates: TourGates = {
+            inView: false,
+            pageVisible: document.visibilityState === "visible",
+            pointerOver: false,
+            focusWithin: false,
+        };
+
+        const stopRaf = () => {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+        };
+
+        const renderProgress = () => {
+            root.style.setProperty("--tour-progress", String(tourProgress(timer)));
+        };
+
+        const updateToggle = () => {
+            if (!toggle) {
+                return;
+            }
+            const label = timer.paused
+                ? (toggle.dataset.playLabel ?? "Play the tour")
+                : (toggle.dataset.pauseLabel ?? "Pause the tour");
+            toggle.setAttribute("aria-label", label);
+            const pauseIcon = toggle.querySelector<HTMLElement>('[data-tour-icon="pause"]');
+            const playIcon = toggle.querySelector<HTMLElement>('[data-tour-icon="play"]');
+            if (pauseIcon) {
+                pauseIcon.hidden = timer.paused;
+            }
+            if (playIcon) {
+                playIcon.hidden = !timer.paused;
+            }
+        };
+
+        const frame = (now: number) => {
+            rafId = 0;
+            if (!active) {
+                return;
+            }
+            const result = tickTour(timer, now, gates);
+            timer = result.rotation;
+            renderProgress();
+            if (result.advance) {
+                select(current + 1);
+            }
+            if (result.counting) {
+                rafId = requestAnimationFrame(frame);
+            }
+        };
+
+        const syncRotation = () => {
+            if (!active) {
+                return;
+            }
+            if (!canCount(timer, gates)) {
+                stopRaf();
+                timer = suspendTour(timer);
+                return;
+            }
+            if (!rafId) {
+                rafId = requestAnimationFrame(frame);
+            }
+        };
+
+        const stopAutoAdvance = () => {
+            if (!active) {
+                return;
+            }
+            active = false;
+            stopRaf();
+            timer = stopTour(timer);
+            root.removeAttribute("data-tour-rotating");
+            root.style.removeProperty("--tour-progress");
+            if (toggle) {
+                toggle.hidden = true;
+            }
+        };
+
+        tabs.forEach((tab, index) => {
+            tab.addEventListener("click", (event) => {
+                // Let modified clicks open the topic's link in a new tab or window as usual.
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+                event.preventDefault();
+                stopAutoAdvance();
+                // Safari does not focus links on click; focus the tab so Tab continues from it.
+                select(index, { focus: true, hash: true });
+            });
+            tab.addEventListener("keydown", (event) => {
+                const vertical = isVertical();
+                let handled = true;
+                if (event.key === "ArrowDown" && vertical) {
+                    move(current + 1);
+                } else if (event.key === "ArrowUp" && vertical) {
+                    move(current - 1);
+                } else if (event.key === "ArrowRight" && !vertical) {
+                    move(current + 1);
+                } else if (event.key === "ArrowLeft" && !vertical) {
+                    move(current - 1);
+                } else if (event.key === "Home") {
+                    move(0);
+                } else if (event.key === "End") {
+                    move(tabs.length - 1);
+                } else if (event.key === " " || event.key === "Spacebar") {
+                    select(index, { hash: true });
+                } else {
+                    handled = false;
+                }
+                if (handled) {
+                    event.preventDefault();
+                    stopAutoAdvance();
+                }
+            });
+        });
+
+        const startAutoAdvance = () => {
+            if (!toggle || fromHash || reduceMotion.matches) {
+                return;
+            }
+            active = true;
+            root.setAttribute("data-tour-rotating", "");
+            toggle.hidden = false;
+            renderProgress();
+            updateToggle();
+
+            const observer = new IntersectionObserver(
+                (entries) => {
+                    for (const entry of entries) {
+                        gates.inView = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+                    }
+                    syncRotation();
+                },
+                { threshold: 0.5 }
+            );
+            observer.observe(root);
+
+            root.addEventListener("pointerenter", (event) => {
+                if (event.pointerType === "touch") {
+                    return;
+                }
+                gates.pointerOver = true;
+                syncRotation();
+            });
+            root.addEventListener("pointerleave", (event) => {
+                if (event.pointerType === "touch") {
+                    return;
+                }
+                gates.pointerOver = false;
+                syncRotation();
+            });
+
+            const updateFocusGate = (next: Node | null) => {
+                // The pause/play button sits inside the tour; keeping focus on it must not freeze the tour forever.
+                gates.focusWithin = next !== null && root.contains(next) && !(toggle !== null && toggle.contains(next));
+                syncRotation();
+            };
+            root.addEventListener("focusin", (event) => updateFocusGate(event.target as Node | null));
+            root.addEventListener("focusout", (event) => updateFocusGate(event.relatedTarget as Node | null));
+
+            document.addEventListener("visibilitychange", () => {
+                gates.pageVisible = document.visibilityState === "visible";
+                syncRotation();
+            });
+
+            reduceMotion.addEventListener("change", (event) => {
+                if (event.matches) {
+                    stopAutoAdvance();
+                }
+            });
+
+            toggle.addEventListener("click", () => {
+                if (!active) {
+                    return;
+                }
+                timer = pauseTour(timer, !timer.paused);
+                updateToggle();
+                syncRotation();
+            });
+        };
+
+        window.addEventListener("resize", () => {
+            syncOrientation();
+            revealTab(tabs[current]);
+            updateFade();
+        });
+        window.addEventListener("hashchange", () => {
+            const index = indexForHash(readHash());
+            if (index === -1) {
+                return;
+            }
+            stopAutoAdvance();
+            if (index !== current) {
+                select(index);
+            }
+            revealTab(tabs[index]);
+            panels[index].scrollIntoView({ block: "start" });
+        });
+        tablist.addEventListener("scroll", updateFade, { passive: true });
+
+        startAutoAdvance();
+    }
 </script>
