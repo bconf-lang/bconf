@@ -3,7 +3,7 @@ import { fileLang, type SpecFileOptions } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 
 // The same icons as src/lib/icons/clipboard.astro and src/lib/icons/check.astro, which
-// src/layouts/spec/components/code-copy-button.astro uses for the same button outside Markdown.
+// src/lib/components/code/code-copy-button.astro uses for the same button outside Markdown.
 const COPY_ICON = [
     { tagName: "rect", properties: { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1" } },
     { tagName: "path", properties: { d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" } },

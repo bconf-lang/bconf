@@ -26,7 +26,8 @@
         {
             "scope": "comment",
             "settings": {
-                "foreground": "#9C9780"
+                "foreground": "#9C9780",
+                "fontStyle": "italic"
             }
         },
         {

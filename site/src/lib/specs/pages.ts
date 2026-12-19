@@ -145,6 +145,10 @@ export function getPageHeadings(page: SpecPage): Promise<MarkdownHeading[]> {
 
         return (await render(page.spec.entry)).headings;
     })();
-    headingsCache.set(page.url, headings);
+    // Dev keeps no cache, so edited Markdown shows new headings without a restart. A failed read is not cached.
+    if (!import.meta.env.DEV) {
+        headingsCache.set(page.url, headings);
+        headings.catch(() => headingsCache.delete(page.url));
+    }
     return headings;
 }

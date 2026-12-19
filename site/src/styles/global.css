@@ -165,9 +165,13 @@ pre code {
  * rules pick the active theme's colour, background and font style.
  */
 pre.astro-code {
-    @apply bg-code!;
-    background-color: var(--shiki-light-bg, var(--code)) !important;
+    background-color: var(--shiki-light-bg, var(--code));
     color: var(--shiki-light, var(--fg));
+}
+
+/* Shiki makes code blocks focusable so they can be scrolled with the keyboard. */
+pre.astro-code {
+    @apply focus-ring;
 }
 
 pre.astro-code span {
@@ -178,7 +182,7 @@ pre.astro-code span {
 }
 
 [data-theme="dark"] pre.astro-code {
-    background-color: var(--shiki-dark-bg, var(--code)) !important;
+    background-color: var(--shiki-dark-bg, var(--code));
     color: var(--shiki-dark, var(--fg));
 }
 

@@ -217,7 +217,7 @@
     }
 
     /* The same fading cue as grammar rules, so heading deep links behave alike. */
-    :is(h2, h3, h4):target:not(.abnf-rule-title):not(.abnf-section-title) {
+    :is(h2, h3, h4, h5, h6):target:not(.abnf-rule-title):not(.abnf-section-title) {
         border-radius: var(--radius-md);
         animation: prose-target-fade 2.4s ease-out both;
     }
@@ -246,7 +246,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .spec-prose :is(h2, h3, h4):target:not(.abnf-rule-title):not(.abnf-section-title) {
+    .spec-prose :is(h2, h3, h4, h5, h6):target:not(.abnf-rule-title):not(.abnf-section-title) {
         animation: none;
     }
 }
