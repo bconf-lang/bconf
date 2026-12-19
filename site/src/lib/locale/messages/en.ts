@@ -53,7 +53,7 @@ export const en = {
         },
         tour: {
             heading: "A quick tour",
-            lead: "Nine short examples, each with the bconf source and the plain data it resolves to.",
+            lead: "Short examples, each with the bconf source and the plain data it resolves to.",
             note: "Output is shown as JSON; key order is up to the implementation.",
             tabsLabel: "Tour topics",
             outputLabel: "Resolved output",
