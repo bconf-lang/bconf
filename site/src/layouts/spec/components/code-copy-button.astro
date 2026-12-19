@@ -1,0 +1,26 @@
+---
+// The copy button for code blocks outside Markdown, such as the grammar rules. Put it after the `pre` inside a
+// `div.code-block`. Its markup matches what plugins/rehype/codeCopy.js adds to Markdown code blocks; code-copy.astro
+// styles it and handles the click.
+import { CheckIcon, ClipboardIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+
+type Props = {
+    lang: string;
+};
+
+const { lang } = Astro.props;
+const messages = getMessages(lang);
+---
+
+<button
+    type="button"
+    class="code-copy-button"
+    aria-label={messages.spec.copy.label}
+    aria-live="polite"
+    data-copied-label={messages.spec.copy.copied}
+    data-pagefind-ignore
+>
+    <ClipboardIcon size={16} stroke-width="2" aria-hidden="true" data-copy-icon="copy" />
+    <CheckIcon size={16} stroke-width="2" aria-hidden="true" data-copy-icon="copied" />
+</button>

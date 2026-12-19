@@ -1,11 +1,8 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
+import { parseSpecMarkdownPath, toPosix } from "./specPath.js";
 
 const ABSOLUTE_URL_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
-
-function toPosix(filePath) {
-    return filePath.split(path.sep).join("/");
-}
 
 function isFile(filePath) {
     return existsSync(filePath) && statSync(filePath).isFile();
@@ -13,24 +10,6 @@ function isFile(filePath) {
 
 function isRelativeHref(href) {
     return href.length > 0 && !href.startsWith("#") && !href.startsWith("/") && !ABSOLUTE_URL_PATTERN.test(href);
-}
-
-function parseSpecMarkdownPath(relativePath, locales, defaultLocale) {
-    const parts = relativePath.split("/");
-    const version = parts[0];
-    if (!version) {
-        return undefined;
-    }
-
-    if (parts.length === 2) {
-        return { version, lang: defaultLocale, page: parts[1].replace(/\.md$/, "") };
-    }
-
-    if (parts.length === 3 && locales.includes(parts[1])) {
-        return { version, lang: parts[1], page: parts[2].replace(/\.md$/, "") };
-    }
-
-    return undefined;
 }
 
 export function rehypeRewriteLinks({ versionsDir, locales = ["en"], defaultLocale = "en" } = {}) {

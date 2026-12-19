@@ -146,9 +146,8 @@ export const en = {
             general: "General",
         },
         copy: {
-            label: "Copy",
+            label: "Copy code to clipboard",
             copied: "Copied",
-            ariaLabel: "Copy code to clipboard",
         },
     },
     grammar: {

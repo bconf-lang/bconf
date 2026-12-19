@@ -1,5 +1,6 @@
 ---
 import { LinkIcon } from "@lib/icons";
+import CodeCopyButton from "../code-copy-button.astro";
 import type { AbnfRule, AbnfToken } from "@lib/abnf";
 import { format, getMessages } from "@lib/locale";
 
@@ -64,7 +65,10 @@ function renderTokens(tokens: AbnfToken[]): string {
             <LinkIcon size={18} stroke-width="2" aria-hidden="true" />
         </a>
     </h3>
-    <pre class="abnf-definition border-line bg-fill/70 border"><code set:html={renderTokens(rule.tokens)}></code></pre>
+    <div class="code-block">
+        <pre class="abnf-definition border-line bg-fill/70 border"><code set:html={renderTokens(rule.tokens)}></code></pre>
+        <CodeCopyButton lang={lang} />
+    </div>
     <p class="abnf-used-by text-muted text-xs">
         <span class="font-medium">{messages.grammar.usedBy}</span>{" "}
         {rule.usedBy.length > 0 ? (

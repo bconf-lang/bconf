@@ -5,7 +5,9 @@ import { rehypeHeadingIds } from "@astrojs/markdown-remark";
 import tailwindcss from "@tailwindcss/vite";
 import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.js";
 import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.js";
+import { rehypeCodeCopy } from "./plugins/rehype/codeCopy.js";
 import { DEFAULT_LOCALE, LOCALES } from "./src/lib/config.ts";
+import { getMessages } from "./src/lib/locale/messages/index.ts";
 import { getVersionsDir, loadBconfGrammar } from "./src/lib/specs/files.js";
 
 const bconfTmLang = loadBconfGrammar();
@@ -22,6 +24,15 @@ export default defineConfig({
                 rehypeHeadingIds,
                 [rehypeRewriteLinks, { versionsDir, locales: LOCALES, defaultLocale: DEFAULT_LOCALE }],
                 rehypeSelfLinkHeadings,
+                [
+                    rehypeCodeCopy,
+                    {
+                        versionsDir,
+                        locales: LOCALES,
+                        defaultLocale: DEFAULT_LOCALE,
+                        labels: (/** @type {string} */ lang) => getMessages(lang).spec.copy,
+                    },
+                ],
             ],
         }),
         shikiConfig: {

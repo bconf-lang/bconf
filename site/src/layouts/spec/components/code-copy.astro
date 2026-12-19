@@ -1,26 +1,8 @@
 ---
-// Adds accessible copy buttons to code blocks on spec pages.
-import { ClipboardCheckIcon, ClipboardIcon } from "@lib/icons";
-import { getMessages } from "@lib/locale";
-
-type Props = {
-    lang: string;
-};
-
-const { lang } = Astro.props;
-const messages = getMessages(lang);
+// Styles the copy buttons on code blocks and copies the code when one is clicked. The buttons themselves are in the
+// page's HTML: plugins/rehype/codeCopy.js adds them to Markdown code blocks, and code-copy-button.astro is the same
+// button for other code blocks.
 ---
-
-<!-- The script clones these icons into each copy button. -->
-<template
-    id="code-copy-icons"
-    data-label-copy={messages.spec.copy.label}
-    data-label-copied={messages.spec.copy.copied}
-    data-label-copy-aria={messages.spec.copy.ariaLabel}
->
-    <ClipboardIcon size={16} stroke-width="2" aria-hidden="true" data-copy-icon="copy" />
-    <ClipboardCheckIcon size={16} stroke-width="2" aria-hidden="true" data-copy-icon="copied" />
-</template>
 
 <style is:global>
     /*
@@ -43,14 +25,9 @@ const messages = getMessages(lang);
         justify-self: end;
         align-self: start;
         display: flex;
-        align-items: center;
-        gap: 0.375rem;
         margin: 0.5rem;
-        padding: 0.25rem 0.5rem;
+        padding: 0.375rem;
         border-radius: 0.375rem;
-        font-size: 0.75rem;
-        line-height: 1rem;
-        font-weight: 500;
         /*
             Shown only while the pointer is over the code block, or the button has keyboard focus. Hidden with
             transparent colours rather than opacity, which would create a stacking context, and with pointer events
@@ -79,85 +56,52 @@ const messages = getMessages(lang);
     .code-copy-button:not([data-copied]) [data-copy-icon="copied"] {
         display: none;
     }
+
+    /* The button is in the page's HTML but only works through the script below. */
+    @media (scripting: none) {
+        .code-copy-button {
+            display: none;
+        }
+    }
 </style>
 
-<script is:inline>
-    (() => {
-        if (document.documentElement.dataset.codeCopyReady) {
+<script>
+    const resetTimeouts = new WeakMap<HTMLButtonElement, ReturnType<typeof setTimeout>>();
+
+    async function copyText(text: string): Promise<boolean> {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    document.addEventListener("click", async (event) => {
+        const button =
+            event.target instanceof Element ? event.target.closest<HTMLButtonElement>(".code-copy-button") : null;
+        const pre = button?.parentElement?.querySelector("pre");
+        if (!button || !pre) {
             return;
         }
-        document.documentElement.dataset.codeCopyReady = "true";
 
-        const icons = document.getElementById("code-copy-icons");
-        const copyLabel = icons?.dataset.labelCopy ?? "Copy";
-        const copiedLabel = icons?.dataset.labelCopied ?? "Copied";
-        const copyAriaLabel = icons?.dataset.labelCopyAria ?? "Copy code to clipboard";
-
-        function copyText(text) {
-            if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
-                return Promise.resolve(false);
-            }
-            return navigator.clipboard.writeText(text).then(
-                () => true,
-                () => false
-            );
+        const code = pre.querySelector("code");
+        if (!(await copyText((code ?? pre).textContent ?? ""))) {
+            return;
         }
 
-        function addCopyButtons() {
-            document.querySelectorAll("main pre").forEach((pre) => {
-                if (pre.parentElement?.classList.contains("code-block")) {
-                    return;
-                }
-
-                const wrapper = document.createElement("div");
-                wrapper.className = "code-block";
-                pre.parentNode?.insertBefore(wrapper, pre);
-                wrapper.appendChild(pre);
-
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "code-copy-button";
-                button.setAttribute("aria-label", copyAriaLabel);
-
-                const label = document.createElement("span");
-                label.textContent = copyLabel;
-
-                button.append(label);
-                if (icons instanceof HTMLTemplateElement) {
-                    button.append(icons.content.cloneNode(true));
-                }
-                
-                button.setAttribute("aria-live", "polite");
-                button.setAttribute("data-pagefind-ignore", "");
-
-                let resetTimeout;
-                button.addEventListener("click", async () => {
-                    const code = pre.querySelector("code");
-                    const text = (code ?? pre).textContent ?? "";
-                    const copied = await copyText(text);
-                    if (!copied) {
-                        return;
-                    }
-
-                    button.setAttribute("data-copied", "");
-                    label.textContent = copiedLabel;
-                    button.setAttribute("aria-label", copiedLabel);
-                    clearTimeout(resetTimeout);
-                    resetTimeout = setTimeout(() => {
-                        button.removeAttribute("data-copied");
-                        label.textContent = copyLabel;
-                        button.setAttribute("aria-label", copyAriaLabel);
-                    }, 1500);
-                });
-
-                wrapper.appendChild(button);
-            });
-        }
-
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", addCopyButtons);
-        } else {
-            addCopyButtons();
-        }
-    })();
+        // Swap to the check mark and the "copied" label, then back again.
+        const label = button.dataset.label ?? button.getAttribute("aria-label") ?? "";
+        button.dataset.label = label;
+        button.setAttribute("data-copied", "");
+        button.setAttribute("aria-label", button.dataset.copiedLabel ?? label);
+        clearTimeout(resetTimeouts.get(button));
+        resetTimeouts.set(
+            button,
+            setTimeout(() => {
+                button.removeAttribute("data-copied");
+                button.setAttribute("aria-label", label);
+            }, 1500)
+        );
+    });
 </script>
