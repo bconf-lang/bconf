@@ -16,6 +16,8 @@ export const enhanceIconProps = (props: IconProps): IconProps => {
     const { width, height, size } = props;
 
     props["stroke-width"] ??= 1.5;
+    props["stroke-linecap"] ??= "round";
+    props["stroke-linejoin"] ??= "round";
     props.stroke ??= "currentColor";
     props.fill ??= "none";
 

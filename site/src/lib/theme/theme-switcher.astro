@@ -37,6 +37,7 @@ const themeMessages = {
 <span
     class:list={["relative inline-flex", className]}
     data-theme-switcher
+    data-tooltip-host
     data-tooltip-side={tooltip}
     data-messages={JSON.stringify(themeMessages)}
 >
@@ -47,7 +48,7 @@ const themeMessages = {
             </span>
         ))}
     </IconButton>
-    <span class="theme-tooltip" aria-hidden="true" data-theme-tooltip>
+    <span class="control-tooltip" aria-hidden="true" data-theme-tooltip>
         {messages.theme.label}
     </span>
     <span class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-theme-status></span>
@@ -56,6 +57,7 @@ const themeMessages = {
 <script>
     import { readMessages } from "../locale/client";
     import { format } from "../locale/format";
+    import { initControlTooltips } from "../ui/tooltip";
     import { readStorage, writeStorage } from "../utils/storage";
     import { DEFAULT_THEME, isTheme, THEME_STORAGE_KEY, nextTheme, resolveTheme, type ThemeChoice } from "./constants";
 
@@ -83,13 +85,9 @@ const themeMessages = {
     }
 
     function syncLabels(choice: ThemeChoice) {
-        const next = nextTheme(choice, systemDark.matches);
         for (const switcher of switchers) {
             const messages = readMessages<ThemeUiMessages>(switcher);
-            const label = format(messages.button, {
-                current: messages.labels[labelKey(choice)],
-                next: messages.labels[labelKey(next)],
-            });
+            const label = format(messages.button, { current: messages.labels[labelKey(choice)] });
             switcher.querySelector("[data-theme-button]")?.setAttribute("aria-label", label);
             const tooltip = switcher.querySelector("[data-theme-tooltip]");
             if (tooltip) {
@@ -118,17 +116,6 @@ const themeMessages = {
         }
     }
 
-    let tooltipTimer: number | undefined;
-
-    function showTooltipBriefly(switcher: HTMLElement) {
-        for (const other of switchers) {
-            other.removeAttribute("data-tooltip-visible");
-        }
-        switcher.setAttribute("data-tooltip-visible", "");
-        window.clearTimeout(tooltipTimer);
-        tooltipTimer = window.setTimeout(() => switcher.removeAttribute("data-tooltip-visible"), 1600);
-    }
-
     for (const switcher of switchers) {
         const button = switcher.querySelector<HTMLButtonElement>("[data-theme-button]");
         button?.addEventListener("click", () => {
@@ -137,11 +124,10 @@ const themeMessages = {
             writeStorage(THEME_STORAGE_KEY, choice);
             const messages = readMessages<ThemeUiMessages>(switcher);
             announce(switcher, format(messages.selected, { theme: messages.labels[labelKey(choice)] }));
-            showTooltipBriefly(switcher);
         });
     }
 
-    // With System selected, follow device theme changes; the next-state label also depends on the device theme.
+    // With System selected, follow device theme changes so the resolved light/dark theme stays in step.
     systemDark.addEventListener("change", () => {
         if (currentChoice() === "auto") {
             applyTheme("auto");
@@ -150,6 +136,7 @@ const themeMessages = {
         }
     });
 
+    initControlTooltips();
     // Sync labels to the stored choice as soon as the script runs; the head script already set the icons and colours.
     applyTheme(currentChoice());
 </script>

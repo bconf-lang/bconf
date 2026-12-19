@@ -23,13 +23,13 @@ type Props = {
     page: SpecPage;
     headings: MarkdownHeading[];
     seo: Seo;
-    // Page title for generated pages such as the grammar page. Markdown pages use their first h1 heading.
+    // Page title for generated pages without a Markdown h1, such as the grammar page.
     title?: string;
     // "wide" lets a page such as the grammar page use the full main column instead of the reading width.
     width?: "prose" | "wide";
 };
 
-const { page, headings, seo, title: titleOverride, width = "prose" } = Astro.props;
+const { page, headings, seo, title, width = "prose" } = Astro.props;
 const messages = getMessages(page.lang);
 const description = format(messages.spec.description, { title: page.label, version: page.version });
 const allPages = await getAllPages();
@@ -37,20 +37,6 @@ const versionPages = getVersionPages(allPages, page.lang, page.version);
 const currentIndex = versionPages.findIndex((entry) => entry.page === page.page);
 const previous = currentIndex > 0 ? versionPages[currentIndex - 1] : undefined;
 const next = currentIndex >= 0 ? versionPages[currentIndex + 1] : undefined;
-
-// Markdown pages carry their title as the first h1, which the rehype step removes from the rendered content; the
-// shell renders it between the eyebrow and the notice strip using the heading's text and slug.
-const titleHeading = headings.find((heading) => heading.depth === 1);
-const titleText = titleOverride ?? titleHeading?.text;
-const titleId =
-    titleHeading && (titleOverride === undefined || titleOverride === titleHeading.text)
-        ? titleHeading.slug
-        : undefined;
-if (!titleText) {
-    // The rehype step removes the page's first h1 so this header can render it; a page without one would have no title.
-    throw new Error(`Spec page ${page.sourcePath} needs a leading "# " heading for its title.`);
-}
-const title = { text: titleText, id: titleId };
 
 const notice = getSpecNotice(page, allPages);
 const isDraft = isDraftSpecVersion(page.version);
@@ -84,7 +70,7 @@ const mainWidthClass = width === "wide" ? "max-w-6xl" : "max-w-[calc(72ch+4rem)]
         />
         <main
             class:list={[
-                "mx-auto w-full min-w-0 px-8 pb-[calc(69px+env(safe-area-inset-bottom))] outline-none lg:pb-4",
+                "mx-auto w-full min-w-0 px-8 pb-[calc(120px+env(safe-area-inset-bottom))] outline-none lg:pb-16 xl:pb-4",
                 mainWidthClass,
             ]}
             tabindex="-1"
@@ -93,9 +79,10 @@ const mainWidthClass = width === "wide" ? "max-w-6xl" : "max-w-[calc(72ch+4rem)]
             <span hidden data-pagefind-meta={`label:${page.label}`}></span>
             <span hidden data-pagefind-meta={`version:${page.version}`}></span>
             <span hidden data-pagefind-filter={`version:${page.version}`}></span>
-            <PageHeader page={page} title={title} notice={notice} tone={noticeTone} versionBadge={versionBadge} />
+            <PageHeader page={page} notice={notice} tone={noticeTone} versionBadge={versionBadge} />
             <InlineToc headings={headings} lang={page.lang} />
             <div class="spec-prose">
+                {title && <h1>{title}</h1>}
                 <slot />
             </div>
             <PageFooter page={page} previous={previous} next={next} />

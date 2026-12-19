@@ -27,6 +27,7 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
     class:list={["group/language relative inline-flex shrink-0", className]}
     data-language-switcher
     data-surface={surface}
+    data-tooltip-host
 >
     <button
         type="button"
@@ -45,11 +46,7 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
             {currLang.toUpperCase()}
         </span>
     </button>
-    <span
-        class="lang-tooltip border-line bg-raised text-fg shadow-overlay rounded-md border px-2 py-1 text-xs leading-4 font-medium whitespace-nowrap"
-        aria-hidden="true"
-        data-language-tooltip
-    >
+    <span class="control-tooltip lang-tooltip" aria-hidden="true" data-language-tooltip>
         {triggerLabel}
     </span>
     <div
@@ -99,16 +96,12 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
         background-color: color-mix(in srgb, var(--on-accent) 12%, transparent);
     }
 
-    .lang-tooltip {
-        display: none;
-        pointer-events: none;
-        position: absolute;
-        right: 0;
-        bottom: calc(100% + 8px);
-        z-index: 50;
+    @media (hover: hover) {
+        [data-language-switcher]:not(:has([aria-expanded="true"])):hover .lang-tooltip {
+            display: block;
+        }
     }
 
-    [data-language-switcher]:not(:has([aria-expanded="true"])):hover .lang-tooltip,
     [data-language-switcher]:not(:has([aria-expanded="true"])):has([data-language-trigger]:focus-visible)
         .lang-tooltip {
         display: block;
@@ -130,7 +123,9 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
 
 <script>
     import { createDisclosure } from "../ui/disclosure";
+    import { initControlTooltips } from "../ui/tooltip";
 
+    initControlTooltips();
     const switchers = Array.from(document.querySelectorAll<HTMLElement>("[data-language-switcher]"));
 
     switchers.forEach((root, index) => {

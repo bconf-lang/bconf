@@ -1,7 +1,7 @@
 export const en = {
     header: {
         navLabel: "Site",
-        specification: "Specification",
+        spec: "Spec",
         versions: "Versions",
     },
     footer: {
@@ -137,8 +137,8 @@ export const en = {
         light: "Light",
         system: "System",
         dark: "Dark",
-        // `{current}` and `{next}` are the theme names above.
-        button: "Theme: {current}. Switch to {next} theme.",
+        // `{current}` is the theme name above.
+        button: "Theme: {current}",
         // `{theme}` is the theme name above.
         selected: "{theme} theme selected",
     },

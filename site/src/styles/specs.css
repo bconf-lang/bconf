@@ -223,8 +223,8 @@
     }
 }
 
-/* The shell renders the page title itself, between the eyebrow row and the notice strip. */
-.spec-page-header .spec-prose h1 {
+/* The Markdown page's leading h1 and the shell-rendered grammar title sit just under the eyebrow row. */
+.spec-prose > h1:first-child {
     margin: 0.6rem 0 1.1rem;
 }
 
@@ -245,27 +245,43 @@ html[data-sheet-open] {
 @media (max-width: 63.999rem) {
     .sheet-left {
         transition:
-            transform 200ms var(--ease-standard),
+            translate 200ms var(--ease-standard),
             visibility 0s linear 200ms;
     }
 
     .sheet-left[data-state="open"] {
         transition:
-            transform 200ms var(--ease-standard),
+            translate 200ms var(--ease-standard),
             visibility 0s linear 0s;
     }
 }
 
 .sheet-up {
     transition:
-        transform 200ms var(--ease-standard),
+        translate 200ms var(--ease-standard),
         visibility 0s linear 200ms;
 }
 
 .sheet-up[data-state="open"] {
     transition:
-        transform 200ms var(--ease-standard),
+        translate 200ms var(--ease-standard),
         visibility 0s linear 0s;
+}
+
+/* While a sheet follows the finger there is no transition; releasing re-enables it for the snap back or close. */
+[data-sheet][data-sheet-dragging] {
+    transition: none;
+}
+
+@media (max-width: 63.999rem) {
+    [data-sheet] [data-sheet-handle] {
+        touch-action: none;
+    }
+
+    [data-sheet] [data-sheet-scroll] {
+        touch-action: pan-y;
+        overscroll-behavior: contain;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

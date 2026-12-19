@@ -156,22 +156,29 @@ html[data-selected-theme="dark"] [data-theme-icon="dark"] {
     display: inline-flex;
 }
 
-/* Theme control tooltip: shows on hover or keyboard focus, and briefly after a tap (data-tooltip-visible). */
 /*
- * The tooltip is right-aligned to the button so it never runs past the right edge of the page, and it is not displayed
- * at all until shown, so a hidden tooltip cannot widen the page.
+ * Shared control tooltip for the theme and language switchers. It is centred on its control and not displayed at all
+ * until shown, so a hidden tooltip cannot widen the page; the script adjusts --tooltip-shift to keep it inside the
+ * viewport. Hover is limited to hover-capable devices and keyboard focus still shows it everywhere.
  */
-.theme-tooltip {
-    @apply border-line bg-raised text-fg shadow-overlay text-label pointer-events-none absolute right-0 bottom-[calc(100%+8px)] z-50 hidden rounded-md border px-2 py-1 font-medium whitespace-nowrap;
+.control-tooltip {
+    @apply border-line bg-raised text-fg shadow-overlay text-label pointer-events-none absolute z-50 hidden max-w-[calc(100vw-16px)] rounded-md border px-2 py-1 font-medium whitespace-nowrap;
+    bottom: calc(100% + 8px);
+    left: calc(50% + var(--tooltip-shift, 0px));
+    translate: -50% 0;
 }
 
-[data-tooltip-side="below"] .theme-tooltip {
+[data-tooltip-side="below"] .control-tooltip {
     @apply top-[calc(100%+8px)] bottom-auto;
 }
 
-[data-theme-switcher]:hover .theme-tooltip,
-[data-theme-switcher]:has([data-theme-button]:focus-visible) .theme-tooltip,
-[data-theme-switcher][data-tooltip-visible] .theme-tooltip {
+@media (hover: hover) {
+    [data-theme-switcher]:hover .control-tooltip {
+        display: block;
+    }
+}
+
+[data-theme-switcher]:has([data-theme-button]:focus-visible) .control-tooltip {
     display: block;
 }
 

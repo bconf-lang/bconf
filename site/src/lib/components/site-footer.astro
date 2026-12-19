@@ -109,11 +109,18 @@ const columns: { title: string; links: FooterLink[] }[] = [
                 <h2 class="section-label">{column.title}</h2>
                 <ul class="mt-3 flex flex-col gap-2 text-sm">
                     {column.links.map((link) => (
-                        <li class="flex items-center gap-2">
+                        <li>
                             <a href={link.href} class="link-muted focus-ring rounded-sm">
                                 {link.label}
                             </a>
-                            {link.badge && <Badge tone={link.badge.tone}>{link.badge.label}</Badge>}
+                            {link.badge && (
+                                <>
+                                    {" "}
+                                    <Badge tone={link.badge.tone} class="align-middle">
+                                        {link.badge.label}
+                                    </Badge>
+                                </>
+                            )}
                         </li>
                     ))}
                 </ul>

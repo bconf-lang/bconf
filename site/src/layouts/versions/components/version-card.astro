@@ -24,6 +24,8 @@ type Props = {
 
 const { title, badge, dateLabel, date, formattedDate, actionLabel, actionHref, actionVariant, pagesLabel, pages } =
     Astro.props;
+// The action button already opens the root page, so its page link would be a duplicate.
+const pageLinks = pages.filter((page) => page.href !== actionHref);
 ---
 
 <Card as="article" class="flex flex-col gap-3">
@@ -44,10 +46,10 @@ const { title, badge, dateLabel, date, formattedDate, actionLabel, actionHref, a
             {actionLabel}
         </Button>
     </div>
-    {pages.length > 0 && (
+    {pageLinks.length > 0 && (
         <nav aria-label={pagesLabel} class="mt-auto pt-1">
             <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                {pages.map((page) => (
+                {pageLinks.map((page) => (
                     <li>
                         <a href={page.href} class="link-muted focus-ring rounded-sm">
                             {page.label}

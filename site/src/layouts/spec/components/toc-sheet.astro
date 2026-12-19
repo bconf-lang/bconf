@@ -25,8 +25,8 @@ const messages = getMessages(lang);
         aria-labelledby="toc-sheet-title"
         class="sheet-up border-line bg-page shadow-overlay fixed inset-x-0 bottom-0 z-50 flex max-h-[72dvh] flex-col rounded-t-lg border-t data-[state=closed]:invisible data-[state=closed]:translate-y-full lg:hidden"
     >
-        <div aria-hidden="true" class="bg-line mx-auto mt-2 mb-1 h-1 w-9 shrink-0 rounded-full"></div>
-        <div class="flex shrink-0 items-center justify-between py-1 pr-3 pl-5">
+        <div aria-hidden="true" class="bg-line mx-auto mt-2 mb-1 h-1 w-9 shrink-0 rounded-full" data-sheet-handle></div>
+        <div class="flex shrink-0 items-center justify-between py-1 pr-3 pl-5" data-sheet-handle>
             <h2 id="toc-sheet-title" class="text-fg text-ui font-bold">
                 {messages.spec.onThisPage}
             </h2>
@@ -37,6 +37,7 @@ const messages = getMessages(lang);
         <div
             class="min-h-0 overflow-y-auto overscroll-contain px-3 pb-[max(18px,env(safe-area-inset-bottom))]"
             data-toc-scroll
+            data-sheet-scroll
             data-pagefind-ignore
         >
             <TocList headings={entries} variant="sheet" />

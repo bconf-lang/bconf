@@ -17,7 +17,7 @@ function normalizePath(path: string): string {
 
 const currentPath = normalizePath(Astro.url.pathname);
 const links = [
-    { label: messages.header.specification, href: latestSpec.url },
+    { label: messages.header.spec, href: latestSpec.url },
     { label: messages.header.versions, href: specsIndexUrl(lang) },
 ];
 ---

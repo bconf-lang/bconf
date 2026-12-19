@@ -4,6 +4,7 @@
  * background inert, body scroll lock, a shared scrim and Escape that yields to popovers inside a sheet.
  */
 import { createDisclosure, type Disclosure } from "./disclosure";
+import { createSheetDrag, type SheetDrag } from "./sheet-drag";
 
 type SheetId = "pages" | "toc";
 
@@ -49,6 +50,9 @@ export function initSheetController(): void {
         document.documentElement.toggleAttribute("data-sheet-open", open);
         if (scrim) {
             scrim.hidden = !open;
+            if (!open) {
+                scrim.style.opacity = "";
+            }
         }
     }
 
@@ -116,6 +120,7 @@ export function initSheetController(): void {
         }
 
         const sheet = { id, panel, trigger } as Sheet;
+        const drag: { current?: SheetDrag } = {};
         const disclosure = createDisclosure({
             trigger,
             panel,
@@ -131,10 +136,12 @@ export function initSheetController(): void {
                     markDialog(sheet, true);
                     applyInert(sheet);
                     setChrome(true);
+                    drag.current?.bind();
                     if (id === "toc") {
                         requestAnimationFrame(() => revealActiveHeading(panel));
                     }
                 } else {
+                    drag.current?.unbind();
                     markDialog(sheet, false);
                     if (active === sheet) {
                         active = null;
@@ -143,6 +150,17 @@ export function initSheetController(): void {
                     }
                 }
             },
+        });
+        drag.current = createSheetDrag({
+            panel,
+            canStart: () => disclosure.isOpen() && !desktopQuery.matches && active === sheet,
+            onProgress(progress) {
+                if (!scrim) {
+                    return;
+                }
+                scrim.style.opacity = progress > 0 ? String(Math.max(0, 1 - progress * 0.7)) : "";
+            },
+            onDismiss: () => disclosure.close(),
         });
         sheet.disclosure = disclosure;
         sheets.push(sheet);
