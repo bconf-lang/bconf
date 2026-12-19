@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LOCALE, LOCALES } from "../config";
-import { parseSpecPath } from "./paths";
+import { parseSpecPath, specPagePath } from "./paths";
 
 describe("parseSpecPath", () => {
     it("parses paths with or without .md", () => {
@@ -33,5 +33,12 @@ describe("parseSpecPath", () => {
         expect(parseSpecPath("v0.5.2")).toBeUndefined();
         expect(parseSpecPath("v0.5.2/en/spec/extra")).toBeUndefined();
         expect(parseSpecPath("outside.md")).toBeUndefined();
+    });
+});
+
+describe("specPagePath", () => {
+    it("omits the default language folder and keeps other languages", () => {
+        expect(specPagePath({ lang: DEFAULT_LOCALE, page: "spec" })).toBe("spec.md");
+        expect(specPagePath({ lang: "fr", page: "spec" })).toBe("fr/spec.md");
     });
 });

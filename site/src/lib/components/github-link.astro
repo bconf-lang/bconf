@@ -1,7 +1,7 @@
 ---
 import { GithubIcon, type IconProps } from "@lib/icons";
 import { getMessages } from "@lib/locale";
-import { DEFAULT_LOCALE } from "@lib/config";
+import { DEFAULT_LOCALE, REPO_URL } from "@lib/config";
 
 type Props = {
     size?: IconProps["size"];
@@ -13,6 +13,6 @@ const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const messages = getMessages(lang);
 ---
 
-<a href="https://github.com/bconf-lang/bconf" aria-label={messages.common.githubLabel} class={className}>
+<a href={REPO_URL} aria-label={messages.common.githubLabel} class={className}>
     <GithubIcon size={size} />
 </a>

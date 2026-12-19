@@ -23,9 +23,13 @@ export function parseSpecId(id: string): SpecMeta {
     return meta;
 }
 
-export async function getSpecs(): Promise<Spec[]> {
-    const entries = await getCollection("specs");
-    return entries.map((entry) => ({ entry, ...parseSpecId(entry.id) }));
+let cachedSpecs: Promise<Spec[]> | undefined;
+
+export function getSpecs(): Promise<Spec[]> {
+    cachedSpecs ??= getCollection("specs").then((entries) =>
+        entries.map((entry) => ({ entry, ...parseSpecId(entry.id) }))
+    );
+    return cachedSpecs;
 }
 
 export type LatestSpec = {

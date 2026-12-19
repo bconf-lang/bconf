@@ -5,10 +5,12 @@ import SiteFooter from "@lib/components/site-footer.astro";
 import SiteHeader from "@lib/components/site-header.astro";
 import { getMessages } from "@lib/locale";
 import { getVersionsSeo } from "@lib/seo";
+import { specUrl } from "@lib/urls";
 import { getVersionsForLang } from "@lib/specs/entries";
 import { formatSpecDate, getReleaseDate, getVersionLastUpdated } from "@lib/specs/history";
 import { getAllPages } from "@lib/specs/pages";
-import { getSpecVersionBadge, summarizeSpecVersions } from "@lib/specs/versions";
+import { ROOT_PAGE } from "@lib/specs/paths";
+import { getSpecVersionBadge, listVersionsForDisplay, summarizeSpecVersions } from "@lib/specs/versions";
 
 export async function getStaticPaths() {
     const pages = await getAllPages();
@@ -21,7 +23,7 @@ const messages = getMessages(lang);
 const pages = await getAllPages();
 const seo = await getVersionsSeo(lang, Astro.site);
 const summary = summarizeSpecVersions(getVersionsForLang(pages, lang));
-const versions = [...(summary.draft ? ["draft"] : []), ...summary.released];
+const versions = listVersionsForDisplay(summary);
 const rows = versions.map((version) => {
     const draft = version === "draft";
     const date = draft ? getVersionLastUpdated(version) : getReleaseDate(version);
@@ -52,7 +54,7 @@ const rows = versions.map((version) => {
             {rows.map(({ version, name, badge, dateLabel, date, formattedDate }) => (
                 <li>
                     <a
-                        href={`/${lang}/specs/${version}`}
+                        href={specUrl({ lang, version, page: ROOT_PAGE })}
                         class="hover:bg-fill flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3"
                     >
                         <span class="flex items-center gap-2">

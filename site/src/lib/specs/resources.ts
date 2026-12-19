@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_LOCALE } from "../config";
 import { getMessages } from "../locale/messages";
-import { versionFileUrl } from "../urls";
+import { resourceUrl, versionFileUrl } from "../urls";
 import { getPageMarkdownUrl, type SpecPage } from "./pages";
+import { GRAMMAR_FILE, TEXTMATE_GRAMMAR_FILE } from "./paths";
 import { getRepoRoot, listVersionFiles } from "./source";
 
 export type ResourceLink = {
@@ -21,10 +22,10 @@ type FileAsset = {
 
 function versionFileLabel(file: string, lang: string | undefined): string {
     const { versionFiles } = getMessages(lang).resources;
-    if (file === "bconf.abnf") {
+    if (file === GRAMMAR_FILE) {
         return versionFiles.abnf;
     }
-    if (file === "bconf.tmLanguage.json") {
+    if (file === TEXTMATE_GRAMMAR_FILE) {
         return versionFiles.textMate;
     }
     return file;
@@ -45,7 +46,7 @@ function markdownFileName(page: SpecPage): string {
 }
 
 // The resources of one version: a Markdown row with a link per markdown page in the current language, then the
-// non-markdown files linked through the `/resources/<version>/<file>` endpoint.
+// non-markdown files linked through the version's resource endpoint.
 export function getVersionResourceLinks(
     version: string,
     lang: string | undefined,
@@ -81,7 +82,7 @@ export function getVersionResourceLinks(
     return [...links, ...assetLinks];
 }
 
-// The License is served as `/resources/LICENSE.txt` so browsers show it as plain text.
+// The License is served as plain text so browsers show it as text.
 export function getLicenseAsset(): FileAsset {
     return {
         file: "LICENSE.txt",
@@ -124,12 +125,12 @@ export function getGeneralResourceLinks(lang?: string): ResourceLink[] {
     const licenseLink: ResourceLink = {
         label: messages.resources.license,
         fileName: "LICENSE",
-        href: `/resources/${license.file}`,
+        href: resourceUrl(license.file),
     };
     // All logo files share one row, with a link per format.
     const logos = listLogoAssets().map((logo) => ({
         text: logoFormat(logo.file),
-        href: `/resources/logos/${logo.file}`,
+        href: resourceUrl(`logos/${logo.file}`),
     }));
     if (logos.length === 0) {
         return [licenseLink];

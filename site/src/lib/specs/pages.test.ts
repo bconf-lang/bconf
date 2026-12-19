@@ -3,21 +3,21 @@ import { getPageMarkdownUrl } from "./pages";
 
 describe("getPageMarkdownUrl", () => {
     it("mirrors markdown source paths under /resources", () => {
-        expect(getPageMarkdownUrl({ kind: "markdown", sourcePath: "versions/v0.6.0/types.md" })).toBe(
+        expect(getPageMarkdownUrl({ kind: "markdown", lang: "en", version: "v0.6.0", page: "types" })).toBe(
             "/resources/v0.6.0/types.md"
         );
-        expect(getPageMarkdownUrl({ kind: "markdown", sourcePath: "versions/draft/spec.md" })).toBe(
+        expect(getPageMarkdownUrl({ kind: "markdown", lang: "en", version: "draft", page: "spec" })).toBe(
             "/resources/draft/spec.md"
         );
     });
 
     it("keeps a translation's language folder", () => {
-        expect(getPageMarkdownUrl({ kind: "markdown", sourcePath: "versions/v0.6.0/fr/spec.md" })).toBe(
+        expect(getPageMarkdownUrl({ kind: "markdown", lang: "fr", version: "v0.6.0", page: "spec" })).toBe(
             "/resources/v0.6.0/fr/spec.md"
         );
     });
 
     it("has no markdown URL for the grammar page", () => {
-        expect(getPageMarkdownUrl({ kind: "grammar", sourcePath: "versions/v0.6.0/bconf.abnf" })).toBeUndefined();
+        expect(getPageMarkdownUrl({ kind: "grammar", lang: "en", version: "v0.6.0", page: "grammar" })).toBeUndefined();
     });
 });

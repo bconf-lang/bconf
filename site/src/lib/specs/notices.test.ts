@@ -89,6 +89,12 @@ describe("getSpecNotice", () => {
         });
     });
 
+    it("has no link when neither the page's language nor the default language has the latest release", () => {
+        const specs = [meta("fr", "v0.5.2", "spec"), meta("en", "v0.3.0", "spec")];
+
+        expect(getSpecNotice(meta("en", "v0.3.0", "spec"), specs)).toEqual({ message: messages.notices.outdated });
+    });
+
     it("shows the draft notice without a link when there are no releases", () => {
         const specs = [meta("en", "draft", "spec")];
 

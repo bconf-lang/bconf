@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, join, relative, resolve, sep } from "node:path";
 import { SPECS_BASE } from "../config";
 import { TEXTMATE_GRAMMAR_FILE } from "./paths";
 import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
@@ -27,6 +27,11 @@ export function getRepoRoot(): string {
     return resolve(getVersionsDir(), "..");
 }
 
+// The versions folder relative to the repo root, in the POSIX form git paths use.
+export function getVersionsRepoPath(): string {
+    return relative(getRepoRoot(), getVersionsDir()).split(sep).join("/");
+}
+
 export type VersionFile = {
     version: string;
     path: string;
@@ -35,7 +40,7 @@ export type VersionFile = {
 };
 
 // Every file in every version folder, with its POSIX path relative to that folder, such as "spec.md", "fr/spec.md"
-// or "bconf.abnf". Hidden files and folders are skipped.
+// or the grammar file. Hidden files and folders are skipped.
 export function listVersionFiles(versionsDir = getVersionsDir()): VersionFile[] {
     const files: VersionFile[] = [];
 

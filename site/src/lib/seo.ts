@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, LOCALES } from "./config";
-import { specUrl } from "./urls";
+import { absoluteUrl, homeUrl, specUrl, specsIndexUrl } from "./urls";
 import { hasSpecPage } from "./specs/entries";
 import { getAllPages, type SpecPage } from "./specs/pages";
 
@@ -12,13 +12,6 @@ export type Seo = {
     canonical: string;
     alternates: SeoAlternate[];
 };
-
-function absoluteUrl(path: string, site: URL | undefined): string {
-    if (!site) {
-        throw new Error("The site URL is required to build absolute SEO URLs");
-    }
-    return new URL(path, site).href;
-}
 
 function buildSeo(lang: string, paths: { lang: string; path: string }[], site: URL | undefined): Seo {
     const current = paths.find((entry) => entry.lang === lang);
@@ -40,7 +33,7 @@ function languagesWithSpecs(specs: readonly SpecPage[]): string[] {
 export function getHomeSeoForPages(pages: readonly SpecPage[], lang: string, site: URL | undefined): Seo {
     return buildSeo(
         lang,
-        languagesWithSpecs(pages).map((code) => ({ lang: code, path: `/${code}` })),
+        languagesWithSpecs(pages).map((code) => ({ lang: code, path: homeUrl(code) })),
         site
     );
 }
@@ -52,7 +45,7 @@ export async function getHomeSeo(lang: string, site: URL | undefined): Promise<S
 export function getVersionsSeoForPages(pages: readonly SpecPage[], lang: string, site: URL | undefined): Seo {
     return buildSeo(
         lang,
-        languagesWithSpecs(pages).map((code) => ({ lang: code, path: `/${code}/specs` })),
+        languagesWithSpecs(pages).map((code) => ({ lang: code, path: specsIndexUrl(code) })),
         site
     );
 }

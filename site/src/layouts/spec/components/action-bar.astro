@@ -3,6 +3,7 @@ import IconButton from "@lib/components/icon-button.astro";
 import { XIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
 import type { SpecPage } from "@lib/specs/pages";
+import { homeUrl } from "@lib/urls";
 import BconfIcon from "../../../../public/logo.svg";
 import VersionSwitcher from "./version-switcher.astro";
 
@@ -17,7 +18,7 @@ const messages = getMessages(page.lang);
 
 <div class="border-line flex items-center justify-between border-b bg-inherit p-4">
     <div class="flex items-center gap-2">
-        <a href={`/${page.lang}`} class="mr-1 block shrink-0" aria-label={messages.spec.homeLabel}>
+        <a href={homeUrl(page.lang)} class="mr-1 block shrink-0" aria-label={messages.spec.homeLabel}>
             <BconfIcon height={30} width={48} />
         </a>
         <VersionSwitcher page={page} allPages={allPages} />

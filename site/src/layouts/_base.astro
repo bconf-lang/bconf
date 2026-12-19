@@ -2,7 +2,8 @@
 import "../styles/global.css";
 import { getMessages } from "@lib/locale";
 import type { SeoAlternate } from "@lib/seo";
-import { DEFAULT_LOCALE, OG_LOCALES } from "@lib/config";
+import { getXDefault } from "@lib/seo";
+import { OG_LOCALES } from "@lib/config";
 
 type Props = {
     lang: string;
@@ -16,7 +17,7 @@ const { lang, title, description, canonical, alternates } = Astro.props;
 const messages = getMessages(lang);
 const pageTitle = title ?? messages.common.siteTitle;
 const ogLocale = OG_LOCALES[lang] ?? lang;
-const xDefault = alternates.find((alternate) => alternate.lang === DEFAULT_LOCALE);
+const xDefault = getXDefault(alternates);
 ---
 
 <!doctype html>

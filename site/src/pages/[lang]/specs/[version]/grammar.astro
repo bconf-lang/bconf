@@ -46,7 +46,7 @@ const intro = document.intro.map((paragraph) =>
     <p class="text-muted text-sm">
         {messages.grammar.rawFile}{" "}
         <a href={rawHref} download class="font-mono">
-            bconf.abnf
+            {GRAMMAR_FILE}
         </a>
     </p>
     {document.preamble.length > 0 && (

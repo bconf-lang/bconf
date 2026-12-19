@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { homeUrl, repoFileUrl, resourceUrl, specUrl, specsIndexUrl, versionFileUrl } from "./urls";
+import { absoluteUrl, homeUrl, repoFileUrl, resourceUrl, specUrl, specsIndexUrl, versionFileUrl } from "./urls";
 
 describe("urls", () => {
+    it("builds absolute URLs from a path and site URL", () => {
+        expect(absoluteUrl("/en/specs", new URL("https://bconf-lang.org"))).toBe("https://bconf-lang.org/en/specs");
+        expect(() => absoluteUrl("/en", undefined)).toThrow("The site URL is required to build absolute SEO URLs");
+    });
+
     it("builds home and specs index URLs", () => {
         expect(homeUrl("en")).toBe("/en");
         expect(specsIndexUrl("en")).toBe("/en/specs");

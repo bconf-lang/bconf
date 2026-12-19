@@ -3,7 +3,7 @@ import { getMessages } from "../locale/messages";
 import { DEFAULT_LOCALE } from "../config";
 import { specUrl } from "../urls";
 import { hasSpecPage } from "./entries";
-import type { SpecMeta } from "./paths";
+import { ROOT_PAGE, type SpecMeta } from "./paths";
 import { summarizeSpecVersions } from "./versions";
 
 export type SpecNotice = {
@@ -30,15 +30,18 @@ export function getSpecNotice(spec: SpecMeta, specs: readonly SpecMeta[]): SpecN
         return { message };
     }
 
-    // Link to the same page in the latest version, or to its first page if it has no such page. A language that
-    // has no translation of the latest version links to the default language.
-    const lang = hasSpecPage(specs, spec.lang, latest, "spec") ? spec.lang : DEFAULT_LOCALE;
-    const page = hasSpecPage(specs, lang, latest, spec.page) ? spec.page : "spec";
+    // Link to the same page in the latest version, or to its first page if it has no such page. Use the page's
+    // language when it has the latest version, else the default language when it does.
+    const linkLang = [spec.lang, DEFAULT_LOCALE].find((lang) => hasSpecPage(specs, lang, latest, ROOT_PAGE));
+    if (!linkLang) {
+        return { message };
+    }
+    const page = hasSpecPage(specs, linkLang, latest, spec.page) ? spec.page : ROOT_PAGE;
     return {
         message,
         link: {
             label: format(messages.notices.latestLink, { version: latest }),
-            href: specUrl({ lang, version: latest, page }),
+            href: specUrl({ lang: linkLang, version: latest, page }),
         },
     };
 }

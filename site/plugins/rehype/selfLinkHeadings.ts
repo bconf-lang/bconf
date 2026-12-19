@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/config.ts";
 import { fileLang } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 
@@ -28,8 +29,8 @@ function textOf(node: HastNode): string {
  */
 export function rehypeSelfLinkHeadings({
     versionsDir,
-    locales = ["en"],
-    defaultLocale = "en",
+    locales = LOCALES,
+    defaultLocale = DEFAULT_LOCALE,
     label,
 }: Partial<SelfLinkOptions> = {}) {
     if (!versionsDir || !label) {

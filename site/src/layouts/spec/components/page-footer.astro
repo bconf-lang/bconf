@@ -2,6 +2,7 @@
 import { getMessages } from "@lib/locale";
 import type { SpecPage } from "@lib/specs/pages";
 import { getPageDate } from "@lib/specs/history";
+import { repoFileUrl } from "@lib/urls";
 
 type Props = {
     page: SpecPage;
@@ -11,7 +12,7 @@ type Props = {
 
 const { page, previous, next } = Astro.props;
 const messages = getMessages(page.lang);
-const sourceUrl = `https://github.com/bconf-lang/bconf/blob/main/${page.sourcePath}`;
+const sourceUrl = repoFileUrl(page.sourcePath);
 const date = getPageDate(page);
 ---
 

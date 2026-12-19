@@ -2,13 +2,14 @@
 import Badge from "@lib/components/badge.astro";
 import GithubLink from "@lib/components/github-link.astro";
 import { getMessages, LanguageSwitcher } from "@lib/locale";
-import { DEFAULT_LOCALE } from "@lib/config";
-import { specUrl, versionFileUrl } from "@lib/urls";
+import { DEFAULT_LOCALE, ISSUES_URL, REPO_URL } from "@lib/config";
+import { homeUrl, specUrl, specsIndexUrl, versionFileUrl } from "@lib/urls";
 import { getVersionsForLang } from "@lib/specs/entries";
 import { getAllPages } from "@lib/specs/pages";
-import { GRAMMAR_PAGE } from "@lib/specs/paths";
+import { GRAMMAR_PAGE, ROOT_PAGE, TEXTMATE_GRAMMAR_FILE } from "@lib/specs/paths";
 import { getGeneralResourceLinks } from "@lib/specs/resources";
-import { getSpecVersionBadge, summarizeSpecVersions, type SpecVersionBadge } from "@lib/specs/versions";
+import { listVersionFiles } from "@lib/specs/source";
+import { getMainVersion, getSpecVersionBadge, summarizeSpecVersions, type SpecVersionBadge } from "@lib/specs/versions";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
 
@@ -19,10 +20,17 @@ const messages = getMessages(lang);
 const pages = await getAllPages();
 const summary = summarizeSpecVersions(getVersionsForLang(pages, lang));
 const badgeFor = (version: string) => getSpecVersionBadge(version, summary, lang);
-
-// The grammar links always point at the latest release (or the draft before the first release), on the
-// assumption that every release ships its ABNF and TextMate grammars.
-const resourceVersion = summary.latest ?? "draft";
+const resourceBadge = (version: string): SpecVersionBadge => ({ label: version, tone: "neutral" });
+const mainVersion = getMainVersion(summary);
+const hasGrammarPage =
+    mainVersion !== undefined &&
+    pages.some(
+        (page) =>
+            page.lang === lang && page.version === mainVersion && page.page === GRAMMAR_PAGE && page.kind === "grammar"
+    );
+const hasTextMateGrammar =
+    mainVersion !== undefined &&
+    listVersionFiles().some((file) => file.version === mainVersion && file.path === TEXTMATE_GRAMMAR_FILE);
 const general = getGeneralResourceLinks(lang);
 
 const columns: { title: string; links: FooterLink[] }[] = [
@@ -30,35 +38,55 @@ const columns: { title: string; links: FooterLink[] }[] = [
         title: messages.footer.columns.specification,
         links: [
             ...(summary.latest
-                ? [{ label: summary.latest, href: `/${lang}/specs/${summary.latest}`, badge: badgeFor(summary.latest) }]
+                ? [
+                      {
+                          label: summary.latest,
+                          href: specUrl({ lang, version: summary.latest, page: ROOT_PAGE }),
+                          badge: badgeFor(summary.latest),
+                      },
+                  ]
                 : []),
             ...(summary.draft
-                ? [{ label: messages.footer.links.draft, href: `/${lang}/specs/draft`, badge: badgeFor("draft") }]
+                ? [
+                      {
+                          label: messages.footer.links.draft,
+                          href: specUrl({ lang, version: "draft", page: ROOT_PAGE }),
+                          badge: badgeFor("draft"),
+                      },
+                  ]
                 : []),
-            { label: messages.footer.links.allVersions, href: `/${lang}/specs` },
+            { label: messages.footer.links.allVersions, href: specsIndexUrl(lang) },
         ],
     },
     {
         title: messages.footer.columns.resources,
         links: [
-            {
-                label: messages.footer.links.grammar,
-                href: specUrl({ lang, version: resourceVersion, page: GRAMMAR_PAGE }),
-                badge: { label: resourceVersion, tone: "neutral" },
-            },
-            {
-                label: messages.footer.links.textMateGrammar,
-                href: versionFileUrl(resourceVersion, "bconf.tmLanguage.json"),
-                badge: { label: resourceVersion, tone: "neutral" },
-            },
+            ...(mainVersion && hasGrammarPage
+                ? [
+                      {
+                          label: messages.footer.links.grammar,
+                          href: specUrl({ lang, version: mainVersion, page: GRAMMAR_PAGE }),
+                          badge: resourceBadge(mainVersion),
+                      },
+                  ]
+                : []),
+            ...(mainVersion && hasTextMateGrammar
+                ? [
+                      {
+                          label: messages.footer.links.textMateGrammar,
+                          href: versionFileUrl(mainVersion, TEXTMATE_GRAMMAR_FILE),
+                          badge: resourceBadge(mainVersion),
+                      },
+                  ]
+                : []),
             ...general.map((link) => ({ label: link.label, href: link.href })),
         ],
     },
     {
         title: messages.footer.columns.project,
         links: [
-            { label: messages.footer.links.github, href: "https://github.com/bconf-lang/bconf" },
-            { label: messages.footer.links.reportIssue, href: "https://github.com/bconf-lang/bconf/issues" },
+            { label: messages.footer.links.github, href: REPO_URL },
+            { label: messages.footer.links.reportIssue, href: ISSUES_URL },
         ],
     },
 ];
@@ -67,7 +95,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
 <footer>
     <div class="border-line mx-auto grid max-w-7xl grid-cols-2 gap-8 border-t px-4 py-10 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div class="col-span-2 md:col-span-1">
-            <a href={`/${lang}`} aria-label={messages.footer.homeLabel} class="inline-block">
+            <a href={homeUrl(lang)} aria-label={messages.footer.homeLabel} class="inline-block">
                 <BconfIcon height={28} width={45} />
             </a>
             <p class="text-muted mt-3 max-w-xs text-sm">{messages.footer.tagline}</p>

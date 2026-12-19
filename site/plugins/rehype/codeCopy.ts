@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/config.ts";
 import { fileLang } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 
@@ -53,8 +54,8 @@ function icon(name: string, shapes: readonly IconShape[]): HastNode {
  */
 export function rehypeCodeCopy({
     versionsDir,
-    locales = ["en"],
-    defaultLocale = "en",
+    locales = LOCALES,
+    defaultLocale = DEFAULT_LOCALE,
     labels,
 }: Partial<CodeCopyOptions> = {}) {
     if (!versionsDir || !labels) {

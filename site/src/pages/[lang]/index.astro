@@ -3,6 +3,7 @@ import Button from "@lib/components/button.astro";
 import CodeExample from "@lib/components/code-example.astro";
 import { getMessages, type Messages } from "@lib/locale";
 import { LOCALES } from "@lib/config";
+import { specsIndexUrl } from "@lib/urls";
 import { getLatestSpec } from "@lib/specs/entries";
 import Feature from "@layouts/home/components/feature.astro";
 import TourCard from "@layouts/home/components/tour-card.astro";
@@ -103,7 +104,7 @@ const tourCards = tourCardData.map((card) => ({ ...card, ...messages.home.tour.c
                     {messages.home.hero.readSpec}
                     {latestSpecVersion && ` · ${latestSpecVersion}`}
                 </Button>
-                <Button href={`/${lang}/specs`} variant="secondary" size="lg">
+                <Button href={specsIndexUrl(lang)} variant="secondary" size="lg">
                     {messages.home.hero.allVersions}
                 </Button>
             </div>

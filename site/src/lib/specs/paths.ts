@@ -41,3 +41,8 @@ export function parseSpecPath(
 
     return undefined;
 }
+
+/** The page's Markdown file path relative to its version folder, such as `spec.md` or `fr/spec.md`. */
+export function specPagePath(spec: Pick<SpecMeta, "lang" | "page">): string {
+    return spec.lang === DEFAULT_LOCALE ? `${spec.page}.md` : `${spec.lang}/${spec.page}.md`;
+}

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { getMessages } from "../locale/messages";
 import type { SpecPage } from "./pages";
-import { getRepoRoot } from "./source";
+import { getRepoRoot, getVersionsRepoPath } from "./source";
 import { isDraftSpecVersion } from "./versions";
 
 // Dates are ISO 8601 strings with the offset git recorded, such as "2026-12-14T21:03:11-05:00". They are shown as the
@@ -77,9 +77,10 @@ export function getVersionLastUpdated(version: string): string | undefined {
         return versionLastUpdatedCache.get(version);
     }
 
-    const output = git(["log", "-1", "--format=%aI", "--", `versions/${version}/`]);
+    const versionPath = `${getVersionsRepoPath()}/${version}/`;
+    const output = git(["log", "-1", "--format=%aI", "--", versionPath]);
     if (output !== undefined && !output) {
-        warnOnce(new Error(`no git history for versions/${version}/`));
+        warnOnce(new Error(`no git history for ${versionPath}`));
     }
 
     const date = parseDate(output);

@@ -3,10 +3,10 @@ import { render } from "astro:content";
 import { getAbnfHeadings } from "@lib/abnf";
 import { format } from "@lib/locale/format";
 import { getMessages } from "@lib/locale/messages";
-import { specUrl } from "../urls";
-import { DEFAULT_LOCALE, SPEC_PAGE_ORDER } from "../config";
+import { SPEC_PAGE_ORDER } from "../config";
+import { specUrl, versionFileUrl } from "../urls";
 import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, type Spec } from "./entries";
-import { GRAMMAR_FILE, GRAMMAR_PAGE } from "./paths";
+import { GRAMMAR_FILE, GRAMMAR_PAGE, ROOT_PAGE, specPagePath } from "./paths";
 import { listVersionFiles, readVersionAsset } from "./source";
 
 // One page of a spec version on the site. Most pages are markdown files from versions/, and the grammar page is
@@ -27,14 +27,9 @@ export type SpecPage = {
     spec?: Spec;
 };
 
-function sourcePathOf(spec: Spec): string {
-    const folder = spec.lang === DEFAULT_LOCALE ? spec.version : `${spec.version}/${spec.lang}`;
-    return `versions/${folder}/${spec.page}.md`;
-}
-
 function titleOf(lang: string, version: string, page: string, label: string): string {
     const messages = getMessages(lang);
-    return page === "spec"
+    return page === ROOT_PAGE
         ? format(messages.spec.pageTitle, { version })
         : format(messages.spec.pageTitleWithLabel, { version, label });
 }
@@ -49,7 +44,7 @@ function markdownPage(spec: Spec): SpecPage {
         label,
         url: specUrl(spec),
         title: titleOf(spec.lang, spec.version, spec.page, label),
-        sourcePath: sourcePathOf(spec),
+        sourcePath: `versions/${spec.version}/${specPagePath(spec)}`,
         spec,
     };
 }
@@ -107,14 +102,14 @@ export function getVersionPages(pages: readonly SpecPage[], lang: string, versio
         .toSorted((a, b) => orderOf(a.page) - orderOf(b.page) || a.page.localeCompare(b.page));
 }
 
-// The URL of a markdown page's raw source file, mirroring its path under `/resources/`. Grammar pages have no
+// The URL of a markdown page's raw source file, mirroring its path under the resource route. Grammar pages have no
 // markdown source.
-export function getPageMarkdownUrl(page: Pick<SpecPage, "kind" | "sourcePath">): string | undefined {
+export function getPageMarkdownUrl(page: Pick<SpecPage, "kind" | "lang" | "version" | "page">): string | undefined {
     if (page.kind !== "markdown") {
         return undefined;
     }
 
-    return `/resources/${page.sourcePath.replace(/^versions\//, "")}`;
+    return versionFileUrl(page.version, specPagePath(page));
 }
 
 // The text of the version's bconf.abnf file, for a grammar page.

@@ -2,10 +2,11 @@
 import * as Switcher from "@lib/components/switcher";
 import { LanguagesIcon } from "@lib/icons";
 import { DEFAULT_LOCALE, LOCALE_LABELS } from "@lib/config";
-import { specUrl } from "@lib/urls";
+import { specUrl, specsIndexUrl } from "@lib/urls";
 import { getLanguagesWithSpecs, hasSpecPage } from "@lib/specs/entries";
 import { getAllPages, type SpecPage } from "@lib/specs/pages";
-import { summarizeSpecVersions } from "@lib/specs/versions";
+import { ROOT_PAGE } from "@lib/specs/paths";
+import { getMainVersion, summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
     page?: SpecPage;
@@ -24,12 +25,12 @@ function hrefForLang(code: string): string {
 
     const langSpecs = specs.filter((entry) => entry.lang === code);
     const summary = summarizeSpecVersions(langSpecs.map((entry) => entry.version));
-    const latest = summary.latest ?? (summary.draft ? "draft" : undefined);
+    const latest = getMainVersion(summary);
     if (!latest) {
-        return `/${code}/specs`;
+        return specsIndexUrl(code);
     }
 
-    return specUrl({ lang: code, version: latest, page: "spec" });
+    return specUrl({ lang: code, version: latest, page: ROOT_PAGE });
 }
 ---
 

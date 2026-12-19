@@ -1,6 +1,13 @@
 import { REPO_URL } from "./config";
 import { ROOT_PAGE, type SpecMeta } from "./specs/paths";
 
+export function absoluteUrl(path: string, site: URL | undefined): string {
+    if (!site) {
+        throw new Error("The site URL is required to build absolute SEO URLs");
+    }
+    return new URL(path, site).href;
+}
+
 export function homeUrl(lang: string): string {
     return `/${lang}`;
 }

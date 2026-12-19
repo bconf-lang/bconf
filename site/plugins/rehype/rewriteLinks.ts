@@ -1,5 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
+import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/config.ts";
 import { parseSpecPath } from "../../src/lib/specs/paths.ts";
 import { specUrl, versionFileUrl } from "../../src/lib/urls.ts";
 import { toPosix } from "./specPath.ts";
@@ -23,8 +24,8 @@ function isRelativeHref(href: string): boolean {
 
 export function rehypeRewriteLinks({
     versionsDir,
-    locales = ["en"],
-    defaultLocale = "en",
+    locales = LOCALES,
+    defaultLocale = DEFAULT_LOCALE,
 }: Partial<RewriteLinksOptions> = {}) {
     if (!versionsDir) {
         throw new Error("rehypeRewriteLinks requires a versionsDir option");

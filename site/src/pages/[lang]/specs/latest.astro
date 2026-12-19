@@ -1,22 +1,29 @@
 ---
 import { getSpecs } from "@lib/specs/entries";
-import { summarizeSpecVersions } from "@lib/specs/versions";
+import { ROOT_PAGE } from "@lib/specs/paths";
+import { specUrl } from "@lib/urls";
+import { getMainVersion, summarizeSpecVersions } from "@lib/specs/versions";
 
 export async function getStaticPaths() {
     const specs = await getSpecs();
     const langs = [...new Set(specs.map((spec) => spec.lang))];
-    return langs.map((lang) => ({ params: { lang } }));
+    return langs.map((lang) => {
+        const summary = summarizeSpecVersions(specs.filter((spec) => spec.lang === lang).map((spec) => spec.version));
+        const latest = getMainVersion(summary);
+        if (!latest) {
+            throw new Error(`No spec versions found for language "${lang}"`);
+        }
+        return { params: { lang }, props: { latest } };
+    });
 }
+
+type Props = {
+    latest: string;
+};
 
 const lang = Astro.params.lang;
-const specs = await getSpecs();
-const summary = summarizeSpecVersions(specs.filter((spec) => spec.lang === lang).map((spec) => spec.version));
-const latest = summary.latest ?? (summary.draft ? "draft" : undefined);
-if (!latest) {
-    throw new Error(`No spec versions found for language "${lang}"`);
-}
-
-const target = `/${lang}/specs/${latest}`;
+const { latest } = Astro.props;
+const target = specUrl({ lang, version: latest, page: ROOT_PAGE });
 ---
 
 <!doctype html>
