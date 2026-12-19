@@ -105,9 +105,13 @@ export const en = {
     },
     theme: {
         label: "Theme",
-        light: "Light theme",
-        system: "System theme",
-        dark: "Dark theme",
+        light: "Light",
+        system: "System",
+        dark: "Dark",
+        // `{current}` and `{next}` are the theme names above.
+        button: "Theme: {current}. Switch to {next} theme.",
+        // `{theme}` is the theme name above.
+        selected: "{theme} theme selected",
     },
     search: {
         placeholder: "Search",

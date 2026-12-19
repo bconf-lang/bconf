@@ -25,7 +25,10 @@ const xDefault = getXDefault(alternates);
     <head>
         <meta charset="utf-8" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+        />
         <meta name="generator" content={Astro.generator} />
         <title>{pageTitle}</title>
         <meta name="description" content={description} />
@@ -48,6 +51,7 @@ const xDefault = getXDefault(alternates);
         <slot name="head" />
 
         <script is:inline>
+            // Keep the values in sync with src/lib/theme/constants.ts; inline scripts cannot import modules.
             let theme = "auto";
             try {
                 theme = localStorage.getItem("theme") ?? "auto";

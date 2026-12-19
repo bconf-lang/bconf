@@ -1,0 +1,12 @@
+---
+import { enhanceIconProps, type IconProps } from "./utils";
+
+type Props = IconProps;
+
+const props = enhanceIconProps(Astro.props);
+---
+
+<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <path d="m21 21-4.34-4.34"></path>
+    <circle cx="11" cy="11" r="8"></circle>
+</svg>

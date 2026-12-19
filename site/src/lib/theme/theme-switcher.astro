@@ -1,86 +1,152 @@
 ---
+import IconButton from "@lib/components/icon-button.astro";
 import { LaptopIcon, MoonIcon, SunlightIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/locale/locales";
 
+type Props = {
+    surface?: "page" | "accent";
+    class?: string;
+};
+
+const { surface = "page", class: className } = Astro.props;
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const messages = getMessages(lang);
 
-// Three buttons for the light, system, and dark themes. The selected one is styled from the `data-selected-theme`
-// attribute that the base layout sets on <html> before the page is drawn, so the right button shows as selected
-// without waiting for the script.
-const options = [
-    { value: "light", label: messages.theme.light, Icon: SunlightIcon },
-    { value: "auto", label: messages.theme.system, Icon: LaptopIcon },
-    { value: "dark", label: messages.theme.dark, Icon: MoonIcon },
+// All three icons are rendered; CSS keyed on html[data-selected-theme] shows the current one before any script runs.
+const icons = [
+    { choice: "light", Icon: SunlightIcon },
+    { choice: "auto", Icon: LaptopIcon },
+    { choice: "dark", Icon: MoonIcon },
 ] as const;
 
-// Spelled out in full so Tailwind finds the classes.
-const selectedClasses = {
-    light: "group-data-[selected-theme=light]/root:bg-raised group-data-[selected-theme=light]/root:text-fg group-data-[selected-theme=light]/root:shadow-raised",
-    auto: "group-data-[selected-theme=auto]/root:bg-raised group-data-[selected-theme=auto]/root:text-fg group-data-[selected-theme=auto]/root:shadow-raised",
-    dark: "group-data-[selected-theme=dark]/root:bg-raised group-data-[selected-theme=dark]/root:text-fg group-data-[selected-theme=dark]/root:shadow-raised",
+// Browser scripts cannot import messages, so the instance carries the strings and fills the placeholders with format.
+const themeMessages = {
+    labels: {
+        light: messages.theme.light,
+        system: messages.theme.system,
+        dark: messages.theme.dark,
+    },
+    button: messages.theme.button,
+    selected: messages.theme.selected,
 };
 ---
 
-<div
-    role="group"
-    aria-label={messages.theme.label}
+<span
+    class:list={["relative inline-flex", className]}
     data-theme-switcher
-    class="border-line bg-page flex items-center gap-0.5 rounded-md border p-0.5"
+    data-messages={JSON.stringify(themeMessages)}
 >
-    {options.map(({ value, label, Icon }) => (
-        <button
-            type="button"
-            data-theme-value={value}
-            aria-label={label}
-            title={label}
-            aria-pressed="false"
-            class:list={["text-muted hover:text-fg focus-ring rounded p-1 transition-colors", selectedClasses[value]]}
-        >
-            <Icon size={18} />
-        </button>
-    ))}
-</div>
+    <IconButton size="md" surface={surface} label={messages.theme.label} data-theme-button>
+        {icons.map(({ choice, Icon }) => (
+            <span data-theme-icon={choice} class="items-center justify-center">
+                <Icon size={20} aria-hidden="true" />
+            </span>
+        ))}
+    </IconButton>
+    <span class="theme-tooltip" aria-hidden="true" data-theme-tooltip>
+        {messages.theme.label}
+    </span>
+    <span class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-theme-status></span>
+</span>
 
 <script>
-    const themes = ["auto", "light", "dark"];
+    import { readMessages } from "../locale/client";
+    import { format } from "../locale/format";
+    import { readStorage, writeStorage } from "../utils/storage";
+    import { DEFAULT_THEME, isTheme, THEME_STORAGE_KEY, nextTheme, resolveTheme, type ThemeChoice } from "./constants";
+
+    type ThemeUiMessages = {
+        labels: Record<"light" | "system" | "dark", string>;
+        button: string;
+        selected: string;
+    };
+
+    const root = document.documentElement;
     const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+    const switchers = Array.from(document.querySelectorAll<HTMLElement>("[data-theme-switcher]"));
 
-    function selectedTheme(): string {
-        const theme = document.documentElement.getAttribute("data-selected-theme") ?? "auto";
-        return themes.includes(theme) ? theme : "auto";
+    function currentChoice(): ThemeChoice {
+        const attribute = root.getAttribute("data-selected-theme");
+        if (isTheme(attribute)) {
+            return attribute;
+        }
+        const stored = readStorage(THEME_STORAGE_KEY);
+        return isTheme(stored) ? stored : DEFAULT_THEME;
     }
 
-    function applyTheme(theme: string) {
-        document.documentElement.setAttribute("data-selected-theme", theme);
-        document.documentElement.setAttribute(
-            "data-theme",
-            theme === "auto" ? (systemDark.matches ? "dark" : "light") : theme
-        );
-        document.querySelectorAll<HTMLButtonElement>("[data-theme-value]").forEach((button) => {
-            button.setAttribute("aria-pressed", String(button.dataset.themeValue === theme));
-        });
+    function labelKey(choice: ThemeChoice): "light" | "system" | "dark" {
+        return choice === "auto" ? "system" : choice;
     }
 
-    document.querySelectorAll<HTMLButtonElement>("[data-theme-value]").forEach((button) => {
-        button.addEventListener("click", () => {
-            const theme = button.dataset.themeValue ?? "auto";
-            applyTheme(theme);
-            try {
-                localStorage.setItem("theme", theme);
-            } catch {
-                // Storage can be unavailable; the choice still applies to this page view.
+    function syncLabels(choice: ThemeChoice) {
+        const next = nextTheme(choice, systemDark.matches);
+        for (const switcher of switchers) {
+            const messages = readMessages<ThemeUiMessages>(switcher);
+            const label = format(messages.button, {
+                current: messages.labels[labelKey(choice)],
+                next: messages.labels[labelKey(next)],
+            });
+            switcher.querySelector("[data-theme-button]")?.setAttribute("aria-label", label);
+            const tooltip = switcher.querySelector("[data-theme-tooltip]");
+            if (tooltip) {
+                tooltip.textContent = label;
             }
-        });
-    });
+        }
+    }
 
-    // With the system theme selected, follow the system when it changes.
+    function applyTheme(choice: ThemeChoice) {
+        root.setAttribute("data-selected-theme", choice);
+        root.setAttribute("data-theme", resolveTheme(choice, systemDark.matches));
+        syncLabels(choice);
+    }
+
+    function announce(switcher: HTMLElement, text: string) {
+        // Only the clicked instance announces; clear the others so an old message is not re-read later.
+        for (const other of switchers) {
+            const status = other.querySelector("[data-theme-status]");
+            if (status) {
+                status.textContent = "";
+            }
+        }
+        const status = switcher.querySelector("[data-theme-status]");
+        if (status) {
+            status.textContent = text;
+        }
+    }
+
+    let tooltipTimer: number | undefined;
+
+    function showTooltipBriefly(switcher: HTMLElement) {
+        for (const other of switchers) {
+            other.removeAttribute("data-tooltip-visible");
+        }
+        switcher.setAttribute("data-tooltip-visible", "");
+        window.clearTimeout(tooltipTimer);
+        tooltipTimer = window.setTimeout(() => switcher.removeAttribute("data-tooltip-visible"), 1600);
+    }
+
+    for (const switcher of switchers) {
+        const button = switcher.querySelector<HTMLButtonElement>("[data-theme-button]");
+        button?.addEventListener("click", () => {
+            const choice = nextTheme(currentChoice(), systemDark.matches);
+            applyTheme(choice);
+            writeStorage(THEME_STORAGE_KEY, choice);
+            const messages = readMessages<ThemeUiMessages>(switcher);
+            announce(switcher, format(messages.selected, { theme: messages.labels[labelKey(choice)] }));
+            showTooltipBriefly(switcher);
+        });
+    }
+
+    // With System selected, follow device theme changes; the next-state label also depends on the device theme.
     systemDark.addEventListener("change", () => {
-        if (selectedTheme() === "auto") {
+        if (currentChoice() === "auto") {
             applyTheme("auto");
+        } else {
+            syncLabels(currentChoice());
         }
     });
 
-    applyTheme(selectedTheme());
+    // Sync labels to the stored choice as soon as the script runs; the head script already set the icons and colours.
+    applyTheme(currentChoice());
 </script>

@@ -15,16 +15,6 @@ const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const messages = getMessages(lang);
 ---
 
-{surface === "page" ? (
-    <IconButton as="a" href={REPO_URL} label={messages.common.githubLabel} size="md" class={className}>
-        <GithubIcon size={20} aria-hidden="true" />
-    </IconButton>
-) : (
-    <a
-        href={REPO_URL}
-        aria-label={messages.common.githubLabel}
-        class:list={["focus-ring inline-flex shrink-0 items-center justify-center rounded-sm", className]}
-    >
-        <GithubIcon size={28} aria-hidden="true" />
-    </a>
-)}
+<IconButton as="a" href={REPO_URL} label={messages.common.githubLabel} size="md" surface={surface} class={className}>
+    <GithubIcon size={20} aria-hidden="true" />
+</IconButton>

@@ -57,6 +57,8 @@ const groups = getSidebarResourceGroups(version, lang, pages);
 </section>
 
 <script>
+    import { readStorage, writeStorage } from "../../../../lib/utils/storage";
+
     const resources = document.querySelector<HTMLElement>("[data-sidebar-resources]");
 
     if (resources) {
@@ -65,15 +67,11 @@ const groups = getSidebarResourceGroups(version, lang, pages);
         const storageKey = "bconf:sidebar-resources";
         let open = true;
 
-        try {
-            const saved = localStorage.getItem(storageKey);
-            if (saved === "closed") {
-                open = false;
-            } else if (saved === "open") {
-                open = true;
-            }
-        } catch {
-            // Storage can be unavailable; keep the default open state.
+        const saved = readStorage(storageKey);
+        if (saved === "closed") {
+            open = false;
+        } else if (saved === "open") {
+            open = true;
         }
 
         function applyOpen(value: boolean) {
@@ -87,11 +85,7 @@ const groups = getSidebarResourceGroups(version, lang, pages);
         toggle?.addEventListener("click", () => {
             open = !open;
             applyOpen(open);
-            try {
-                localStorage.setItem(storageKey, open ? "open" : "closed");
-            } catch {
-                // Storage can be unavailable; the section still folds for this page view.
-            }
+            writeStorage(storageKey, open ? "open" : "closed");
         });
     }
 </script>

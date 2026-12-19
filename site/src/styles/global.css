@@ -2,9 +2,11 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
- * Shared colours for both themes. Components use these (bg-raised, text-muted, border-line, ...) instead of
- * picking greys one by one, so light and dark stay consistent. Every text colour here meets WCAG AA (4.5:1) on
- * the surfaces it sits on in both themes; `control` meets 3:1 for input borders.
+ * Shared colours for both themes, declared once per token with light-dark(light, dark). `color-scheme` picks the
+ * active side: `[data-theme]` on <html> when the theme script runs, or the device preference when it is absent (no
+ * JavaScript). Components use these (bg-raised, text-muted, border-line, ...) instead of picking greys one by one, so
+ * light and dark stay consistent. Every text colour here meets WCAG AA (4.5:1) on the surfaces it sits on in both
+ * themes; `control` meets 3:1 for input borders.
  *
  * page               page background
  * fg                 body text
@@ -80,63 +82,89 @@
 }
 
 :root {
-    --page: var(--color-neutral-50);
-    --fg: var(--color-neutral-900);
-    --muted: var(--color-neutral-600);
-    --line: var(--color-neutral-200);
-    --control: var(--color-neutral-500);
-    --raised: var(--color-white);
-    --fill: oklch(95.5% 0 0);
-    --fill-raised: oklch(96.5% 0 0);
+    color-scheme: light dark;
+    --page: light-dark(var(--color-neutral-50), var(--color-neutral-950));
+    --fg: light-dark(var(--color-neutral-900), var(--color-neutral-100));
+    --muted: light-dark(var(--color-neutral-600), var(--color-neutral-400));
+    --line: light-dark(var(--color-neutral-200), var(--color-neutral-800));
+    --control: light-dark(var(--color-neutral-500), var(--color-neutral-500));
+    --raised: light-dark(var(--color-white), var(--color-neutral-900));
+    --fill: light-dark(oklch(95.5% 0 0), var(--color-neutral-800));
+    --fill-raised: light-dark(
+        oklch(96.5% 0 0),
+        color-mix(in srgb, var(--color-neutral-700) 62%, var(--color-neutral-900))
+    );
     /* The logo's red is too light for white text or for red text on light surfaces, so fills carry dark text and
        accent-fg and accent-line stay darker in this theme. */
-    --accent: #ff6e6e;
-    --on-accent: var(--color-neutral-900);
-    --accent-hover: #ff8a8a;
-    --accent-fg: var(--color-red-700);
-    --accent-line: var(--color-red-600);
-    --accent-soft: color-mix(in srgb, var(--accent-line) 10%, var(--page));
-    --code: #f6f5f1;
-    --syntax-string: oklch(44.8% 0.119 151.328);
-    --syntax-number: oklch(49.6% 0.265 301.924);
-    --syntax-operator: oklch(47.3% 0.137 46.201);
-    --syntax-keyword: var(--color-neutral-900);
-    --syntax-comment: var(--color-neutral-600);
-    --highlight: oklch(92.4% 0.12 95.746);
-    --code-overlay: rgb(255 255 255 / 0.88);
-    --code-overlay-hover: rgb(255 255 255 / 0.96);
-    --on-code: #525252;
-    --elevation-raised: 0 1px 2px 0 rgb(0 0 0 / 0.06);
-    --elevation-overlay: 0 10px 24px -6px rgb(0 0 0 / 0.16), 0 2px 6px -2px rgb(0 0 0 / 0.08);
+    --accent: light-dark(#ff6e6e, #ff6e6e);
+    --on-accent: light-dark(var(--color-neutral-900), var(--color-neutral-900));
+    --accent-hover: light-dark(#ff8a8a, #ff8a8a);
+    --accent-fg: light-dark(var(--color-red-700), var(--color-red-400));
+    --accent-line: light-dark(var(--color-red-600), #ff6e6e);
+    --accent-soft: light-dark(
+        color-mix(in srgb, var(--accent-line) 10%, var(--page)),
+        color-mix(in srgb, var(--accent-line) 16%, var(--page))
+    );
+    --code: light-dark(#f6f5f1, #1c1d21);
+    --syntax-string: light-dark(oklch(44.8% 0.119 151.328), var(--color-green-300));
+    --syntax-number: light-dark(oklch(49.6% 0.265 301.924), var(--color-purple-300));
+    --syntax-operator: light-dark(oklch(47.3% 0.137 46.201), var(--color-amber-300));
+    --syntax-keyword: light-dark(var(--color-neutral-900), var(--color-neutral-100));
+    --syntax-comment: light-dark(var(--color-neutral-600), var(--color-neutral-400));
+    --highlight: light-dark(oklch(92.4% 0.12 95.746), color-mix(in srgb, var(--color-amber-400) 40%, transparent));
+    --code-overlay: light-dark(rgb(255 255 255 / 0.88), rgb(255 255 255 / 0.07));
+    --code-overlay-hover: light-dark(rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.12));
+    --on-code: light-dark(#525252, #aaaab2);
+    --elevation-raised: 0 1px 2px 0 light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.4));
+    /* The overlay shadow changes its geometry between themes, so the two whole values are picked by color-scheme. */
+    --elevation-overlay-light: 0 10px 24px -6px rgb(0 0 0 / 0.16), 0 2px 6px -2px rgb(0 0 0 / 0.08);
+    --elevation-overlay-dark: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 8px -2px rgb(0 0 0 / 0.4);
+    --elevation-overlay: var(--elevation-overlay-light);
+}
+
+[data-theme="light"] {
+    color-scheme: light;
 }
 
 [data-theme="dark"] {
-    --page: var(--color-neutral-950);
-    --fg: var(--color-neutral-100);
-    --muted: var(--color-neutral-400);
-    --line: var(--color-neutral-800);
-    --control: var(--color-neutral-500);
-    --raised: var(--color-neutral-900);
-    --fill: var(--color-neutral-800);
-    --fill-raised: color-mix(in srgb, var(--color-neutral-700) 62%, var(--color-neutral-900));
-    --accent: #ff6e6e;
-    --on-accent: var(--color-neutral-900);
-    --accent-hover: #ff8a8a;
-    --accent-fg: var(--color-red-400);
-    --accent-line: #ff6e6e;
-    --accent-soft: color-mix(in srgb, var(--accent-line) 16%, var(--page));
-    --code: #1c1d21;
-    --syntax-string: var(--color-green-300);
-    --syntax-number: var(--color-purple-300);
-    --syntax-operator: var(--color-amber-300);
-    --syntax-keyword: var(--color-neutral-100);
-    --syntax-comment: var(--color-neutral-400);
-    --highlight: color-mix(in srgb, var(--color-amber-400) 40%, transparent);
-    --code-overlay: rgb(255 255 255 / 0.07);
-    --code-overlay-hover: rgb(255 255 255 / 0.12);
-    --on-code: #aaaab2;
-    --elevation-raised: 0 1px 2px 0 rgb(0 0 0 / 0.4);
-    --elevation-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 8px -2px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
+    --elevation-overlay: var(--elevation-overlay-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        --elevation-overlay: var(--elevation-overlay-dark);
+    }
+}
+
+/*
+ * Theme control: all three icons are rendered and only the one matching the choice on <html> shows. The head script
+ * sets data-selected-theme before paint, so the icon is right before any JavaScript runs. Without JavaScript the
+ * attribute is never set, so the control is hidden.
+ */
+html:not([data-selected-theme]) [data-theme-switcher] {
+    display: none;
+}
+
+[data-theme-icon] {
+    display: none;
+}
+
+html[data-selected-theme="light"] [data-theme-icon="light"],
+html[data-selected-theme="auto"] [data-theme-icon="auto"],
+html[data-selected-theme="dark"] [data-theme-icon="dark"] {
+    display: inline-flex;
+}
+
+/* Theme control tooltip: shows on hover or keyboard focus, and briefly after a tap (data-tooltip-visible). */
+.theme-tooltip {
+    @apply border-line bg-raised text-fg shadow-overlay text-label pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-50 -translate-x-1/2 rounded-md border px-2 py-1 font-medium whitespace-nowrap opacity-0 transition-opacity motion-reduce:transition-none;
+}
+
+[data-theme-switcher]:hover .theme-tooltip,
+[data-theme-switcher]:has([data-theme-button]:focus-visible) .theme-tooltip,
+[data-theme-switcher][data-tooltip-visible] .theme-tooltip {
+    opacity: 1;
 }
 
 html {
@@ -161,12 +189,13 @@ pre code {
 }
 
 /*
- * Shiki's dual-theme output puts --shiki-light / --shiki-dark variables on each block and token span. These
- * rules pick the active theme's colour, background and font style.
+ * Shiki's dual-theme output puts --shiki-light / --shiki-dark variables on each block and token span. Colour picks
+ * the active theme through light-dark(); font style, weight and decoration follow data-theme, with a media fallback
+ * for pages without the attribute (no JavaScript).
  */
 pre.astro-code {
-    background-color: var(--shiki-light-bg, var(--code));
-    color: var(--shiki-light, var(--fg));
+    background-color: light-dark(var(--shiki-light-bg, var(--code)), var(--shiki-dark-bg, var(--code)));
+    color: light-dark(var(--shiki-light, var(--fg)), var(--shiki-dark, var(--fg)));
 }
 
 /* Shiki makes code blocks focusable so they can be scrolled with the keyboard. */
@@ -175,22 +204,24 @@ pre.astro-code {
 }
 
 pre.astro-code span {
-    color: var(--shiki-light);
+    color: light-dark(var(--shiki-light), var(--shiki-dark));
     font-style: var(--shiki-light-font-style, inherit);
     font-weight: var(--shiki-light-font-weight, inherit);
     text-decoration: var(--shiki-light-text-decoration, inherit);
 }
 
-[data-theme="dark"] pre.astro-code {
-    background-color: var(--shiki-dark-bg, var(--code));
-    color: var(--shiki-dark, var(--fg));
-}
-
 [data-theme="dark"] pre.astro-code span {
-    color: var(--shiki-dark);
     font-style: var(--shiki-dark-font-style, inherit);
     font-weight: var(--shiki-dark-font-weight, inherit);
     text-decoration: var(--shiki-dark-text-decoration, inherit);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) pre.astro-code span {
+        font-style: var(--shiki-dark-font-style, inherit);
+        font-weight: var(--shiki-dark-font-weight, inherit);
+        text-decoration: var(--shiki-dark-text-decoration, inherit);
+    }
 }
 
 /* Inline code is a light chip that inherits the surrounding text colour. */
@@ -261,4 +292,12 @@ hr {
 @utility surface-accent {
     @apply bg-accent text-on-accent;
     --focus-color: var(--color-on-accent);
+}
+
+/* Borderless controls on the accent bar: on-accent colour with a faint on-accent hover wash. */
+@utility accent-bar-control {
+    @apply text-on-accent;
+    &:hover {
+        background-color: color-mix(in srgb, var(--on-accent) 12%, transparent);
+    }
 }

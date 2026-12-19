@@ -72,7 +72,7 @@ The Shiki grammar comes from the newest released version that has a `bconf.tmLan
 
 ## Styling
 
-- **Theme tokens.** The tokens and their roles are documented at the top of [`src/styles/global.css`](./src/styles/global.css): type sizes, radii and spacing notes in `@theme`, and light and dark colours in `:root` and `[data-theme="dark"]`. Components use token classes (`bg-page`, `text-muted`, `border-line`, `bg-raised`, `text-accent-fg`, ...) or `var(--...)`; colours come only from the Tailwind theme there, never ad hoc values.
+- **Theme tokens.** The tokens and their roles are documented at the top of [`src/styles/global.css`](./src/styles/global.css): type sizes, radii and spacing notes in `@theme`, and light and dark colours declared once in `:root` with `light-dark()`. `color-scheme` picks the active side: `[data-theme="light"|"dark"]` on `<html>` when the theme script runs, or the device preference when the attribute is absent (no JavaScript). Components use token classes (`bg-page`, `text-muted`, `border-line`, `bg-raised`, `text-accent-fg`, ...) or `var(--...)`; colours come only from the Tailwind theme there, never ad hoc values.
 - **Shared utilities.** Defined in `global.css`:
     - `focus-ring`: the one keyboard focus outline for controls and links; a surface can change its colour via `--focus-color`.
     - `link-muted`: links in site chrome (header, footer, sidebar): muted at rest, body colour and underlined on hover.
@@ -82,6 +82,7 @@ The Shiki grammar comes from the newest released version that has a `bconf.tmLan
     - `section-label`: small muted group heading above lists of links.
     - `field`: text input with a control-strength border and focus ring.
     - `surface-accent`: solid accent band such as the footer bar; switches text and focus outlines to `on-accent`.
+    - `accent-bar-control`: borderless icon control on an accent band; `on-accent` colour with a faint `on-accent` hover wash.
 - **Prose.** Styles for rendered spec Markdown and the grammar page live only under `.spec-prose` in [`src/styles/specs.css`](./src/styles/specs.css), so prose rules never affect component markup.
 - **Code.** Syntax highlighting uses the two Shiki themes in [`src/lib/code/themes/`](./src/lib/code/themes/) (`bconf-light.json` and `bconf-dark.json`), paired in [`src/lib/code/themes.ts`](./src/lib/code/themes.ts) and configured in [`astro.config.mjs`](./astro.config.mjs). `global.css` picks each theme's variables per `data-theme`.
 - **Logo.** [`public/logo.svg`](./public/logo.svg) keeps its fixed brand colours on purpose and is not theme-aware; the `--accent` token matches its red in both themes.

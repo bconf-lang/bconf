@@ -58,6 +58,8 @@ const items = buildVersionTree(page, pages);
 </script>
 
 <script>
+    import { readStorage, removeStorage, writeStorage } from "../../utils/storage";
+
     const nav = document.querySelector<HTMLElement>("#toc-nav");
     // The part of the sidebar that scrolls, between its header and its bottom bar.
     const sidebar = document.querySelector<HTMLElement>("#sidebar-scroll");
@@ -81,11 +83,11 @@ const items = buildVersionTree(page, pages);
         const currentPageKey = currentPageNode?.dataset.nodeKey ?? null;
 
         function readUserOpen(): Set<string> {
+            const raw = readStorage(storageKey);
+            if (!raw) {
+                return new Set();
+            }
             try {
-                const raw = localStorage.getItem(storageKey);
-                if (!raw) {
-                    return new Set();
-                }
                 const parsed: unknown = JSON.parse(raw);
                 if (!Array.isArray(parsed)) {
                     return new Set();
@@ -103,14 +105,10 @@ const items = buildVersionTree(page, pages);
         const closedByUser = new Set<string>();
 
         function saveUserOpen() {
-            try {
-                if (userOpen.size === 0) {
-                    localStorage.removeItem(storageKey);
-                } else {
-                    localStorage.setItem(storageKey, JSON.stringify([...userOpen]));
-                }
-            } catch {
-                // Storage can be unavailable; the tree still works for this page view.
+            if (userOpen.size === 0) {
+                removeStorage(storageKey);
+            } else {
+                writeStorage(storageKey, JSON.stringify([...userOpen]));
             }
         }
 
