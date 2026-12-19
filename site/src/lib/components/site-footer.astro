@@ -2,12 +2,13 @@
 import Badge from "@lib/components/badge.astro";
 import GithubLink from "@lib/components/github-link.astro";
 import { getMessages, LanguageSwitcher } from "@lib/locale";
-import { DEFAULT_LOCALE, ISSUES_URL, REPO_URL } from "@lib/config";
+import { AUTHOR, ISSUES_URL, REPO_URL } from "@lib/config";
+import { DEFAULT_LOCALE } from "@lib/locale/locales";
 import { homeUrl, specUrl, specsIndexUrl, versionFileUrl } from "@lib/urls";
-import { getVersionsForLang } from "@lib/specs/entries";
+import { getSpecLanguage, getVersionsForLang } from "@lib/specs/entries";
 import { getAllPages } from "@lib/specs/pages";
 import { GRAMMAR_PAGE, ROOT_PAGE, TEXTMATE_GRAMMAR_FILE } from "@lib/specs/paths";
-import { getGeneralResourceLinks } from "@lib/specs/resources";
+import { getGeneralResourceLinks, getVersionFileLabel } from "@lib/specs/resources";
 import { listVersionFiles } from "@lib/specs/source";
 import { getMainVersion, getSpecVersionBadge, summarizeSpecVersions, type SpecVersionBadge } from "@lib/specs/versions";
 import { ThemeSwitcher } from "@lib/theme";
@@ -18,7 +19,8 @@ type FooterLink = { label: string; href: string; badge?: SpecVersionBadge };
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const messages = getMessages(lang);
 const pages = await getAllPages();
-const summary = summarizeSpecVersions(getVersionsForLang(pages, lang));
+const specLang = getSpecLanguage(pages, lang);
+const summary = summarizeSpecVersions(getVersionsForLang(pages, specLang));
 const badgeFor = (version: string) => getSpecVersionBadge(version, summary, lang);
 const resourceBadge = (version: string): SpecVersionBadge => ({ label: version, tone: "neutral" });
 const mainVersion = getMainVersion(summary);
@@ -26,7 +28,10 @@ const hasGrammarPage =
     mainVersion !== undefined &&
     pages.some(
         (page) =>
-            page.lang === lang && page.version === mainVersion && page.page === GRAMMAR_PAGE && page.kind === "grammar"
+            page.lang === specLang &&
+            page.version === mainVersion &&
+            page.page === GRAMMAR_PAGE &&
+            page.kind === "grammar"
     );
 const hasTextMateGrammar =
     mainVersion !== undefined &&
@@ -41,7 +46,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
                 ? [
                       {
                           label: summary.latest,
-                          href: specUrl({ lang, version: summary.latest, page: ROOT_PAGE }),
+                          href: specUrl({ lang: specLang, version: summary.latest, page: ROOT_PAGE }),
                           badge: badgeFor(summary.latest),
                       },
                   ]
@@ -49,23 +54,23 @@ const columns: { title: string; links: FooterLink[] }[] = [
             ...(summary.draft
                 ? [
                       {
-                          label: messages.footer.links.draft,
-                          href: specUrl({ lang, version: "draft", page: ROOT_PAGE }),
+                          label: messages.common.draft,
+                          href: specUrl({ lang: specLang, version: "draft", page: ROOT_PAGE }),
                           badge: badgeFor("draft"),
                       },
                   ]
                 : []),
-            { label: messages.footer.links.allVersions, href: specsIndexUrl(lang) },
+            { label: messages.common.allVersions, href: specsIndexUrl(lang) },
         ],
     },
     {
-        title: messages.footer.columns.resources,
+        title: messages.common.resources,
         links: [
             ...(mainVersion && hasGrammarPage
                 ? [
                       {
-                          label: messages.footer.links.grammar,
-                          href: specUrl({ lang, version: mainVersion, page: GRAMMAR_PAGE }),
+                          label: messages.specPages.grammar,
+                          href: specUrl({ lang: specLang, version: mainVersion, page: GRAMMAR_PAGE }),
                           badge: resourceBadge(mainVersion),
                       },
                   ]
@@ -73,7 +78,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
             ...(mainVersion && hasTextMateGrammar
                 ? [
                       {
-                          label: messages.footer.links.textMateGrammar,
+                          label: getVersionFileLabel(TEXTMATE_GRAMMAR_FILE, lang),
                           href: versionFileUrl(mainVersion, TEXTMATE_GRAMMAR_FILE),
                           badge: resourceBadge(mainVersion),
                       },
@@ -95,10 +100,10 @@ const columns: { title: string; links: FooterLink[] }[] = [
 <footer>
     <div class="border-line mx-auto grid max-w-7xl grid-cols-2 gap-8 border-t px-4 py-10 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div class="col-span-2 md:col-span-1">
-            <a href={homeUrl(lang)} aria-label={messages.footer.homeLabel} class="inline-block">
+            <a href={homeUrl(lang)} aria-label={messages.common.homeLabel} class="inline-block">
                 <BconfIcon height={28} width={45} />
             </a>
-            <p class="text-muted mt-3 max-w-xs text-sm">{messages.footer.tagline}</p>
+            <p class="text-muted mt-3 max-w-xs text-sm">{messages.common.tagline}</p>
         </div>
         {columns.map((column) => (
             <nav aria-label={column.title}>
@@ -120,8 +125,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
             <p class="text-sm sm:text-base">
                 {messages.footer.createdBy}{" "}
-                <a class="font-medium whitespace-nowrap underline" href="https://brodz.dev">
-                    Brody Neumann
+                <a class="font-medium whitespace-nowrap underline" href={AUTHOR.url}>
+                    {AUTHOR.name}
                 </a>
             </p>
             <div class="flex items-center gap-3">

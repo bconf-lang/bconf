@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, LOCALES } from "../config";
+import { DEFAULT_LOCALE, LOCALES } from "../locale/locales";
 import { isDraftSpecVersion, isReleasedSpecVersion } from "./versions";
 
 export const ROOT_PAGE = "spec";

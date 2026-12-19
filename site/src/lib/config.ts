@@ -6,14 +6,9 @@ export const SPECS_BASE = "../versions";
 export const REPO_URL = "https://github.com/bconf-lang/bconf";
 export const ISSUES_URL = `${REPO_URL}/issues`;
 
-export const DEFAULT_LOCALE = "en";
-export const LOCALES = ["en"];
-export const LOCALE_LABELS: Record<string, string> = {
-    en: "English",
-};
-// Open Graph locale values (language_TERRITORY). Unknown locales fall back to their bare code.
-export const OG_LOCALES: Record<string, string> = {
-    en: "en_US",
+export const AUTHOR = {
+    name: "Brody Neumann",
+    url: "https://brodz.dev",
 };
 
 // The order of this list controls the order of pages in the sidebar and

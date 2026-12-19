@@ -3,7 +3,7 @@ import "../styles/global.css";
 import { getMessages } from "@lib/locale";
 import type { SeoAlternate } from "@lib/seo";
 import { getXDefault } from "@lib/seo";
-import { OG_LOCALES } from "@lib/config";
+import { OG_LOCALES } from "@lib/locale/locales";
 
 type Props = {
     lang: string;
@@ -38,7 +38,7 @@ const xDefault = getXDefault(alternates);
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="bconf" />
+        <meta property="og:site_name" content={messages.common.siteName} />
         <meta property="og:locale" content={ogLocale} />
         {alternates
             .filter((alternate) => alternate.lang !== lang)

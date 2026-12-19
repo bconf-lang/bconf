@@ -1,19 +1,20 @@
 ---
-import { DEFAULT_LOCALE } from "@lib/config";
+import { DEFAULT_LOCALE } from "@lib/locale/locales";
+import { getMessages } from "@lib/locale";
 import { homeUrl } from "@lib/urls";
 
 const home = homeUrl(DEFAULT_LOCALE);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={DEFAULT_LOCALE}>
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta http-equiv="refresh" content={`0;url=${home}`} />
         <meta name="robots" content="noindex" />
         <link rel="canonical" href={new URL(home, Astro.site)} />
-        <title>bconf</title>
+        <title>{getMessages(DEFAULT_LOCALE).common.siteName}</title>
     </head>
     <body></body>
 </html>

@@ -1,22 +1,14 @@
 export const en = {
     header: {
-        homeLabel: "bconf home",
         navLabel: "Site",
         versions: "Versions",
     },
     footer: {
-        homeLabel: "bconf home",
-        tagline: "A data-serialization format for better configuration files.",
         columns: {
             specification: "Specification",
-            resources: "Resources",
             project: "Project",
         },
         links: {
-            draft: "Draft",
-            allVersions: "All versions",
-            grammar: "Grammar",
-            textMateGrammar: "TextMate grammar",
             github: "GitHub",
             reportIssue: "Report an issue",
         },
@@ -31,16 +23,14 @@ export const en = {
         license: "License",
         logo: "Logo",
         versionFiles: {
-            abnf: "ABNF grammar",
-            textMate: "TextMate grammar",
+            "bconf.abnf": "ABNF grammar",
+            "bconf.tmLanguage.json": "TextMate grammar",
         },
     },
     home: {
         hero: {
-            title: "bconf",
             tagline: "An enhanced data-serialization format for better configuration files",
             readSpec: "Read the spec",
-            allVersions: "All versions",
         },
         features: {
             label: "Features",
@@ -94,8 +84,24 @@ export const en = {
         },
     },
     common: {
+        siteName: "bconf",
         siteTitle: "bconf: better configurations",
+        homeLabel: "bconf home",
+        allVersions: "All versions",
+        draft: "Draft",
+        resources: "Resources",
+        tagline: "A data-serialization format for better configuration files.",
         githubLabel: "bconf GitHub",
+    },
+    llms: {
+        intro: "The specification is written in Markdown; fetch the .md files below instead of the HTML pages. Links inside each file are relative and resolve against its URL.",
+        latestRelease: "Latest release: {version}",
+        specification: "Specification ({version})",
+        rootPageLabel: "Specification",
+        otherVersions: "Other versions",
+        draftNote: "unreleased, may change",
+        // `{label}` is the grammar page label, such as "Grammar".
+        grammarLink: "{label} (ABNF)",
     },
     theme: {
         label: "Theme",
@@ -110,6 +116,8 @@ export const en = {
         noResults: "No results",
         searching: "Searching…",
         unavailable: "Search is available in the built site.",
+        shortcut: "Ctrl K",
+        shortcutApple: "⌘K",
     },
     notices: {
         draft: "This is an unreleased draft of the next version of bconf. It can change at any time.",
@@ -126,11 +134,9 @@ export const en = {
         grammar: "Grammar",
     },
     spec: {
-        homeLabel: "bconf home",
         closeMenu: "Close menu",
         openMenu: "Open menu",
         contentsLabel: "Specification contents",
-        allVersions: "All versions →",
         toggleTreeItem: "Toggle {label}",
         viewSource: "View source",
         markdown: "Markdown",
@@ -144,7 +150,6 @@ export const en = {
         lastUpdated: "Last updated",
         released: "Released",
         resources: {
-            heading: "Resources",
             thisVersion: "This version",
             general: "General",
         },
@@ -162,7 +167,6 @@ export const en = {
     versionsPage: {
         title: "bconf versions",
         description: "Browse every release of the bconf specification, or read the work-in-progress draft.",
-        draft: "Draft",
     },
 };
 

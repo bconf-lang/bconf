@@ -1,5 +1,5 @@
 import path from "node:path";
-import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/config.ts";
+import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
 import { parseSpecPath } from "../../src/lib/specs/paths.ts";
 import type { HastFile } from "./types.ts";
 

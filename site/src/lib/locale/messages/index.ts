@@ -1,9 +1,12 @@
-import { DEFAULT_LOCALE } from "../../config";
+import { DEFAULT_LOCALE, LOCALE_TABLE } from "../locales";
 import { en, type DeepPartial, type Messages } from "./en";
 
 export type { Messages };
 
-const registry: Record<string, DeepPartial<Messages>> = { en };
+const registry: Record<string, DeepPartial<Messages>> = Object.fromEntries(
+    LOCALE_TABLE.map((locale) => [locale.code, locale.messages])
+);
+const mergedCache = new Map<string, Messages>();
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -29,6 +32,15 @@ export function getMessages(lang: string | undefined): Messages {
     if (!lang || lang === DEFAULT_LOCALE) {
         return en;
     }
+    const cached = mergedCache.get(lang);
+    if (cached) {
+        return cached;
+    }
     const override = registry[lang];
-    return override ? mergeMessages(en, override) : en;
+    if (!override) {
+        return en;
+    }
+    const merged = mergeMessages(en, override);
+    mergedCache.set(lang, merged);
+    return merged;
 }

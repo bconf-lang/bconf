@@ -1,7 +1,7 @@
 ---
 import GithubLink from "@lib/components/github-link.astro";
 import { getMessages } from "@lib/locale";
-import { DEFAULT_LOCALE } from "@lib/config";
+import { DEFAULT_LOCALE } from "@lib/locale/locales";
 import { homeUrl, specsIndexUrl } from "@lib/urls";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
@@ -12,7 +12,7 @@ const messages = getMessages(lang);
 
 <header class="border-line border-b">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8 sm:py-4">
-        <a href={homeUrl(lang)} aria-label={messages.header.homeLabel} class="shrink-0">
+        <a href={homeUrl(lang)} aria-label={messages.common.homeLabel} class="shrink-0">
             <BconfIcon height={32} width={51} />
         </a>
         <nav class="flex items-center gap-2 sm:gap-4" aria-label={messages.header.navLabel}>

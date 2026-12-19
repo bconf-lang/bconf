@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-    getHomeSeoForPages,
+    getHomeSeoForLocale,
     getSpecSeoForPages,
-    getVersionsSeoForPages,
+    getVersionsSeoForLocale,
     getXDefault,
     type SeoAlternate,
 } from "@lib/seo";
-import { DEFAULT_LOCALE, LOCALES } from "@lib/config";
+import { DEFAULT_LOCALE, LOCALES } from "@lib/locale/locales";
 import type { SpecPage } from "@lib/specs/pages";
 
 const site = new URL("https://bconf-lang.org");
@@ -34,11 +34,11 @@ const enPages = [
 
 describe("SEO pure builders", () => {
     it("builds absolute canonical URLs with no trailing slash", () => {
-        const home = getHomeSeoForPages(enPages, "en", site);
+        const home = getHomeSeoForLocale("en", site);
         expect(home.canonical).toBe("https://bconf-lang.org/en");
         expect(home.canonical.endsWith("/")).toBe(false);
 
-        const versions = getVersionsSeoForPages(enPages, "en", site);
+        const versions = getVersionsSeoForLocale("en", site);
         expect(versions.canonical).toBe("https://bconf-lang.org/en/specs");
         expect(versions.canonical.endsWith("/")).toBe(false);
 
@@ -47,25 +47,15 @@ describe("SEO pure builders", () => {
         expect(spec.canonical.endsWith("/")).toBe(false);
     });
 
-    it("lists home alternates for every configured language with specs", () => {
-        const pages = [
-            ...LOCALES.flatMap((lang) => [specPage(lang, "v0.5.2", "spec"), specPage(lang, "v0.5.2", "types")]),
-            specPage("xx", "v0.5.2", "spec"),
-        ];
-
-        expect(getHomeSeoForPages(pages, DEFAULT_LOCALE, site)).toEqual({
+    it("lists home alternates for every configured language", () => {
+        expect(getHomeSeoForLocale(DEFAULT_LOCALE, site)).toEqual({
             canonical: `https://bconf-lang.org/${DEFAULT_LOCALE}`,
             alternates: LOCALES.map((lang) => ({ lang, href: `https://bconf-lang.org/${lang}` })),
         });
     });
 
-    it("lists versions alternates for every configured language with specs", () => {
-        const pages = [
-            ...LOCALES.flatMap((lang) => [specPage(lang, "v0.5.2", "spec"), specPage(lang, "draft", "types")]),
-            specPage("xx", "v0.5.2", "spec"),
-        ];
-
-        expect(getVersionsSeoForPages(pages, DEFAULT_LOCALE, site)).toEqual({
+    it("lists versions alternates for every configured language", () => {
+        expect(getVersionsSeoForLocale(DEFAULT_LOCALE, site)).toEqual({
             canonical: `https://bconf-lang.org/${DEFAULT_LOCALE}/specs`,
             alternates: LOCALES.map((lang) => ({
                 lang,
@@ -83,10 +73,10 @@ describe("SEO pure builders", () => {
     });
 
     it("throws when the site URL is missing", () => {
-        expect(() => getHomeSeoForPages(enPages, "en", undefined)).toThrow(
+        expect(() => getHomeSeoForLocale("en", undefined)).toThrow(
             "The site URL is required to build absolute SEO URLs"
         );
-        expect(() => getVersionsSeoForPages(enPages, "en", undefined)).toThrow(
+        expect(() => getVersionsSeoForLocale("en", undefined)).toThrow(
             "The site URL is required to build absolute SEO URLs"
         );
         expect(() =>
@@ -95,7 +85,7 @@ describe("SEO pure builders", () => {
     });
 
     it("throws when there is no SEO entry for the requested language", () => {
-        expect(() => getHomeSeoForPages(enPages, "fr", site)).toThrow('No SEO entry for language "fr"');
+        expect(() => getHomeSeoForLocale("fr", site)).toThrow('No SEO entry for language "fr"');
     });
 });
 

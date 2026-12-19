@@ -54,6 +54,6 @@ function hrefForVersion(version: string): string {
             </>
         )}
         <Switcher.Separator />
-        <Switcher.Item as="a" href={specsIndexUrl(spec.lang)} text={messages.spec.allVersions} />
+        <Switcher.Item as="a" href={specsIndexUrl(spec.lang)} text={`${messages.common.allVersions} →`} />
     </Switcher.ItemsRoot>
 </Switcher.Root>

@@ -2,7 +2,7 @@
 import Button from "@lib/components/button.astro";
 import CodeExample from "@lib/components/code-example.astro";
 import { getMessages, type Messages } from "@lib/locale";
-import { LOCALES } from "@lib/config";
+import { LOCALES } from "@lib/locale/locales";
 import { specsIndexUrl } from "@lib/urls";
 import { getLatestSpec } from "@lib/specs/entries";
 import Feature from "@layouts/home/components/feature.astro";
@@ -97,7 +97,7 @@ const tourCards = tourCardData.map((card) => ({ ...card, ...messages.home.tour.c
 <HomeShell lang={lang} description={description} seo={seo}>
     <section class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
         <div class="flex flex-col items-start gap-6">
-            <h1 class="text-6xl font-bold sm:text-8xl">{messages.home.hero.title}</h1>
+            <h1 class="text-6xl font-bold sm:text-8xl">{messages.common.siteName}</h1>
             <p class="text-xl sm:text-2xl">{messages.home.hero.tagline}</p>
             <div class="flex flex-wrap gap-3">
                 <Button href={latestSpecUrl} variant="primary" size="lg">
@@ -105,7 +105,7 @@ const tourCards = tourCardData.map((card) => ({ ...card, ...messages.home.tour.c
                     {latestSpecVersion && ` · ${latestSpecVersion}`}
                 </Button>
                 <Button href={specsIndexUrl(lang)} variant="secondary" size="lg">
-                    {messages.home.hero.allVersions}
+                    {messages.common.allVersions}
                 </Button>
             </div>
         </div>

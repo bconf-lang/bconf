@@ -1,6 +1,6 @@
-import { DEFAULT_LOCALE, LOCALES } from "./config";
+import { DEFAULT_LOCALE, LOCALES } from "./locale/locales";
 import { absoluteUrl, homeUrl, specUrl, specsIndexUrl } from "./urls";
-import { hasSpecPage } from "./specs/entries";
+import { getLanguagesWithSpecs, hasSpecPage } from "./specs/entries";
 import { getAllPages, type SpecPage } from "./specs/pages";
 
 export type SeoAlternate = {
@@ -25,33 +25,28 @@ function buildSeo(lang: string, paths: { lang: string; path: string }[], site: U
     };
 }
 
-// Locales that have at least one spec page, in the configured order.
-function languagesWithSpecs(specs: readonly SpecPage[]): string[] {
-    return LOCALES.filter((locale) => specs.some((spec) => spec.lang === locale));
-}
-
-export function getHomeSeoForPages(pages: readonly SpecPage[], lang: string, site: URL | undefined): Seo {
+export function getHomeSeoForLocale(lang: string, site: URL | undefined): Seo {
     return buildSeo(
         lang,
-        languagesWithSpecs(pages).map((code) => ({ lang: code, path: homeUrl(code) })),
+        LOCALES.map((code) => ({ lang: code, path: homeUrl(code) })),
         site
     );
 }
 
 export async function getHomeSeo(lang: string, site: URL | undefined): Promise<Seo> {
-    return getHomeSeoForPages(await getAllPages(), lang, site);
+    return getHomeSeoForLocale(lang, site);
 }
 
-export function getVersionsSeoForPages(pages: readonly SpecPage[], lang: string, site: URL | undefined): Seo {
+export function getVersionsSeoForLocale(lang: string, site: URL | undefined): Seo {
     return buildSeo(
         lang,
-        languagesWithSpecs(pages).map((code) => ({ lang: code, path: specsIndexUrl(code) })),
+        LOCALES.map((code) => ({ lang: code, path: specsIndexUrl(code) })),
         site
     );
 }
 
 export async function getVersionsSeo(lang: string, site: URL | undefined): Promise<Seo> {
-    return getVersionsSeoForPages(await getAllPages(), lang, site);
+    return getVersionsSeoForLocale(lang, site);
 }
 
 export function getSpecSeoForPages(
@@ -59,7 +54,9 @@ export function getSpecSeoForPages(
     page: Pick<SpecPage, "lang" | "version" | "page">,
     site: URL | undefined
 ): Seo {
-    const languages = LOCALES.filter((locale) => hasSpecPage(pages, locale, page.version, page.page));
+    const languages = getLanguagesWithSpecs(pages).filter((locale) =>
+        hasSpecPage(pages, locale, page.version, page.page)
+    );
     return buildSeo(
         page.lang,
         languages.map((code) => ({

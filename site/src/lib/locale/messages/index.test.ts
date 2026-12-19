@@ -15,7 +15,7 @@ describe("mergeMessages", () => {
         const partial: DeepPartial<Messages> = {
             badges: { latest: "Dernière" },
             resources: {
-                versionFiles: { abnf: "Grammaire ABNF" },
+                versionFiles: { "bconf.abnf": "Grammaire ABNF" },
             },
             specPages: {
                 builtins: "Intégrés",
@@ -27,8 +27,10 @@ describe("mergeMessages", () => {
         expect(merged.badges.latest).toBe("Dernière");
         expect(merged.badges.wip).toBe(en.badges.wip);
         expect(merged.badges.prerelease).toBe(en.badges.prerelease);
-        expect(merged.resources.versionFiles.abnf).toBe("Grammaire ABNF");
-        expect(merged.resources.versionFiles.textMate).toBe(en.resources.versionFiles.textMate);
+        expect(merged.resources.versionFiles["bconf.abnf"]).toBe("Grammaire ABNF");
+        expect(merged.resources.versionFiles["bconf.tmLanguage.json"]).toBe(
+            en.resources.versionFiles["bconf.tmLanguage.json"]
+        );
         expect(merged.resources.license).toBe(en.resources.license);
         expect(merged.specPages.builtins).toBe("Intégrés");
         expect(merged.specPages.spec).toBe(en.specPages.spec);

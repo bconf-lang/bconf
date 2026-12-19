@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.ts";
 import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.ts";
 import { rehypeCodeCopy } from "./plugins/rehype/codeCopy.ts";
-import { DEFAULT_LOCALE, LOCALES } from "./src/lib/config.ts";
+import { DEFAULT_LOCALE, LOCALES } from "./src/lib/locale/locales.ts";
 import { format } from "./src/lib/locale/format.ts";
 import { getMessages } from "./src/lib/locale/messages/index.ts";
 import { getVersionsDir, loadBconfGrammar } from "./src/lib/specs/source.ts";

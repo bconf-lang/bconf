@@ -1,4 +1,5 @@
-import { DEFAULT_LOCALE } from "../config";
+import { format } from "../locale/format";
+import { DEFAULT_LOCALE } from "../locale/locales";
 import { getMessages } from "../locale/messages";
 import { absoluteUrl, versionFileUrl } from "../urls";
 import { getPageMarkdownUrl, getVersionPages, type SpecPage } from "./pages";
@@ -19,30 +20,27 @@ export function buildLlmsTxt({ pages, site, lang = DEFAULT_LOCALE }: LlmsTxtInpu
     const summary = summarizeSpecVersions(versions);
     const mainVersion = getMainVersion(summary);
 
-    const blocks = [
-        "# bconf",
-        `> ${messages.footer.tagline} The specification is written in Markdown; fetch the .md files below instead of the HTML pages. Links inside each file are relative and resolve against its URL.`,
-    ];
+    const blocks = [`# ${messages.common.siteName}`, `> ${messages.common.tagline} ${messages.llms.intro}`];
 
     if (summary.latest) {
-        blocks.push(`Latest release: ${summary.latest}`);
+        blocks.push(format(messages.llms.latestRelease, { version: summary.latest }));
     }
 
     if (mainVersion) {
-        const specLines = [`## Specification (${mainVersion})`];
+        const specLines = [`## ${format(messages.llms.specification, { version: mainVersion })}`];
         for (const page of getVersionPages(pages, lang, mainVersion)) {
             if (page.kind === "markdown") {
-                const label = page.page === ROOT_PAGE ? messages.footer.columns.specification : page.label;
+                const label = page.page === ROOT_PAGE ? messages.llms.rootPageLabel : page.label;
                 specLines.push(`- [${label}](${absoluteUrl(getPageMarkdownUrl(page)!, site)})`);
             } else if (page.kind === "grammar" && page.page === GRAMMAR_PAGE) {
                 const url = absoluteUrl(versionFileUrl(page.version, GRAMMAR_FILE), site);
-                specLines.push(`- [${page.label} (ABNF)](${url})`);
+                specLines.push(`- [${format(messages.llms.grammarLink, { label: page.label })}](${url})`);
             }
         }
         blocks.push(specLines.join("\n"));
     }
 
-    const otherLines = ["## Other versions"];
+    const otherLines = [`## ${messages.llms.otherVersions}`];
     const otherVersions = listVersionsForDisplay(summary).filter((version) => version !== mainVersion);
     for (const version of otherVersions) {
         const versionPages = getVersionPages(pages, lang, version).filter((page) => page.kind === "markdown");
@@ -52,7 +50,7 @@ export function buildLlmsTxt({ pages, site, lang = DEFAULT_LOCALE }: LlmsTxtInpu
         }
 
         const url = absoluteUrl(getPageMarkdownUrl(specPage)!, site);
-        const note = version === "draft" ? ": unreleased, may change" : "";
+        const note = version === "draft" ? `: ${messages.llms.draftNote}` : "";
         otherLines.push(`- [${version}](${url})${note}`);
     }
 

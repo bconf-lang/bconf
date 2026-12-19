@@ -1,10 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DEFAULT_LOCALE } from "../config";
+import { DEFAULT_LOCALE } from "../locale/locales";
 import { getMessages } from "../locale/messages";
 import { resourceUrl, versionFileUrl } from "../urls";
 import { getPageMarkdownUrl, type SpecPage } from "./pages";
-import { GRAMMAR_FILE, TEXTMATE_GRAMMAR_FILE } from "./paths";
 import { getRepoRoot, listVersionFiles } from "./source";
 
 export type ResourceLink = {
@@ -20,15 +19,9 @@ type FileAsset = {
     filePath: string;
 };
 
-function versionFileLabel(file: string, lang: string | undefined): string {
-    const { versionFiles } = getMessages(lang).resources;
-    if (file === GRAMMAR_FILE) {
-        return versionFiles.abnf;
-    }
-    if (file === TEXTMATE_GRAMMAR_FILE) {
-        return versionFiles.textMate;
-    }
-    return file;
+export function getVersionFileLabel(file: string, lang: string | undefined): string {
+    const versionFiles: Record<string, string> = getMessages(lang).resources.versionFiles;
+    return versionFiles[file] ?? file;
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -74,7 +67,7 @@ export function getVersionResourceLinks(
         .filter((file) => file.kind === "asset" && file.version === version)
         .toSorted((a, b) => a.path.localeCompare(b.path))
         .map((file) => ({
-            label: versionFileLabel(file.path, lang),
+            label: getVersionFileLabel(file.path, lang),
             fileName: file.path,
             href: versionFileUrl(file.version, file.path),
         }));

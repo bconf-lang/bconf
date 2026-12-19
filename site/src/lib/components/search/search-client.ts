@@ -1,3 +1,6 @@
+import { readMessages } from "@lib/locale/client";
+import type { Messages } from "@lib/locale/messages/en";
+
 type PagefindSubResult = {
     title: string;
     url: string;
@@ -119,13 +122,14 @@ export function initSpecSearch(): void {
         return;
     }
 
+    const messages = readMessages<Messages["search"]>(root);
     const labels = {
-        noResults: root.dataset.labelNoResults ?? "No results",
-        searching: root.dataset.labelSearching ?? "Searching…",
-        unavailable: root.dataset.labelUnavailable ?? "Search is available in the built site.",
+        noResults: messages.noResults,
+        searching: messages.searching,
+        unavailable: messages.unavailable,
     };
 
-    shortcut.textContent = isApplePlatform() ? "⌘K" : "Ctrl K";
+    shortcut.textContent = isApplePlatform() ? messages.shortcutApple : messages.shortcut;
 
     let debounceTimer: number | undefined;
     let searchSequence = 0;

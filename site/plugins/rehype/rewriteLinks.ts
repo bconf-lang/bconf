@@ -1,6 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
-import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/config.ts";
+import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
 import { parseSpecPath } from "../../src/lib/specs/paths.ts";
 import { specUrl, versionFileUrl } from "../../src/lib/urls.ts";
 import { toPosix } from "./specPath.ts";

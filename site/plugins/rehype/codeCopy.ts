@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/config.ts";
+import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
 import { fileLang } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 

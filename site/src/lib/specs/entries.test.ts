@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LOCALE, LOCALES } from "../config";
-import { getLanguagesWithSpecs, getVersionsForLang, hasSpecPage, parseSpecId } from "./entries";
+import { DEFAULT_LOCALE, LOCALES } from "../locale/locales";
+import { getLanguagesWithSpecs, getSpecLanguage, getVersionsForLang, hasSpecPage, parseSpecId } from "./entries";
 import type { SpecMeta } from "./paths";
 
 function meta(lang: string, version: string, page: string): SpecMeta {
@@ -68,7 +68,7 @@ describe("getVersionsForLang", () => {
 });
 
 describe("getLanguagesWithSpecs", () => {
-    it("lists configured locales in order, then extra languages alphabetically", () => {
+    it("lists configured locales that have specs in configured order", () => {
         const specs = [
             ...LOCALES.map((lang) => meta(lang, "v0.5.2", "spec")),
             meta("zz", "v0.5.2", "spec"),
@@ -76,11 +76,26 @@ describe("getLanguagesWithSpecs", () => {
             meta("zz", "v0.5.2", "builtins"),
         ];
 
-        expect(getLanguagesWithSpecs(specs)).toEqual([...LOCALES, "aa", "zz"]);
+        expect(getLanguagesWithSpecs(specs)).toEqual([...LOCALES]);
     });
 
-    it("omits configured locales without specs", () => {
-        expect(getLanguagesWithSpecs([meta("xx", "v0.5.2", "spec")])).toEqual(["xx"]);
+    it("omits languages without configured specs", () => {
+        expect(getLanguagesWithSpecs([meta("xx", "v0.5.2", "spec")])).toEqual([]);
         expect(getLanguagesWithSpecs([])).toEqual([]);
+    });
+});
+
+describe("getSpecLanguage", () => {
+    const specs = LOCALES.map((lang) => meta(lang, "v0.5.2", "spec"));
+
+    it("keeps a language that has specs", () => {
+        for (const lang of LOCALES) {
+            expect(getSpecLanguage(specs, lang)).toBe(lang);
+        }
+    });
+
+    it("falls back to the default language when the language has no specs", () => {
+        expect(getSpecLanguage(specs, "xx")).toBe(DEFAULT_LOCALE);
+        expect(getSpecLanguage([], "xx")).toBe(DEFAULT_LOCALE);
     });
 });

@@ -1,6 +1,6 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { getMessages } from "../locale/messages";
-import { DEFAULT_LOCALE, LOCALES } from "../config";
+import { DEFAULT_LOCALE, LOCALES } from "../locale/locales";
 import { specUrl, specsIndexUrl } from "../urls";
 import { parseSpecPath, ROOT_PAGE, type SpecMeta } from "./paths";
 import { getMainVersion, isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
@@ -40,11 +40,12 @@ export type LatestSpec = {
 /** The newest release for a language, or the draft before the first release, and its URL. */
 export async function getLatestSpec(lang: string = DEFAULT_LOCALE): Promise<LatestSpec> {
     const specs = await getSpecs();
-    const summary = summarizeSpecVersions(specs.filter((spec) => spec.lang === lang).map((spec) => spec.version));
+    const specLang = getSpecLanguage(specs, lang);
+    const summary = summarizeSpecVersions(getVersionsForLang(specs, specLang));
     const version = getMainVersion(summary);
     return {
         version,
-        url: version ? specUrl({ lang, version, page: ROOT_PAGE }) : specsIndexUrl(lang),
+        url: version ? specUrl({ lang: specLang, version, page: ROOT_PAGE }) : specsIndexUrl(specLang),
     };
 }
 
@@ -78,7 +79,10 @@ export function getVersionsForLang(specs: readonly SpecMeta[], lang: string): st
 
 export function getLanguagesWithSpecs(specs: readonly SpecMeta[]): string[] {
     const available = new Set(specs.map((spec) => spec.lang));
-    const configured = LOCALES.filter((locale) => available.has(locale));
-    const extra = [...available].filter((locale) => !LOCALES.includes(locale)).sort();
-    return [...configured, ...extra];
+    return LOCALES.filter((locale) => available.has(locale));
+}
+
+/** The language whose spec a reader should get: the requested one when it has spec pages, else the default language. */
+export function getSpecLanguage(specs: readonly SpecMeta[], lang: string): string {
+    return getLanguagesWithSpecs(specs).includes(lang) ? lang : DEFAULT_LOCALE;
 }
