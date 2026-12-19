@@ -2,18 +2,19 @@
 type Props = {
     label: string;
     formats: { text: string; href: string }[];
+    class?: string;
 };
 
-const { label, formats } = Astro.props;
+const { label, formats, class: className } = Astro.props;
 ---
 
-<li class="flex items-baseline justify-between gap-3 px-2 py-1 text-sm">
-    <span class="truncate" title={label}>
+<li class:list={["flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2 py-1 text-sm", className]}>
+    <span class="min-w-0 flex-auto truncate" title={label}>
         {label}
     </span>
-    <span class="text-muted flex shrink-0 gap-2 text-xs">
+    <span class="text-muted flex max-w-full min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-xs">
         {formats.map((format) => (
-            <a href={format.href} class="hover:text-fg hover:underline">
+            <a href={format.href} class="hover:text-fg min-w-0 break-words hover:underline">
                 {format.text}
             </a>
         ))}

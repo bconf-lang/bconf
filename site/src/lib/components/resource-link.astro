@@ -10,11 +10,16 @@ const { class: className, label, fileName, ...props } = Astro.props;
 ---
 
 <a
-    class:list={["hover:bg-fill flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm", className]}
+    class:list={[
+        "hover:bg-fill flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md px-2 py-1 text-sm",
+        className,
+    ]}
     {...props}
 >
-    <span class="truncate" title={label}>
+    <span class="min-w-0 flex-auto truncate" title={label}>
         {label}
     </span>
-    <span class="text-muted shrink-0 text-xs">{fileName}</span>
+    <span class="text-muted max-w-full min-w-0 truncate text-xs" title={fileName}>
+        {fileName}
+    </span>
 </a>
