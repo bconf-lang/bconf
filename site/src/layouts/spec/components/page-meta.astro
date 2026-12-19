@@ -1,16 +1,34 @@
 ---
-import type { SpecPage } from "@lib/specs/pages";
+import { FileTextIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
 import { getPageDate } from "@lib/specs/history";
+import { getPageMarkdownUrl, type SpecPage } from "@lib/specs/pages";
 
 type Props = {
     page: SpecPage;
 };
 
-const date = getPageDate(Astro.props.page);
+const { page } = Astro.props;
+const date = getPageDate(page);
+const messages = getMessages(page.lang);
+const markdownUrl = getPageMarkdownUrl(page);
 ---
 
-{date && (
-    <p class="text-muted mt-3 text-sm" data-pagefind-ignore>
-        {date.label} <time datetime={date.iso}>{date.text}</time>
-    </p>
-)}
+<p class="text-muted mt-3 flex flex-wrap items-center gap-2 text-sm" data-pagefind-ignore>
+    {date && (
+        <span>
+            {date.label} <time datetime={date.iso}>{date.text}</time>
+        </span>
+    )}
+    {markdownUrl && (
+        <a
+            href={markdownUrl}
+            class="border-line bg-raised text-muted hover:text-fg hover:border-fg focus-visible:outline-accent-line inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs no-underline! focus-visible:outline-2 focus-visible:outline-offset-2"
+            aria-label={messages.spec.viewMarkdown}
+            title={messages.spec.viewMarkdown}
+        >
+            <FileTextIcon size={12} aria-hidden="true" />
+            {messages.spec.markdown}
+        </a>
+    )}
+</p>

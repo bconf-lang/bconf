@@ -1,0 +1,21 @@
+---
+type Props = {
+    label: string;
+    formats: { text: string; href: string }[];
+};
+
+const { label, formats } = Astro.props;
+---
+
+<li class="flex items-baseline justify-between gap-3 px-2 py-1 text-sm">
+    <span class="truncate" title={label}>
+        {label}
+    </span>
+    <span class="text-muted flex shrink-0 gap-2 text-xs">
+        {formats.map((format) => (
+            <a href={format.href} class="hover:text-fg hover:underline">
+                {format.text}
+            </a>
+        ))}
+    </span>
+</li>

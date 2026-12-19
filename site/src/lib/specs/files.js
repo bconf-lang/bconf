@@ -42,6 +42,33 @@ export function listVersionAssets() {
     return assets;
 }
 
+// Every spec markdown file in versions/, with its path relative to the version folder, such as "spec.md" or
+// "fr/spec.md". Used by the `/resources/<version>/<path>` route so files are served byte-for-byte.
+export function listVersionMarkdown(versionsDir = getVersionsDir()) {
+    const files = [];
+
+    function walk(version, dir, prefix) {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const filePath = join(dir, entry.name);
+            const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
+            if (entry.isDirectory()) {
+                walk(version, filePath, relativePath);
+            } else if (entry.isFile() && entry.name.endsWith(".md")) {
+                files.push({ version, path: relativePath, filePath });
+            }
+        }
+    }
+
+    for (const version of readdirSync(versionsDir).toSorted()) {
+        const versionDir = join(versionsDir, version);
+        if (isDirectory(versionDir)) {
+            walk(version, versionDir, "");
+        }
+    }
+
+    return files.toSorted((a, b) => a.version.localeCompare(b.version) || a.path.localeCompare(b.path));
+}
+
 export function readVersionAsset(filePath) {
     return readFileSync(filePath);
 }

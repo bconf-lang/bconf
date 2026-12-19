@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { DEFAULT_LOCALE } from "../config";
 import { getMessages } from "../locale/messages";
 import { getVersionsDir, listVersionAssets } from "./files";
+import { getPageMarkdownUrl, type SpecPage } from "./pages";
 
 export type ResourceLink = {
     label: string;
@@ -46,9 +48,37 @@ export function getVersionFileUrl(version: string, file: string): string {
     return `/resources/${version}/${file}`;
 }
 
-// The non-markdown files of one version, linked through the `/resources/<version>/<file>` endpoint.
-export function getVersionResourceLinks(version: string, lang?: string): ResourceLink[] {
-    return listVersionAssets()
+function markdownFileName(page: SpecPage): string {
+    const name = page.sourcePath.split("/").pop() ?? page.page;
+    return name.replace(/\.md$/, "");
+}
+
+// The resources of one version: a Markdown row with a link per markdown page in the current language, then the
+// non-markdown files linked through the `/resources/<version>/<file>` endpoint.
+export function getVersionResourceLinks(
+    version: string,
+    lang: string | undefined,
+    pages: readonly SpecPage[] = []
+): ResourceLink[] {
+    const links: ResourceLink[] = [];
+    const pageLang = lang ?? DEFAULT_LOCALE;
+    const markdownFormats = pages
+        .filter((page) => page.kind === "markdown" && page.version === version && page.lang === pageLang)
+        .map((page) => ({
+            text: markdownFileName(page),
+            href: getPageMarkdownUrl(page)!,
+        }));
+
+    if (markdownFormats.length > 0) {
+        links.push({
+            label: getMessages(lang).spec.markdown,
+            fileName: "",
+            href: markdownFormats[0].href,
+            formats: markdownFormats,
+        });
+    }
+
+    const assetLinks = listVersionAssets()
         .filter((asset) => asset.version === version)
         .toSorted((a, b) => a.file.localeCompare(b.file))
         .map((asset) => ({
@@ -56,6 +86,8 @@ export function getVersionResourceLinks(version: string, lang?: string): Resourc
             fileName: asset.file,
             href: getVersionFileUrl(asset.version, asset.file),
         }));
+
+    return [...links, ...assetLinks];
 }
 
 // The License is served as `/resources/LICENSE.txt` so browsers show it as plain text.

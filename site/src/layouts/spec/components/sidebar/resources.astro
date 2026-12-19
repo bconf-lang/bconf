@@ -1,17 +1,20 @@
 ---
+import ResourceFormats from "@lib/components/resource-formats.astro";
 import ResourceLink from "@lib/components/resource-link.astro";
 import { ChevronDownIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
 import { getGeneralResourceLinks, getVersionResourceLinks } from "@lib/specs/resources";
+import type { SpecPage } from "@lib/specs/pages";
 
 type Props = {
     version: string;
     lang: string;
+    pages: SpecPage[];
 };
 
-const { version, lang } = Astro.props;
+const { version, lang, pages } = Astro.props;
 const messages = getMessages(lang);
-const versionLinks = getVersionResourceLinks(version, lang);
+const versionLinks = getVersionResourceLinks(version, lang, pages);
 const generalLinks = getGeneralResourceLinks(lang);
 ---
 
@@ -44,11 +47,15 @@ const generalLinks = getGeneralResourceLinks(lang);
                     <div>
                         <h3 class="text-muted px-2 text-xs font-semibold">{messages.spec.resources.thisVersion}</h3>
                         <ul class="mt-1 flex flex-col gap-0.5">
-                            {versionLinks.map((link) => (
-                                <li>
-                                    <ResourceLink href={link.href} label={link.label} fileName={link.fileName} />
-                                </li>
-                            ))}
+                            {versionLinks.map((link) =>
+                                link.formats ? (
+                                    <ResourceFormats label={link.label} formats={link.formats} />
+                                ) : (
+                                    <li>
+                                        <ResourceLink href={link.href} label={link.label} fileName={link.fileName} />
+                                    </li>
+                                )
+                            )}
                         </ul>
                     </div>
                 )}
@@ -57,18 +64,7 @@ const generalLinks = getGeneralResourceLinks(lang);
                     <ul class="mt-1 flex flex-col gap-0.5">
                         {generalLinks.map((link) =>
                             link.formats ? (
-                                <li class="flex items-baseline justify-between gap-3 px-2 py-1 text-sm">
-                                    <span class="truncate" title={link.label}>
-                                        {link.label}
-                                    </span>
-                                    <span class="text-muted flex shrink-0 gap-2 text-xs">
-                                        {link.formats.map((format) => (
-                                            <a href={format.href} class="hover:text-fg hover:underline">
-                                                {format.text}
-                                            </a>
-                                        ))}
-                                    </span>
-                                </li>
+                                <ResourceFormats label={link.label} formats={link.formats} />
                             ) : (
                                 <li>
                                     <ResourceLink href={link.href} label={link.label} fileName={link.fileName} />

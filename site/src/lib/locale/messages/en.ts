@@ -133,6 +133,8 @@ export const en = {
         allVersions: "All versions →",
         toggleTreeItem: "Toggle {label}",
         viewSource: "View source",
+        markdown: "Markdown",
+        viewMarkdown: "View this page as Markdown",
         pagesLabel: "Spec pages",
         linkTo: "Link to {title}",
         backToTop: "Back to top",

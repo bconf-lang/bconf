@@ -2,6 +2,7 @@ export { default as ArrowUpIcon } from "./arrow-up.astro";
 export { default as ChevronDownIcon } from "./chevron-down.astro";
 export { default as CheckIcon } from "./check.astro";
 export { default as ClipboardIcon } from "./clipboard.astro";
+export { default as FileTextIcon } from "./file-text.astro";
 export { default as GithubIcon } from "./github.astro";
 export { default as MenuIcon } from "./menu.astro";
 export { default as MoonIcon } from "./moon.astro";

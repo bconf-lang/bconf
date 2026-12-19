@@ -109,6 +109,16 @@ export function getVersionPages(pages: readonly SpecPage[], lang: string, versio
         .toSorted((a, b) => orderOf(a.page) - orderOf(b.page) || a.page.localeCompare(b.page));
 }
 
+// The URL of a markdown page's raw source file, mirroring its path under `/resources/`. Grammar pages have no
+// markdown source.
+export function getPageMarkdownUrl(page: Pick<SpecPage, "kind" | "sourcePath">): string | undefined {
+    if (page.kind !== "markdown") {
+        return undefined;
+    }
+
+    return `/resources/${page.sourcePath.replace(/^versions\//, "")}`;
+}
+
 // The text of the version's bconf.abnf file, for a grammar page.
 export function readGrammarSource(version: string): string {
     const asset = listVersionAssets().find((entry) => entry.version === version && entry.file === GRAMMAR_FILE);

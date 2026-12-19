@@ -38,7 +38,7 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
     <div id="sidebar-scroll" class="min-h-0 flex-1 overflow-y-auto">
         <SpecTree page={spec} pages={versionPages} />
     </div>
-    <Resources version={spec.version} lang={spec.lang} />
+    <Resources version={spec.version} lang={spec.lang} pages={versionPages.map((entry) => entry.page)} />
     <div class="border-line flex items-center justify-end gap-3 border-t px-4 py-2">
         <LanguageSwitcher page={spec} allPages={allPages} />
         <ThemeSwitcher />

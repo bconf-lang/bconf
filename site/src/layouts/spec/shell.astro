@@ -13,7 +13,7 @@ import PageMeta from "./components/page-meta.astro";
 import Sidebar from "./components/sidebar.astro";
 import VersionNotice from "./components/version-notice.astro";
 import { getSpecNotice } from "@lib/specs/notices";
-import { getAllPages, getPageHeadings, getVersionPages, type SpecPage } from "@lib/specs/pages";
+import { getAllPages, getPageHeadings, getPageMarkdownUrl, getVersionPages, type SpecPage } from "@lib/specs/pages";
 import { isDraftSpecVersion } from "@lib/specs/versions";
 
 type Props = {
@@ -41,6 +41,8 @@ const sidebarPages = await Promise.all(
 
 const notice = getSpecNotice(page, allPages);
 const isDraft = isDraftSpecVersion(page.version);
+const markdownUrl = getPageMarkdownUrl(page);
+const markdownHref = markdownUrl ? new URL(markdownUrl, Astro.site).href : undefined;
 ---
 
 <BaseShell
@@ -50,7 +52,10 @@ const isDraft = isDraftSpecVersion(page.version);
     canonical={seo.canonical}
     alternates={seo.alternates}
 >
-    {isDraft && <meta name="robots" content="noindex" slot="head" />}
+    <Fragment slot="head">
+        {isDraft && <meta name="robots" content="noindex" />}
+        {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
+    </Fragment>
     <div class="grid grid-cols-1 bg-inherit lg:grid-cols-[minmax(0px,1fr)_auto]">
         <MobileHeader
             pageLabel={page.label}
