@@ -1,0 +1,27 @@
+---
+import { DownloadIcon } from "@lib/icons";
+import type { ResourceDownload } from "@lib/resources";
+
+type Props = {
+    download: ResourceDownload;
+};
+
+const { download } = Astro.props;
+---
+
+<!--
+    The bare `download` attribute saves same-origin files instead of navigating to them inline. A chip never grows past
+    its row: a name too long for one line breaks inside the chip instead of overflowing the popover.
+-->
+<a
+    href={download.href}
+    download
+    aria-label={download.label}
+    class:list={[
+        "focus-ring border-line hover:border-control hover:bg-fill-raised text-fg inline-flex min-h-[26px] max-w-full items-center gap-[3px] rounded-md border bg-transparent px-1.5 py-[3px] leading-4 font-medium no-underline transition-colors",
+        download.mono ? "font-mono text-[11px]" : "text-label font-sans",
+    ]}
+>
+    <DownloadIcon size={12} class="text-accent-fg shrink-0" aria-hidden="true" />
+    <span class="min-w-0 [overflow-wrap:anywhere]">{download.text}</span>
+</a>

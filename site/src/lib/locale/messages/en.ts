@@ -198,6 +198,8 @@ export const en = {
         resources: {
             thisVersion: "This version",
             general: "General",
+            subtitle: "Raw files for {version} and the project",
+            download: "Download {name}",
         },
         copy: {
             label: "Copy code to clipboard",

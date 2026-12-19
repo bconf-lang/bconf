@@ -16,19 +16,17 @@ export type GeneralResource =
     | {
           label: (messages: Messages) => string;
           source: FileSource;
-          // Shown muted after the label, such as the original file name.
-          detail?: string;
       }
     | {
           label: (messages: Messages) => string;
-          // One link per file in the folder, such as one per logo format.
+          // One download chip per file in the folder, such as one per logo format.
           source: FolderSource;
           // The file in the folder that the footer links to.
           primary: string;
       };
 
 export const GENERAL_RESOURCES: readonly GeneralResource[] = [
-    { label: (messages) => messages.resources.license, source: file("LICENSE", "LICENSE.txt"), detail: "LICENSE" },
+    { label: (messages) => messages.resources.license, source: file("LICENSE", "LICENSE.txt") },
     { label: (messages) => messages.resources.logo, source: folder("logos"), primary: "bconf.svg" },
 ];
 

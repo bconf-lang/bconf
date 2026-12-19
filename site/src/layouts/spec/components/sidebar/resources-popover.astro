@@ -2,7 +2,7 @@
 import IconButton from "@lib/components/icon-button.astro";
 import ResourceRow from "@lib/components/resource-row.astro";
 import { PackageIcon } from "@lib/icons";
-import { getMessages } from "@lib/locale";
+import { format, getMessages } from "@lib/locale";
 import { getSidebarResourceGroups } from "@lib/resources";
 import type { SpecPage } from "@lib/specs/pages";
 
@@ -15,6 +15,7 @@ type Props = {
 const { version, lang, pages } = Astro.props;
 const messages = getMessages(lang);
 const groups = getSidebarResourceGroups(version, lang, pages);
+const subtitle = format(messages.spec.resources.subtitle, { version });
 ---
 
 <div class="relative flex" data-resources-popover>
@@ -27,20 +28,26 @@ const groups = getSidebarResourceGroups(version, lang, pages);
         id="resources-popover"
         data-resources-panel
         data-state="closed"
-        class="border-line bg-raised shadow-overlay absolute bottom-[calc(100%+8px)] -left-2 z-30 w-[308px] max-w-[calc(100vw-16px)] rounded-lg border data-[state=closed]:hidden"
+        role="region"
+        aria-labelledby="resources-popover-title"
+        class="border-line bg-raised shadow-overlay absolute bottom-[calc(100%+8px)] -left-2 z-30 max-h-[calc(100dvh-6rem)] w-[308px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-lg border p-1 data-[state=closed]:hidden"
     >
-        <div class="flex flex-col gap-3 p-2">
-            {groups.map((group) => (
-                <div>
-                    <h3 class="section-label px-2">{group.title}</h3>
-                    <ul class="mt-1 flex flex-col gap-0.5">
-                        {group.rows.map((row) => (
-                            <ResourceRow row={row} surface="raised" />
-                        ))}
-                    </ul>
-                </div>
-            ))}
+        <div class="border-line mb-0.5 border-b px-2 pt-2 pb-[7px]">
+            <h3 id="resources-popover-title" class="text-fg text-ui leading-5 font-semibold tracking-[-0.01em]">
+                {messages.common.resources}
+            </h3>
+            <p class="text-muted text-label mt-0.5 leading-4">{subtitle}</p>
         </div>
+        {groups.map((group, groupIndex) => (
+            <div class:list={[groupIndex > 0 && "border-line mt-1 border-t pt-1"]}>
+                <p class="section-label px-2 pt-1 pb-0.5">{group.title}</p>
+                <ul class="flex flex-col">
+                    {group.rows.map((row, rowIndex) => (
+                        <ResourceRow row={row} labelId={`resources-row-${groupIndex}-${rowIndex}`} />
+                    ))}
+                </ul>
+            </div>
+        ))}
     </div>
 </div>
 

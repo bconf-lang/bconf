@@ -1,44 +1,44 @@
 ---
-import type { ResourceRow } from "@lib/resources";
+import DownloadChip from "@lib/components/download-chip.astro";
+import { FileCodeIcon, FileIcon, FileTextIcon, ImageIcon, ScaleIcon } from "@lib/icons";
+import type { ResourceIconKind, ResourceRow } from "@lib/resources";
 
 type Props = {
     row: ResourceRow;
-    // Rows on a raised surface (such as a popover) hover with the raised fill instead of the page fill.
-    surface?: "page" | "raised";
-    class?: string;
+    // Used to name the chip group of a row with several download targets.
+    labelId: string;
 };
 
-const { row, surface = "page", class: className } = Astro.props;
-const hoverClass = surface === "raised" ? "hover:bg-fill-raised" : "hover:bg-fill";
+const { row, labelId } = Astro.props;
+const iconByKind: Record<ResourceIconKind, typeof FileIcon> = {
+    file: FileIcon,
+    markdown: FileTextIcon,
+    code: FileCodeIcon,
+    license: ScaleIcon,
+    image: ImageIcon,
+};
+const Icon = iconByKind[row.icon];
+const multiple = row.downloads.length > 1;
 ---
 
-{row.kind === "file" ? (
-    <li class:list={[className]}>
-        <a
-            href={row.href}
-            class:list={["row focus-ring flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1", hoverClass]}
-        >
-            <span class="min-w-0 flex-auto truncate" title={row.label}>
+<!-- Rows are plain labels; only the download chips are interactive. A single target sits to the right of the label;
+     several targets wrap beneath it. -->
+<li class:list={["rounded-md px-2 pt-1", multiple ? "pb-1.5" : "pb-1"]}>
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div class="flex min-w-0 flex-auto items-center gap-2">
+            <Icon size={16} class="text-muted shrink-0" aria-hidden="true" />
+            <span id={multiple ? labelId : undefined} class="text-fg truncate text-sm leading-5" title={row.label}>
                 {row.label}
             </span>
-            {row.detail && (
-                <span class="text-muted max-w-full min-w-0 truncate text-xs" title={row.detail}>
-                    {row.detail}
-                </span>
-            )}
-        </a>
-    </li>
-) : (
-    <li class:list={["row flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1", className]}>
-        <span class="min-w-0 flex-auto truncate" title={row.label}>
-            {row.label}
-        </span>
-        <span class="text-muted flex max-w-full min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-xs">
-            {row.links.map((link) => (
-                <a href={link.href} class="link-muted focus-ring min-w-0 rounded-sm break-words">
-                    {link.text}
-                </a>
+        </div>
+        <div
+            class:list={["flex flex-wrap items-center gap-1", multiple ? "basis-full" : "ml-auto"]}
+            role={multiple ? "group" : undefined}
+            aria-labelledby={multiple ? labelId : undefined}
+        >
+            {row.downloads.map((download) => (
+                <DownloadChip download={download} />
             ))}
-        </span>
-    </li>
-)}
+        </div>
+    </div>
+</li>
