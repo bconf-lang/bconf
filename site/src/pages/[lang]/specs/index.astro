@@ -38,7 +38,7 @@ function featuredCard(version: string, draft: boolean) {
         dateLabel: draft ? messages.spec.lastUpdated : messages.spec.released,
         date,
         formattedDate: date ? formatSpecDate(date, lang) : undefined,
-        actionLabel: draft ? messages.versionsPage.readDraft : format(messages.versionsPage.readSpec, { version }),
+        actionLabel: draft ? messages.versionsPage.readDraft : messages.versionsPage.readSpec,
         actionHref: specUrl({ lang: specLang, version, page: ROOT_PAGE }),
         actionVariant: (draft && summary.latest ? "secondary" : "primary") as "primary" | "secondary",
         pagesLabel: format(messages.versionsPage.pagesLabel, { name }),
