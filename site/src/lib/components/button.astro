@@ -27,13 +27,12 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-    md: "px-4 py-2 text-base",
-    lg: "px-6 py-3 text-lg",
+    md: "h-9 px-3.5 text-sm",
+    lg: "h-11 px-5 text-base",
 };
 
 const classes = [
-    "inline-flex w-fit items-center justify-center gap-2 rounded-md font-medium no-underline transition-colors",
-    "focus-visible:ring-2 focus-visible:ring-accent-line focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none",
+    "focus-ring inline-flex w-fit items-center justify-center gap-2 rounded-md font-medium no-underline transition-colors",
     variants[variant],
     sizes[size],
     className,

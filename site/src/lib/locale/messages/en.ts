@@ -139,6 +139,7 @@ export const en = {
         contentsLabel: "Specification contents",
         toggleTreeItem: "Toggle {label}",
         viewSource: "View source",
+        editPage: "Edit this page",
         markdown: "Markdown",
         viewMarkdown: "View this page as Markdown",
         pagesLabel: "Spec pages",

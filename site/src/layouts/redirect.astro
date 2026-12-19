@@ -1,0 +1,26 @@
+---
+import { getMessages } from "@lib/locale";
+import { DEFAULT_LOCALE } from "@lib/locale/locales";
+
+type Props = {
+    lang?: string;
+    target: string;
+    title?: string;
+};
+
+const { lang = DEFAULT_LOCALE, target, title } = Astro.props;
+const pageTitle = title ?? getMessages(lang).common.siteName;
+---
+
+<!doctype html>
+<html lang={lang}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="refresh" content={`0;url=${target}`} />
+        <meta name="robots" content="noindex" />
+        <link rel="canonical" href={new URL(target, Astro.site)} />
+        <title>{pageTitle}</title>
+    </head>
+    <body></body>
+</html>

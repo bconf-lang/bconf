@@ -2,21 +2,24 @@
 import type { HTMLTag, Polymorphic } from "astro/types";
 
 export type IconButtonSize = "sm" | "md";
+export type IconButtonSurface = "page" | "raised";
 
 type Props<Tag extends HTMLTag = HTMLTag> = Polymorphic<{
     as: Tag;
     label: string;
     size?: IconButtonSize;
+    surface?: IconButtonSurface;
     class?: string;
 }>;
 
-const { as: Component = "button", class: className, label, size = "md", ...props } = Astro.props;
+const { as: Component = "button", class: className, label, size = "md", surface = "page", ...props } = Astro.props;
 ---
 
 <Component
     class:list={[
-        "text-muted hover:bg-fill hover:text-fg focus-visible:outline-accent-line inline-flex shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
+        "text-muted hover:text-fg focus-ring inline-flex shrink-0 items-center justify-center rounded-md transition-colors",
         size === "sm" ? "size-7" : "size-9",
+        surface === "raised" ? "border-line bg-raised hover:bg-fill-raised border" : "hover:bg-fill",
         className,
     ]}
     {...props}

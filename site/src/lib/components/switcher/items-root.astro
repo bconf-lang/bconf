@@ -13,7 +13,7 @@ const { class: className, ...props } = Astro.props;
     {...props}
     data-switcher-items
     class:list={[
-        "group/items-root border-line bg-raised text-fg absolute top-full left-0 z-10 my-1 min-w-48 rounded-lg border p-1 shadow-lg group-data-[state=collapsed]/switcher:hidden data-[align=end]:right-0 data-[align=end]:left-auto data-[side=top]:top-auto data-[side=top]:bottom-full",
+        "group/items-root border-line bg-raised text-fg shadow-overlay absolute top-full left-0 z-10 my-1 min-w-48 rounded-lg border p-1 group-data-[state=collapsed]/switcher:hidden data-[align=end]:right-0 data-[align=end]:left-auto data-[side=top]:top-auto data-[side=top]:bottom-full",
         className,
     ]}
 >

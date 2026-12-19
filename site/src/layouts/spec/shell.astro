@@ -62,13 +62,15 @@ const markdownHref = markdownUrl ? new URL(markdownUrl, Astro.site).href : undef
             firstSection={headings.find((heading) => heading.depth > 1)?.text}
             lang={page.lang}
         />
-        <main class="px-8 pb-4 outline-none" tabindex="-1" data-pagefind-body>
+        <main class="mx-auto w-full max-w-[calc(72ch+4rem)] px-8 pb-4 outline-none" tabindex="-1" data-pagefind-body>
             <span hidden data-pagefind-meta={`label:${page.label}`}></span>
             <span hidden data-pagefind-meta={`version:${page.version}`}></span>
             <span hidden data-pagefind-filter={`version:${page.version}`}></span>
             <VersionNotice notice={notice} />
             <PageMeta page={page} />
-            <slot />
+            <div class="spec-prose">
+                <slot />
+            </div>
             <PageFooter page={page} previous={previous} next={next} />
         </main>
         <BackToTop lang={page.lang} />

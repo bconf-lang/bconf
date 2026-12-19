@@ -15,16 +15,12 @@ const { as: Component = "button", class: className, active, text, badge, ...prop
 const isLink = Component === "a" || "href" in props;
 ---
 
-<li
-    data-switcher-row
-    class:list={[
-        "group/switcher-item hover:bg-fill-raised w-full rounded-md px-1.5 py-1",
-        active && "bg-fill-raised font-bold",
-        className,
-    ]}
->
+<li data-switcher-row class={className}>
     <Component
-        class="focus-visible:outline-accent-line flex w-full items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+        class:list={[
+            "row hover:bg-fill-raised focus-ring flex w-full items-center gap-2",
+            active && "bg-fill-raised font-bold",
+        ]}
         data-switcher-item
         aria-current={active && isLink ? "page" : undefined}
         {...props}
@@ -32,13 +28,11 @@ const isLink = Component === "a" || "href" in props;
         <span class="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
             {active && <CheckIcon size={16} stroke-width="2" />}
         </span>
-        <slot name="icon-left" />
         {text}
         {badge && (
             <Badge tone={badge.tone} class="ml-auto">
                 {badge.label}
             </Badge>
         )}
-        <slot name="icon-right" />
     </Component>
 </li>

@@ -21,10 +21,10 @@ const aboutTitle = format(messages.home.tour.readMoreAbout, { title });
 ---
 
 <Card as="article" class:list={["flex h-full flex-col gap-3", className]}>
-    <h3 class="text-xl font-bold">{title}</h3>
+    <h3 class="text-xl font-semibold tracking-[-0.01em]">{title}</h3>
     <p class="text-muted">{descriptionParts.map((part) => (part.code ? <code>{part.text}</code> : part.text))}</p>
     <CodeExample code={code} />
-    <a href={href} class="text-accent-fg mt-auto self-end no-underline hover:underline">
+    <a href={href} class="link-accent focus-ring mt-auto self-end rounded-sm">
         {messages.home.tour.readMore}
         <span class="sr-only"> {aboutTitle}</span> →
     </a>

@@ -15,7 +15,7 @@ const { class: className, controls, type = "button", ...props } = Astro.props;
     aria-expanded="false"
     aria-controls={controls}
     class:list={[
-        "group/switcher-trigger border-line bg-raised text-fg focus-visible:outline-accent-line flex w-fit items-center gap-2 rounded-md border px-2.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2",
+        "group/switcher-trigger border-line bg-raised text-fg focus-ring flex h-9 w-fit items-center gap-2 rounded-md border px-2.5 text-sm",
         className,
     ]}
     {...props}

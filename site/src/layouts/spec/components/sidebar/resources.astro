@@ -23,7 +23,7 @@ const groups = getSidebarResourceGroups(version, lang, pages);
 >
     <button
         type="button"
-        class="hover:bg-fill focus-ring flex w-full shrink-0 items-center justify-between gap-2 rounded-md px-2 py-2 font-bold"
+        class="hover:bg-fill focus-ring flex w-full shrink-0 items-center justify-between gap-2 rounded-md px-2 py-2 font-semibold tracking-[-0.01em] transition-colors"
         data-resources-toggle
         aria-expanded="true"
         aria-controls="sidebar-resources-content"
@@ -43,7 +43,7 @@ const groups = getSidebarResourceGroups(version, lang, pages);
             <div class="flex flex-col gap-3 pt-1 pb-2">
                 {groups.map((group) => (
                     <div>
-                        <h3 class="text-muted px-2 text-xs font-semibold">{group.title}</h3>
+                        <h3 class="section-label px-2">{group.title}</h3>
                         <ul class="mt-1 flex flex-col gap-0.5">
                             {group.rows.map((row) => (
                                 <ResourceRow row={row} />

@@ -12,18 +12,15 @@ const messages = getMessages(lang);
 
 <header class="border-line border-b">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8 sm:py-4">
-        <a href={homeUrl(lang)} aria-label={messages.common.homeLabel} class="shrink-0">
+        <a href={homeUrl(lang)} aria-label={messages.common.homeLabel} class="focus-ring shrink-0 rounded-sm">
             <BconfIcon height={32} width={51} />
         </a>
         <nav class="flex items-center gap-2 sm:gap-4" aria-label={messages.header.navLabel}>
-            <a
-                href={specsIndexUrl(lang)}
-                class="text-fg hover:text-accent-fg text-sm font-medium no-underline transition-colors"
-            >
+            <a href={specsIndexUrl(lang)} class="link-muted focus-ring rounded-sm text-sm font-medium">
                 {messages.header.versions}
             </a>
             <ThemeSwitcher />
-            <GithubLink size={24} />
+            <GithubLink />
         </nav>
     </div>
 </header>

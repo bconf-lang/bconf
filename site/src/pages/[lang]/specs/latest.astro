@@ -1,5 +1,5 @@
 ---
-import { getMessages } from "@lib/locale";
+import RedirectPage from "@layouts/redirect.astro";
 import { LOCALES } from "@lib/locale/locales";
 import { getLatestSpec } from "@lib/specs/entries";
 
@@ -15,18 +15,6 @@ type Props = {
 
 const lang = Astro.params.lang;
 const { target } = Astro.props;
-const messages = getMessages(lang);
 ---
 
-<!doctype html>
-<html lang={lang}>
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta http-equiv="refresh" content={`0;url=${target}`} />
-        <meta name="robots" content="noindex" />
-        <link rel="canonical" href={new URL(target, Astro.site)} />
-        <title>{messages.common.siteName}</title>
-    </head>
-    <body></body>
-</html>
+<RedirectPage lang={lang} target={target} />

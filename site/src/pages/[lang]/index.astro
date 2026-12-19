@@ -9,7 +9,7 @@ import { checkTourAnchors } from "@layouts/home/check-tour-anchors";
 import { featureIds, heroExample, tourCards } from "@layouts/home/content";
 import Feature from "@layouts/home/components/feature.astro";
 import TourCard from "@layouts/home/components/tour-card.astro";
-import HomeShell from "@layouts/home/shell.astro";
+import SiteShell from "@layouts/site/shell.astro";
 import { getHomeSeo } from "@lib/seo";
 
 export function getStaticPaths() {
@@ -27,10 +27,10 @@ const cards = tourCards.map((card) => ({ ...card, ...messages.home.tour.cards[ca
 await checkTourAnchors(tourCards, latestSpecUrl);
 ---
 
-<HomeShell lang={lang} description={description} seo={seo}>
+<SiteShell lang={lang} description={description} seo={seo}>
     <section class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
         <div class="flex flex-col items-start gap-6">
-            <h1 class="text-6xl font-bold sm:text-8xl">{messages.common.siteName}</h1>
+            <h1 class="text-6xl font-semibold tracking-[-0.015em] sm:text-8xl">{messages.common.siteName}</h1>
             <p class="text-xl sm:text-2xl">{messages.home.hero.tagline}</p>
             <div class="flex flex-wrap gap-3">
                 <Button href={latestSpecUrl} variant="primary" size="lg">
@@ -52,7 +52,9 @@ await checkTourAnchors(tourCards, latestSpecUrl);
     </section>
 
     <section class="mt-16">
-        <h2 class="border-accent-line border-b-2 pb-2 text-4xl font-bold">{messages.home.tour.heading}</h2>
+        <h2 class="border-accent-line border-b-2 pb-2 text-4xl font-semibold tracking-[-0.015em]">
+            {messages.home.tour.heading}
+        </h2>
         <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
             {cards.map((card) => (
                 <TourCard
@@ -65,4 +67,4 @@ await checkTourAnchors(tourCards, latestSpecUrl);
             ))}
         </div>
     </section>
-</HomeShell>
+</SiteShell>

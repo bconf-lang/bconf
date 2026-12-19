@@ -11,6 +11,6 @@ type Props = HTMLAttributes<"div"> & {
 const { as: Tag = "div", class: className, ...rest } = Astro.props;
 ---
 
-<Tag class:list={["border-line bg-raised rounded-md border p-4", className]} {...rest}>
+<Tag class:list={["border-line bg-raised shadow-raised rounded-[10px] border p-4", className]} {...rest}>
     <slot />
 </Tag>

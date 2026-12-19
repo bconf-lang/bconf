@@ -3,19 +3,28 @@ export type BadgeTone = "accent" | "neutral";
 
 type Props = {
     tone?: BadgeTone;
+    href?: string;
     class?: string;
+    title?: string;
+    "aria-label"?: string;
 };
 
-const { tone = "neutral", class: className } = Astro.props;
+const { tone = "neutral", href, class: className, title, "aria-label": ariaLabel } = Astro.props;
+const classes = [
+    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+    tone === "accent" && "bg-accent text-on-accent",
+    tone === "neutral" && "border border-current text-muted",
+    href !== undefined && "focus-ring no-underline transition-colors hover:text-fg",
+    className,
+];
 ---
 
-<span
-    class:list={[
-        "inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-        tone === "accent" && "bg-accent text-on-accent",
-        tone === "neutral" && "border border-current opacity-80",
-        className,
-    ]}
->
-    <slot />
-</span>
+{href !== undefined ? (
+    <a href={href} class:list={classes} title={title} aria-label={ariaLabel}>
+        <slot />
+    </a>
+) : (
+    <span class:list={classes} title={title} aria-label={ariaLabel}>
+        <slot />
+    </span>
+)}

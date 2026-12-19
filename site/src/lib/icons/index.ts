@@ -6,7 +6,6 @@ export { default as FileTextIcon } from "./file-text.astro";
 export { default as GithubIcon } from "./github.astro";
 export { default as MenuIcon } from "./menu.astro";
 export { default as MoonIcon } from "./moon.astro";
-export { default as SidebarCollapseIcon } from "./sidebar-collapse.astro";
 export { default as LaptopIcon } from "./laptop.astro";
 export { default as SunlightIcon } from "./sunlight.astro";
 export { default as LanguagesIcon } from "./languages.astro";

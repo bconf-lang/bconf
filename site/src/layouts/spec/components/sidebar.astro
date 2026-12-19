@@ -37,7 +37,7 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
         <SpecTree page={spec} pages={versionPages} />
     </div>
     <Resources version={spec.version} lang={spec.lang} pages={versionPages.map((entry) => entry.page)} />
-    <SiteControls page={spec} allPages={allPages} githubSize={24} class="border-line justify-end border-t px-4 py-2" />
+    <SiteControls page={spec} allPages={allPages} class="border-line justify-end border-t px-4 py-2" />
 </aside>
 
 <script>

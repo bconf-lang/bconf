@@ -124,15 +124,27 @@ export function readGrammarSource(version: string): string {
     return readVersionAsset(asset.filePath).toString("utf8");
 }
 
-// The headings of a page, the same ones its table of contents shows.
-export async function getPageHeadings(page: SpecPage): Promise<MarkdownHeading[]> {
-    if (page.kind === "grammar") {
-        return getAbnfHeadings(readGrammarSource(page.version));
+const headingsCache = new Map<string, Promise<MarkdownHeading[]>>();
+
+// The headings of a page, the same ones its table of contents shows. The sidebar asks for every page of a version
+// on every page render, so the result is cached per page.
+export function getPageHeadings(page: SpecPage): Promise<MarkdownHeading[]> {
+    const cached = headingsCache.get(page.url);
+    if (cached) {
+        return cached;
     }
 
-    if (!page.spec) {
-        throw new Error(`Markdown page ${page.url} has no entry`);
-    }
+    const headings = (async () => {
+        if (page.kind === "grammar") {
+            return getAbnfHeadings(readGrammarSource(page.version));
+        }
 
-    return (await render(page.spec.entry)).headings;
+        if (!page.spec) {
+            throw new Error(`Markdown page ${page.url} has no entry`);
+        }
+
+        return (await render(page.spec.entry)).headings;
+    })();
+    headingsCache.set(page.url, headings);
+    return headings;
 }

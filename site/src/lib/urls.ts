@@ -32,3 +32,7 @@ export function versionFileUrl(version: string, path: string): string {
 export function repoFileUrl(repoPath: string): string {
     return `${REPO_URL}/blob/main/${repoPath}`;
 }
+
+export function repoEditUrl(repoPath: string): string {
+    return `${REPO_URL}/edit/main/${repoPath}`;
+}

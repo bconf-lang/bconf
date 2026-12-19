@@ -13,7 +13,7 @@ const { pageLabel, firstSection = "", lang } = Astro.props;
 const messages = getMessages(lang);
 ---
 
-<div class="border-line sticky top-0 flex items-center gap-3 border-b bg-inherit p-3 shadow-sm lg:hidden">
+<div class="border-line shadow-raised sticky top-0 flex items-center gap-3 border-b bg-inherit p-3 lg:hidden">
     <IconButton
         id="sidebar-trigger-mobile"
         label={messages.spec.openMenu}
@@ -23,11 +23,11 @@ const messages = getMessages(lang);
         <MenuIcon stroke-width="2" />
     </IconButton>
     <div class="flex min-w-0 items-center gap-2">
-        <span class="shrink-0 font-bold">{pageLabel}</span>
+        <span class="shrink-0 font-semibold tracking-[-0.01em]">{pageLabel}</span>
         <span class="text-muted" aria-hidden="true">
             ·
         </span>
-        <span id="mobile-curr-section" class="truncate font-bold">
+        <span id="mobile-curr-section" class="truncate font-semibold tracking-[-0.01em]">
             {firstSection}
         </span>
     </div>

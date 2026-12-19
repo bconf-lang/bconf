@@ -208,11 +208,11 @@ hr {
 
 /*
  * The one keyboard focus style for controls and links: an accent outline just outside the element. Use it instead of
- * per-component ring or outline classes.
+ * per-component ring or outline classes. A surface can change the colour through --focus-color, as surface-accent does.
  */
 @utility focus-ring {
     &:focus-visible {
-        outline: 2px solid var(--color-accent-line);
+        outline: 2px solid var(--focus-color, var(--color-accent-line));
         outline-offset: 2px;
     }
 }
@@ -248,4 +248,13 @@ hr {
 /* Accent text link, such as a card's "Read more". */
 @utility link-accent {
     @apply text-accent-fg no-underline transition-colors hover:underline;
+}
+
+/*
+ * A solid accent band, such as the footer bar. Text and focus outlines switch to on-accent, because an accent-coloured
+ * outline would vanish against the band.
+ */
+@utility surface-accent {
+    @apply bg-accent text-on-accent;
+    --focus-color: var(--color-on-accent);
 }

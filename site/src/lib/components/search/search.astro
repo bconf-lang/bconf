@@ -27,7 +27,7 @@ const messages = getMessages(lang);
             aria-autocomplete="list"
             aria-expanded="false"
             aria-controls="spec-search-results"
-            class="border-line bg-raised text-fg placeholder:text-muted focus:border-muted focus:ring-muted/30 w-full rounded-md border py-1.5 pr-14 pl-3 text-sm focus:ring-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            class="field text-fg w-full py-1.5 pr-14 pl-3 [&::-webkit-search-cancel-button]:hidden"
         />
         <Kbd data-search-shortcut class="absolute top-1/2 right-2 -translate-y-1/2">
             {messages.search.shortcut}
@@ -36,7 +36,7 @@ const messages = getMessages(lang);
     <div
         data-search-panel
         hidden
-        class="border-line bg-raised absolute inset-x-4 top-full z-10 mt-1 max-h-[min(70vh,28rem)] overflow-y-auto rounded-md border shadow-lg"
+        class="border-line bg-raised shadow-overlay absolute inset-x-4 top-full z-10 mt-1 max-h-[min(70vh,28rem)] overflow-y-auto rounded-lg border"
     >
         <p data-search-status role="status" aria-live="polite" class="text-muted px-3 py-2 text-sm"></p>
         <div

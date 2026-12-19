@@ -1,8 +1,10 @@
 ---
+import { GithubIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
 import type { SpecPage } from "@lib/specs/pages";
 import { getPageDate } from "@lib/specs/history";
-import { repoFileUrl } from "@lib/urls";
+import { isDraftSpecVersion } from "@lib/specs/versions";
+import { repoEditUrl, repoFileUrl } from "@lib/urls";
 
 type Props = {
     page: SpecPage;
@@ -12,23 +14,37 @@ type Props = {
 
 const { page, previous, next } = Astro.props;
 const messages = getMessages(page.lang);
-const sourceUrl = repoFileUrl(page.sourcePath);
+const isDraft = isDraftSpecVersion(page.version);
+const pageUrl = isDraft ? repoEditUrl(page.sourcePath) : repoFileUrl(page.sourcePath);
+const pageLinkLabel = isDraft ? messages.spec.editPage : messages.spec.viewSource;
 const date = getPageDate(page);
 ---
 
 <footer class="border-line mt-10 border-t py-4 text-sm" data-pagefind-ignore>
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <a href={sourceUrl}>{messages.spec.viewSource}</a>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a href={pageUrl} class="link-muted focus-ring inline-flex items-center gap-1.5 rounded-sm">
+                <GithubIcon size={16} aria-hidden="true" /> {pageLinkLabel}
+            </a>
+            {date && (
+                <span class="text-muted">
+                    {date.label} <time datetime={date.iso}>{date.text}</time>
+                </span>
+            )}
+        </div>
         {(previous || next) && (
-            <nav class="ml-auto flex flex-wrap gap-4" aria-label={messages.spec.pagesLabel}>
-                {previous && <a href={previous.url}>← {previous.label}</a>}
-                {next && <a href={next.url}>{next.label} →</a>}
+            <nav class="flex flex-wrap gap-4" aria-label={messages.spec.pagesLabel}>
+                {previous && (
+                    <a href={previous.url} class="link-muted focus-ring rounded-sm">
+                        ← {previous.label}
+                    </a>
+                )}
+                {next && (
+                    <a href={next.url} class="link-muted focus-ring rounded-sm">
+                        {next.label} →
+                    </a>
+                )}
             </nav>
         )}
     </div>
-    {date && (
-        <p class="text-muted mt-2">
-            {date.label} <time datetime={date.iso}>{date.text}</time>
-        </p>
-    )}
 </footer>

@@ -4,19 +4,22 @@ import SiteHeader from "@lib/components/site-header.astro";
 import type { Seo } from "@lib/seo";
 import BaseShell from "../_base.astro";
 
+export type SiteShellWidth = "wide" | "narrow";
+
 type Props = {
     lang: string;
     title?: string;
     description: string;
     seo: Seo;
+    width?: SiteShellWidth;
 };
 
-const { lang, title, description, seo } = Astro.props;
+const { lang, title, description, seo, width = "wide" } = Astro.props;
 ---
 
 <BaseShell lang={lang} title={title} description={description} canonical={seo.canonical} alternates={seo.alternates}>
     <SiteHeader />
-    <main class="mx-auto w-full max-w-7xl p-4 sm:p-8">
+    <main class:list={["mx-auto w-full p-4 sm:p-8", width === "wide" ? "max-w-7xl" : "max-w-3xl"]}>
         <slot />
     </main>
     <SiteFooter />

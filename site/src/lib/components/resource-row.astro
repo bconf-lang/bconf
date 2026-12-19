@@ -13,7 +13,7 @@ const { row, class: className } = Astro.props;
     <li class:list={[className]}>
         <a
             href={row.href}
-            class="hover:bg-fill focus-ring flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md px-2 py-1.5 text-sm transition-colors"
+            class="row hover:bg-fill focus-ring flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
         >
             <span class="min-w-0 flex-auto truncate" title={row.label}>
                 {row.label}
@@ -26,12 +26,7 @@ const { row, class: className } = Astro.props;
         </a>
     </li>
 ) : (
-    <li
-        class:list={[
-            "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md px-2 py-1.5 text-sm",
-            className,
-        ]}
-    >
+    <li class:list={["row flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1", className]}>
         <span class="min-w-0 flex-auto truncate" title={row.label}>
             {row.label}
         </span>
