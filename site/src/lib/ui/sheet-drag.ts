@@ -1,5 +1,5 @@
 /**
- * Drag-to-dismiss for the mobile sheets. A pointer gesture can start on a sheet's handle/header area, or on its
+ * Drag-to-dismiss for the "On this page" bottom sheet. A pointer gesture can start on a sheet's handle/header area, or on its
  * scrollable body when that list is at the top and the gesture moves downward. The sheet follows the finger downward;
  * releasing past the distance or velocity threshold calls the caller's close path, otherwise it snaps back.
  */

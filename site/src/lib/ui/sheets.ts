@@ -151,17 +151,21 @@ export function initSheetController(): void {
                 }
             },
         });
-        drag.current = createSheetDrag({
-            panel,
-            canStart: () => disclosure.isOpen() && !desktopQuery.matches && active === sheet,
-            onProgress(progress) {
-                if (!scrim) {
-                    return;
-                }
-                scrim.style.opacity = progress > 0 ? String(Math.max(0, 1 - progress * 0.7)) : "";
-            },
-            onDismiss: () => disclosure.close(),
-        });
+        // Only the "On this page" bottom sheet drags down to close. The pages sheet slides in from the side, so a
+        // downward drag would move it in a direction it never came from; it closes with its button, the scrim or Escape.
+        if (id === "toc") {
+            drag.current = createSheetDrag({
+                panel,
+                canStart: () => disclosure.isOpen() && !desktopQuery.matches && active === sheet,
+                onProgress(progress) {
+                    if (!scrim) {
+                        return;
+                    }
+                    scrim.style.opacity = progress > 0 ? String(Math.max(0, 1 - progress * 0.7)) : "";
+                },
+                onDismiss: () => disclosure.close(),
+            });
+        }
         sheet.disclosure = disclosure;
         sheets.push(sheet);
 
