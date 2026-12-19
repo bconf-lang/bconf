@@ -2,12 +2,24 @@
 import GithubLink from "@lib/components/github-link.astro";
 import { getMessages } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/locale/locales";
+import { getLatestSpec } from "@lib/specs/entries";
 import { homeUrl, specsIndexUrl } from "@lib/urls";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
 
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const messages = getMessages(lang);
+const latestSpec = await getLatestSpec(lang);
+
+function normalizePath(path: string): string {
+    return path.replace(/\/+$/, "") || "/";
+}
+
+const currentPath = normalizePath(Astro.url.pathname);
+const links = [
+    { label: messages.header.specification, href: latestSpec.url },
+    { label: messages.header.versions, href: specsIndexUrl(lang) },
+];
 ---
 
 <header class="border-line border-b">
@@ -16,10 +28,22 @@ const messages = getMessages(lang);
             <BconfIcon height={32} width={51} />
         </a>
         <nav class="flex items-center gap-2 sm:gap-4" aria-label={messages.header.navLabel}>
-            <a href={specsIndexUrl(lang)} class="link-muted focus-ring rounded-sm text-sm font-medium">
-                {messages.header.versions}
-            </a>
-            <ThemeSwitcher />
+            {links.map((link) => {
+                const current = currentPath === normalizePath(link.href);
+                return (
+                    <a
+                        href={link.href}
+                        aria-current={current ? "page" : undefined}
+                        class:list={[
+                            "focus-ring rounded-sm text-sm whitespace-nowrap",
+                            current ? "text-fg font-semibold no-underline" : "link-muted font-medium",
+                        ]}
+                    >
+                        {link.label}
+                    </a>
+                );
+            })}
+            <ThemeSwitcher tooltip="below" />
             <GithubLink />
         </nav>
     </div>

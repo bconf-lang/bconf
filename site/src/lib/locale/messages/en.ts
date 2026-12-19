@@ -1,6 +1,7 @@
 export const en = {
     header: {
         navLabel: "Site",
+        specification: "Specification",
         versions: "Versions",
     },
     footer: {
@@ -172,6 +173,11 @@ export const en = {
     versionsPage: {
         title: "bconf versions",
         description: "Browse every release of the bconf specification, or read the work-in-progress draft.",
+        readSpec: "Read the spec · {version}",
+        readDraft: "Read the draft",
+        earlierReleases: "Earlier releases",
+        // `{name}` is a version name or "Draft".
+        pagesLabel: "{name} pages",
     },
 };
 

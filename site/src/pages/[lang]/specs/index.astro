@@ -1,15 +1,15 @@
 ---
 import SiteShell from "@layouts/site/shell.astro";
-import Badge from "@lib/components/badge.astro";
-import { getMessages } from "@lib/locale";
+import VersionCard from "@layouts/versions/components/version-card.astro";
+import { format, getMessages } from "@lib/locale";
 import { LOCALES } from "@lib/locale/locales";
 import { getVersionsSeo } from "@lib/seo";
 import { specUrl } from "@lib/urls";
 import { getSpecLanguage, getVersionsForLang } from "@lib/specs/entries";
 import { formatSpecDate, getReleaseDate, getVersionLastUpdated } from "@lib/specs/history";
-import { getAllPages } from "@lib/specs/pages";
+import { getAllPages, getVersionPages } from "@lib/specs/pages";
 import { ROOT_PAGE } from "@lib/specs/paths";
-import { getSpecVersionBadge, listVersionsForDisplay, summarizeSpecVersions } from "@lib/specs/versions";
+import { getSpecVersionBadge, summarizeSpecVersions } from "@lib/specs/versions";
 
 export function getStaticPaths() {
     return LOCALES.map((lang) => ({ params: { lang } }));
@@ -21,19 +21,48 @@ const pages = await getAllPages();
 const seo = await getVersionsSeo(lang, Astro.site);
 const specLang = getSpecLanguage(pages, lang);
 const summary = summarizeSpecVersions(getVersionsForLang(pages, specLang));
-const versions = listVersionsForDisplay(summary);
-const rows = versions.map((version) => {
-    const draft = version === "draft";
+
+function pageLinks(version: string) {
+    return getVersionPages(pages, specLang, version).map((page) => ({
+        label: page.label,
+        href: page.url,
+    }));
+}
+
+function featuredCard(version: string, draft: boolean) {
+    const name = draft ? messages.common.draft : version;
     const date = draft ? getVersionLastUpdated(version) : getReleaseDate(version);
     return {
-        version,
-        name: draft ? messages.common.draft : version,
+        title: name,
         badge: getSpecVersionBadge(version, summary, lang),
         dateLabel: draft ? messages.spec.lastUpdated : messages.spec.released,
         date,
         formattedDate: date ? formatSpecDate(date, lang) : undefined,
+        actionLabel: draft ? messages.versionsPage.readDraft : format(messages.versionsPage.readSpec, { version }),
+        actionHref: specUrl({ lang: specLang, version, page: ROOT_PAGE }),
+        actionVariant: (draft && summary.latest ? "secondary" : "primary") as "primary" | "secondary",
+        pagesLabel: format(messages.versionsPage.pagesLabel, { name }),
+        pages: pageLinks(version),
     };
-});
+}
+
+const featured = [
+    ...(summary.latest ? [featuredCard(summary.latest, false)] : []),
+    ...(summary.draft ? [featuredCard("draft", true)] : []),
+];
+
+// The latest release gets its own card, so the list below holds the remaining releases newest first.
+const earlier = summary.released
+    .filter((version) => version !== summary.latest)
+    .map((version) => {
+        const date = getReleaseDate(version);
+        return {
+            version,
+            href: specUrl({ lang: specLang, version, page: ROOT_PAGE }),
+            date,
+            formattedDate: date ? formatSpecDate(date, lang) : undefined,
+        };
+    });
 ---
 
 <SiteShell
@@ -41,29 +70,43 @@ const rows = versions.map((version) => {
     title={messages.versionsPage.title}
     description={messages.versionsPage.description}
     seo={seo}
-    width="narrow"
+    width="wide"
 >
-    <h1 class="mt-4 text-4xl font-semibold tracking-[-0.015em] sm:text-5xl">{messages.versionsPage.title}</h1>
-    <p class="text-muted mt-3 text-lg">{messages.versionsPage.description}</p>
+    <div class="max-w-5xl">
+        <h1 class="mt-4 text-4xl font-semibold tracking-[-0.015em] sm:text-5xl">{messages.versionsPage.title}</h1>
+        <p class="text-muted mt-3 text-lg">{messages.versionsPage.description}</p>
 
-    <ul class="divide-line border-line mt-8 divide-y overflow-hidden rounded-lg border">
-        {rows.map(({ version, name, badge, dateLabel, date, formattedDate }) => (
-            <li>
-                <a
-                    href={specUrl({ lang: specLang, version, page: ROOT_PAGE })}
-                    class="row-comfortable hover:bg-fill focus-ring flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
-                >
-                    <span class="flex items-center gap-2">
-                        <span class="text-lg font-medium">{name}</span>
-                        {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
-                    </span>
-                    {date && formattedDate && (
-                        <span class="text-muted text-sm">
-                            {dateLabel} <time datetime={date}>{formattedDate}</time>
-                        </span>
-                    )}
-                </a>
-            </li>
-        ))}
-    </ul>
+        {featured.length > 0 && (
+            <div class="mt-8 grid gap-4 md:grid-cols-2">
+                {featured.map((card) => (
+                    <VersionCard {...card} />
+                ))}
+            </div>
+        )}
+
+        {earlier.length > 0 && (
+            <section class="mt-8" aria-labelledby="earlier-releases">
+                <h2 id="earlier-releases" class="section-label">
+                    {messages.versionsPage.earlierReleases}
+                </h2>
+                <ul class="divide-line border-line bg-raised mt-2 divide-y rounded-lg border">
+                    {earlier.map(({ version, href, date, formattedDate }) => (
+                        <li>
+                            <a
+                                href={href}
+                                class="row-comfortable hover:bg-fill focus-ring flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+                            >
+                                <span class="text-lg font-medium">{version}</span>
+                                {date && formattedDate && (
+                                    <span class="text-muted text-sm tabular-nums">
+                                        <time datetime={date}>{formattedDate}</time>
+                                    </span>
+                                )}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        )}
+    </div>
 </SiteShell>

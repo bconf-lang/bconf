@@ -6,10 +6,12 @@ import { DEFAULT_LOCALE } from "@lib/locale/locales";
 
 type Props = {
     surface?: "page" | "accent";
+    // Which side the tooltip opens on: "above" for bottom bars, "below" for a header at the top of the page.
+    tooltip?: "above" | "below";
     class?: string;
 };
 
-const { surface = "page", class: className } = Astro.props;
+const { surface = "page", tooltip = "above", class: className } = Astro.props;
 const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
 const messages = getMessages(lang);
 
@@ -35,6 +37,7 @@ const themeMessages = {
 <span
     class:list={["relative inline-flex", className]}
     data-theme-switcher
+    data-tooltip-side={tooltip}
     data-messages={JSON.stringify(themeMessages)}
 >
     <IconButton size="md" surface={surface} label={messages.theme.label} data-theme-button>
