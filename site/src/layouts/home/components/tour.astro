@@ -84,7 +84,7 @@ const items = cards.map((card, index) => {
             </div>
         </div>
 
-        <div class="min-w-0" data-tour-panels>
+        <div class="min-w-0">
             {items.map((item) => (
                 <section
                     id={item.panelId}
@@ -488,30 +488,11 @@ const items = cards.map((card, index) => {
             }
         };
 
-        // Panels differ in height, and below 48rem they have no minimum, so an automatic switch would move everything
-        // under the tour. While rotating, the panel area keeps the height of the tallest panel.
-        const panelArea = root.querySelector<HTMLElement>("[data-tour-panels]");
-        const holdPanelHeight = () => {
-            if (!panelArea) {
-                return;
-            }
-            panelArea.style.minHeight = "";
-            let tallest = 0;
-            for (const panel of panels) {
-                const wasHidden = panel.hidden;
-                panel.hidden = false;
-                tallest = Math.max(tallest, panel.getBoundingClientRect().height);
-                panel.hidden = wasHidden;
-            }
-            panelArea.style.minHeight = `${Math.ceil(tallest)}px`;
-        };
-
         const stopAutoAdvance = () => {
             if (!active) {
                 return;
             }
             active = false;
-            panelArea?.style.removeProperty("min-height");
             stopRaf();
             timer = stopTour(timer);
             root.removeAttribute("data-tour-rotating");
@@ -566,7 +547,6 @@ const items = cards.map((card, index) => {
             active = true;
             root.setAttribute("data-tour-rotating", "");
             toggle.hidden = false;
-            holdPanelHeight();
             renderProgress();
             updateToggle();
 
@@ -639,9 +619,6 @@ const items = cards.map((card, index) => {
         };
 
         window.addEventListener("resize", () => {
-            if (active) {
-                holdPanelHeight();
-            }
             syncOrientation();
             revealTab(tabs[current]);
             updateFade();
