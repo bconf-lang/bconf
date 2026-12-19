@@ -4,12 +4,6 @@ name: Deploy to GitHub Pages
 on:
     push:
         branches: [main]
-        paths:
-            - "site/**"
-            - "versions/**"
-            - "LICENSE"
-            - "logos/**"
-            - ".github/workflows/deploy.yaml"
     workflow_dispatch:
 
 permissions:
