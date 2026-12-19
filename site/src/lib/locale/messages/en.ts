@@ -53,6 +53,11 @@ export const en = {
         },
         tour: {
             heading: "A quick tour",
+            lead: "Nine short examples, each with the bconf source and the plain data it resolves to.",
+            note: "Output is shown as JSON; key order is up to the implementation.",
+            tabsLabel: "Tour topics",
+            outputLabel: "Resolved output",
+            outputFormat: "JSON",
             readMore: "Read more",
             readMoreAbout: "about {title}",
             cards: {
@@ -68,20 +73,38 @@ export const en = {
                     title: "Variables",
                     description: "Name a value once and use it anywhere. Variables never end up in the output.",
                 },
-                resolvers: {
-                    title: "Resolvers",
-                    description: "Choose a value by condition. The first branch that matches wins.",
+                dottedKeys: {
+                    title: "Dotted keys and indexes",
+                    description:
+                        "Set a value deep in a block or update an item in an array, without rewriting the structure.",
                 },
                 importsAndSpreads: {
                     title: "Imports and spreads",
                     description: "Split a config across files and combine blocks. Later keys win.",
+                },
+                conditionalDefaults: {
+                    title: "Conditional defaults",
+                    description: "`?=` assigns only when a key has no value yet; an existing value is kept.",
+                },
+                resolvers: {
+                    title: "Resolvers",
+                    description: "Choose a value by condition. The first branch that matches wins.",
                 },
                 modifiers: {
                     title: "Modifiers and directives",
                     description:
                         "Built-ins come with the language, and your app can add its own using the same syntax.",
                 },
+                typesAndSchemas: {
+                    title: "Types and schemas",
+                    description:
+                        "Describe values with `@type` and check a document against `@schema`. Checking is opt-in.",
+                },
             },
+        },
+        explore: {
+            heading: "Explore the specification",
+            description: "The language, its built-ins and types, and the ABNF grammar.",
         },
     },
     common: {

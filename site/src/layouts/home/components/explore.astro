@@ -1,0 +1,61 @@
+---
+import Badge from "@lib/components/badge.astro";
+import Card from "@lib/components/card.astro";
+import { ArrowRightIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+import { specsIndexUrl } from "@lib/urls";
+
+export type ExploreLink = {
+    href: string;
+    label: string;
+};
+
+type Props = {
+    lang: string;
+    version: string | undefined;
+    badge: { label: string; tone: "accent" | "neutral" } | undefined;
+    links: readonly ExploreLink[];
+    draftUrl: string | undefined;
+};
+
+const { lang, version, badge, links, draftUrl } = Astro.props;
+const messages = getMessages(lang);
+const explore = messages.home.explore;
+---
+
+<Card as="section" class="mt-11 p-5 sm:mt-16 sm:p-6" aria-labelledby="explore-heading">
+    <div class="flex flex-wrap items-center gap-2.5">
+        <h2 id="explore-heading" class="text-2xl leading-8 font-semibold tracking-[-0.015em]">
+            {explore.heading}
+        </h2>
+        {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
+        {version && <span class="text-muted text-sm">{version}</span>}
+    </div>
+    <p class="text-muted mt-1.5 text-[0.9375rem]">{explore.description}</p>
+
+    {links.length > 0 && (
+        <div class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {links.map((link) => (
+                <a
+                    href={link.href}
+                    class="border-line focus-ring hover:bg-fill flex items-center justify-between gap-2 rounded-lg border px-4 py-3 text-[0.9375rem] font-semibold no-underline transition-colors"
+                >
+                    <span>{link.label}</span>
+                    <ArrowRightIcon size={16} class="text-muted shrink-0" aria-hidden="true" />
+                </a>
+            ))}
+        </div>
+    )}
+
+    <div class="mt-4 flex flex-wrap items-center gap-5 text-sm">
+        {draftUrl && (
+            <a href={draftUrl} class="link-muted focus-ring inline-flex items-center gap-1.5 rounded-sm">
+                {messages.common.draft}
+                <Badge>{messages.badges.wip}</Badge>
+            </a>
+        )}
+        <a href={specsIndexUrl(lang)} class="link-muted focus-ring rounded-sm">
+            {messages.common.allVersions}
+        </a>
+    </div>
+</Card>

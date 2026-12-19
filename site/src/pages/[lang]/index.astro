@@ -4,11 +4,14 @@ import CodeExample from "@lib/components/code-example.astro";
 import { getMessages } from "@lib/locale";
 import { LOCALES } from "@lib/locale/locales";
 import { specsIndexUrl } from "@lib/urls";
-import { getLatestSpec } from "@lib/specs/entries";
+import { getConfiguredPageLabel, getLatestSpec } from "@lib/specs/entries";
+import { getAllPages, getVersionPages } from "@lib/specs/pages";
+import { ROOT_PAGE } from "@lib/specs/paths";
 import { checkTourAnchors } from "@layouts/home/check-tour-anchors";
 import { featureIds, heroExample, tourCards } from "@layouts/home/content";
+import Explore from "@layouts/home/components/explore.astro";
 import Feature from "@layouts/home/components/feature.astro";
-import TourCard from "@layouts/home/components/tour-card.astro";
+import Tour from "@layouts/home/components/tour.astro";
 import SiteShell from "@layouts/site/shell.astro";
 import { getHomeSeo } from "@lib/seo";
 
@@ -23,7 +26,27 @@ const seo = await getHomeSeo(lang, Astro.site);
 const description = messages.home.hero.tagline;
 
 const features = featureIds.map((id) => messages.home.features.items[id]);
-const cards = tourCards.map((card) => ({ ...card, ...messages.home.tour.cards[card.id] }));
+
+// The explore panel derives its page tiles from the latest version's pages, so versions without a page skip it.
+const pages = await getAllPages();
+const latestPage = pages.find((page) => page.url === latestSpecUrl);
+const versionPages = latestPage ? getVersionPages(pages, latestPage.lang, latestPage.version) : [];
+const docLinks = versionPages.map((page) => ({
+    href: page.url,
+    label: getConfiguredPageLabel(lang, page.page) ?? page.label,
+}));
+const draftPage = latestPage
+    ? pages.find((page) => page.lang === latestPage.lang && page.version === "draft" && page.page === ROOT_PAGE)
+    : undefined;
+const draftUrl = draftPage && draftPage.url !== latestSpecUrl ? draftPage.url : undefined;
+const latestIsDraft = latestSpecVersion === "draft";
+const latestBadge = latestSpecVersion
+    ? {
+          label: latestIsDraft ? messages.badges.wip : messages.badges.latest,
+          tone: latestIsDraft ? ("neutral" as const) : ("accent" as const),
+      }
+    : undefined;
+
 await checkTourAnchors(tourCards, latestSpecUrl);
 ---
 
@@ -45,26 +68,16 @@ await checkTourAnchors(tourCards, latestSpecUrl);
         <CodeExample code={heroExample} />
     </section>
 
-    <section class="mt-16 grid grid-cols-1 gap-8 md:grid-cols-3" aria-label={messages.home.features.label}>
+    <section
+        class="border-line bg-raised shadow-raised mt-10 grid grid-cols-1 overflow-hidden rounded-[10px] border sm:mt-14 md:grid-cols-3"
+        aria-label={messages.home.features.label}
+    >
         {features.map((feature) => (
             <Feature title={feature.title} description={feature.description} />
         ))}
     </section>
 
-    <section class="mt-16">
-        <h2 class="border-accent-line border-b-2 pb-2 text-4xl font-semibold tracking-[-0.015em]">
-            {messages.home.tour.heading}
-        </h2>
-        <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {cards.map((card) => (
-                <TourCard
-                    lang={lang}
-                    title={card.title}
-                    description={card.description}
-                    href={`${latestSpecUrl}#${card.anchor}`}
-                    code={card.code}
-                />
-            ))}
-        </div>
-    </section>
+    <Tour lang={lang} specUrl={latestSpecUrl} cards={tourCards} />
+
+    <Explore lang={lang} version={latestSpecVersion} badge={latestBadge} links={docLinks} draftUrl={draftUrl} />
 </SiteShell>

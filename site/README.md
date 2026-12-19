@@ -61,8 +61,8 @@ The Shiki grammar comes from the newest released version that has a `bconf.tmLan
 ### Add a home feature or tour card
 
 1. For a feature, add its id to `featureIds` in [`src/layouts/home/content.ts`](./src/layouts/home/content.ts) and add `home.features.items.<id>` with `title` and `description` to [`en.ts`](./src/lib/locale/messages/en.ts) (plus any translations). Array order is display order.
-2. For a tour card, add `{ id, anchor, code }` to `tourCards` in `content.ts` and add `home.tour.cards.<id>` with `title` and `description` to `en.ts`. `anchor` is a heading slug on the latest spec's root page; the bconf code sample stays in `content.ts`. The hero sample is `heroExample` in the same file.
-3. [`src/layouts/home/content.test.ts`](./src/layouts/home/content.test.ts) checks every feature and card id matches one message key exactly. [`src/layouts/home/check-tour-anchors.ts`](./src/layouts/home/check-tour-anchors.ts) runs on the home page build and fails the build if a card anchor is missing from the latest spec's root page.
+2. For a tour topic, add `{ id, page?, anchor, sources, output }` to `tourCards` in `content.ts` and add `home.tour.cards.<id>` with `title` and `description` to `en.ts`. `page` names a non-root spec page (`"builtins"` or `"types"`); omit it for the root page. `anchor` is a heading slug on that page of the latest spec, `sources` lists one or more `{ file?, code }` bconf samples (shown stacked, with a copy button), and `output` is the JSON it resolves to. The panel and tab ids (`tour-<kebab id>`, `tour-tab-<kebab id>`) derive from `id`; the order of `tourCards` is the order of the tabs. The hero sample is `heroExample` in the same file.
+3. [`src/layouts/home/content.test.ts`](./src/layouts/home/content.test.ts) checks every feature and card id matches one message key exactly and that each card's `output` is valid JSON. [`src/layouts/home/check-tour-anchors.ts`](./src/layouts/home/check-tour-anchors.ts) runs on the home page build and fails the build if a card's `page` is missing from the latest version or if its `anchor` is missing from that page.
 
 ### Add a language
 

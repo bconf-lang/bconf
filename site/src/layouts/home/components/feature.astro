@@ -2,13 +2,13 @@
 type Props = {
     title: string;
     description: string;
-    class?: string;
 };
 
-const { title, description, class: className } = Astro.props;
+const { title, description } = Astro.props;
 ---
 
-<div class:list={["border-accent-line border-l-[3px] pl-3", className]}>
-    <h2 class="text-xl font-semibold tracking-[-0.01em]">{title}</h2>
-    <p class="text-muted mt-2">{description}</p>
+<div class="border-line min-w-0 border-t p-5 first:border-t-0 sm:px-6 sm:py-5 md:border-t-0 md:border-l md:first:border-l-0">
+    <span class="bg-accent-line mb-3 block h-0.5 w-7 rounded-full" aria-hidden="true"></span>
+    <h2 class="text-[1.0625rem] leading-[1.4] font-semibold tracking-[-0.01em]">{title}</h2>
+    <p class="text-muted mt-1.5 text-sm leading-[1.5]">{description}</p>
 </div>
