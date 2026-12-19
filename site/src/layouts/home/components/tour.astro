@@ -310,7 +310,9 @@ const items = cards.map((card, index) => {
         type TourGates,
     } from "../tour-rotation";
 
+    // Widths of the phone tab row's pause button cap (w-10) and its fade (w-10).
     const RIGHT_CONTROL_INSET = 40;
+    const FADE_WIDTH = 40;
 
     const roots = document.querySelectorAll<HTMLElement>("[data-tour]");
     for (const root of roots) {
@@ -345,6 +347,9 @@ const items = cards.map((card, index) => {
             root.toggleAttribute("data-scroll-end", atEnd);
         };
 
+        // Where the tour itself last left the phone tab row, to tell its own scrolls from the visitor's.
+        let revealedScrollLeft = tablist.scrollLeft;
+
         // Keep the active tab visible in the sideways-scrolling phone row without scrolling the page.
         const revealTab = (tab: HTMLElement) => {
             if (isVertical() || tablist.scrollWidth <= tablist.clientWidth + 1) {
@@ -353,11 +358,14 @@ const items = cards.map((card, index) => {
             const overlay = root.hasAttribute("data-tour-rotating") ? RIGHT_CONTROL_INSET : 0;
             const listRect = tablist.getBoundingClientRect();
             const tabRect = tab.getBoundingClientRect();
-            if (tabRect.left < listRect.left) {
-                tablist.scrollLeft -= listRect.left - tabRect.left + 8;
-            } else if (tabRect.right > listRect.right - overlay) {
-                tablist.scrollLeft += tabRect.right - (listRect.right - overlay) + 8;
+            // The visible part of the row ends before the pause button and its fade. A tab that is cut off or under the
+            // fade is centred there, rather than scrolled just far enough to sit against the fade.
+            const visibleRight = listRect.right - overlay - FADE_WIDTH;
+            if (tabRect.left < listRect.left || tabRect.right > visibleRight) {
+                const visibleCentre = (listRect.left + listRect.right - overlay) / 2;
+                tablist.scrollLeft += tabRect.left + tabRect.width / 2 - visibleCentre;
             }
+            revealedScrollLeft = tablist.scrollLeft;
         };
 
         let current = 0;
@@ -595,6 +603,19 @@ const items = cards.map((card, index) => {
             };
             root.addEventListener("focusin", (event) => updateFocusGate(event.target as Node | null));
             root.addEventListener("focusout", (event) => updateFocusGate(event.relatedTarget as Node | null));
+
+            // Scrolling the phone tab row by any means (swipe, trackpad, scrollbar) means the visitor is browsing the
+            // topics themselves, and the next automatic switch would scroll the row back; stop instead. Scrolls the
+            // tour makes itself (revealTab) leave the row where it recorded it.
+            tablist.addEventListener(
+                "scroll",
+                () => {
+                    if (Math.abs(tablist.scrollLeft - revealedScrollLeft) > 1) {
+                        stopAutoAdvance();
+                    }
+                },
+                { passive: true }
+            );
 
             document.addEventListener("visibilitychange", () => {
                 gates.pageVisible = document.visibilityState === "visible";
