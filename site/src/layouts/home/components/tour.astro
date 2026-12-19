@@ -239,17 +239,17 @@ const items = cards.map((card, index) => {
     }
 
     @media (width < 48rem) {
-        .tour[data-tour-rotating] .tour-tablist {
+        .tour[data-tour-autoplay] .tour-tablist {
             padding-right: 2.75rem;
         }
 
-        .tour[data-tour-rotating] .tour-fade {
+        .tour[data-tour-autoplay] .tour-fade {
             right: 2.5rem;
         }
     }
 
-    /* The pause/play control exists only while rotating; otherwise its box would cover the end of the phone tab row. */
-    .tour:not([data-tour-rotating]) .tour-toggle-wrap {
+    /* The pause/play control needs the script; without it its box would only cover the end of the phone tab row. */
+    .tour:not([data-tour-autoplay]) .tour-toggle-wrap {
         display: none;
     }
 
@@ -303,7 +303,7 @@ const items = cards.map((card, index) => {
         canCount,
         createTourRotation,
         pauseTour,
-        stopTour,
+        handOverTour,
         suspendTour,
         tickTour,
         tourProgress,
@@ -347,29 +347,44 @@ const items = cards.map((card, index) => {
             root.toggleAttribute("data-scroll-end", atEnd);
         };
 
-        // Where the tour itself last left the phone tab row, to tell its own scrolls from the visitor's.
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        // Where the tour itself last sent the phone tab row, and until when its smooth scroll may still be moving, to
+        // tell its own scrolls from the visitor's.
         let revealedScrollLeft = tablist.scrollLeft;
+        let revealingUntil = 0;
 
         // Keep the active tab visible in the sideways-scrolling phone row without scrolling the page.
-        const revealTab = (tab: HTMLElement) => {
+        const revealTab = (tab: HTMLElement, animate = true) => {
             if (isVertical() || tablist.scrollWidth <= tablist.clientWidth + 1) {
                 return;
             }
-            const overlay = root.hasAttribute("data-tour-rotating") ? RIGHT_CONTROL_INSET : 0;
+            const overlay = root.hasAttribute("data-tour-autoplay") ? RIGHT_CONTROL_INSET : 0;
             const listRect = tablist.getBoundingClientRect();
             const tabRect = tab.getBoundingClientRect();
             // The visible part of the row ends before the pause button and its fade. A tab that is cut off or under the
             // fade is centred there, rather than scrolled just far enough to sit against the fade.
             const visibleRight = listRect.right - overlay - FADE_WIDTH;
-            if (tabRect.left < listRect.left || tabRect.right > visibleRight) {
-                const visibleCentre = (listRect.left + listRect.right - overlay) / 2;
-                tablist.scrollLeft += tabRect.left + tabRect.width / 2 - visibleCentre;
+            if (tabRect.left >= listRect.left && tabRect.right <= visibleRight) {
+                return;
             }
-            revealedScrollLeft = tablist.scrollLeft;
+            const visibleCentre = (listRect.left + listRect.right - overlay) / 2;
+            const maxScroll = tablist.scrollWidth - tablist.clientWidth;
+            const target = Math.min(
+                maxScroll,
+                Math.max(0, tablist.scrollLeft + tabRect.left + tabRect.width / 2 - visibleCentre)
+            );
+            revealedScrollLeft = target;
+            if (animate && !reduceMotion.matches) {
+                revealingUntil = performance.now() + 800;
+                tablist.scrollTo({ left: target, behavior: "smooth" });
+            } else {
+                tablist.scrollLeft = target;
+            }
         };
 
         let current = 0;
-        const select = (index: number, options: { focus?: boolean; hash?: boolean } = {}) => {
+        const select = (index: number, options: { focus?: boolean; hash?: boolean; animate?: boolean } = {}) => {
             current = (index + tabs.length) % tabs.length;
             tabs.forEach((tab, tabIndex) => {
                 const active = tabIndex === current;
@@ -387,7 +402,7 @@ const items = cards.map((card, index) => {
                     // A browser that refuses replaceState still keeps the tabs working.
                 }
             }
-            revealTab(tabs[current]);
+            revealTab(tabs[current], options.animate ?? true);
             updateFade();
         };
 
@@ -413,12 +428,11 @@ const items = cards.map((card, index) => {
             }
         }
         syncOrientation();
-        select(initial);
+        select(initial, { animate: false });
         if (fromHash) {
             panels[initial].scrollIntoView({ block: "start" });
         }
 
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
         let active = false;
         let timer = createTourRotation();
         let rafId = 0;
@@ -488,18 +502,16 @@ const items = cards.map((card, index) => {
             }
         };
 
-        const stopAutoAdvance = () => {
+        // The visitor took over: pause, show the normal solid bar, and leave the play button to restart the rotation.
+        const handOver = () => {
             if (!active) {
                 return;
             }
-            active = false;
             stopRaf();
-            timer = stopTour(timer);
+            timer = handOverTour(timer);
             root.removeAttribute("data-tour-rotating");
             root.style.removeProperty("--tour-progress");
-            if (toggle) {
-                toggle.hidden = true;
-            }
+            updateToggle();
         };
 
         tabs.forEach((tab, index) => {
@@ -509,7 +521,7 @@ const items = cards.map((card, index) => {
                     return;
                 }
                 event.preventDefault();
-                stopAutoAdvance();
+                handOver();
                 // Safari does not focus links on click; focus the tab so Tab continues from it.
                 select(index, { focus: true, hash: true });
             });
@@ -535,18 +547,24 @@ const items = cards.map((card, index) => {
                 }
                 if (handled) {
                     event.preventDefault();
-                    stopAutoAdvance();
+                    handOver();
                 }
             });
         });
 
         const startAutoAdvance = () => {
-            if (!toggle || fromHash || reduceMotion.matches) {
+            if (!toggle) {
                 return;
             }
             active = true;
-            root.setAttribute("data-tour-rotating", "");
+            root.setAttribute("data-tour-autoplay", "");
             toggle.hidden = false;
+            // A visitor who arrived on a chosen topic, or who asked for reduced motion, starts paused; play starts it.
+            if (fromHash || reduceMotion.matches) {
+                timer = handOverTour(timer);
+            } else {
+                root.setAttribute("data-tour-rotating", "");
+            }
             renderProgress();
             updateToggle();
 
@@ -561,11 +579,13 @@ const items = cards.map((card, index) => {
             );
             observer.observe(root);
 
-            root.addEventListener("pointerenter", (event) => {
+            // Hovering the examples pauses the rotation; hovering the play/pause control does not, so play starts at once.
+            const toggleWrap = toggle.closest<HTMLElement>(".tour-toggle-wrap") ?? toggle;
+            root.addEventListener("pointerover", (event) => {
                 if (event.pointerType === "touch") {
                     return;
                 }
-                gates.pointerOver = true;
+                gates.pointerOver = !(event.target instanceof Node && toggleWrap.contains(event.target));
                 syncRotation();
             });
             root.addEventListener("pointerleave", (event) => {
@@ -585,13 +605,22 @@ const items = cards.map((card, index) => {
             root.addEventListener("focusout", (event) => updateFocusGate(event.relatedTarget as Node | null));
 
             // Scrolling the phone tab row by any means (swipe, trackpad, scrollbar) means the visitor is browsing the
-            // topics themselves, and the next automatic switch would scroll the row back; stop instead. Scrolls the
-            // tour makes itself (revealTab) leave the row where it recorded it.
+            // topics themselves, and the next automatic switch would scroll the row back, so hand over. The tour's own
+            // smooth scrolls (revealTab) are ignored, unless the visitor touches the row while one is running.
+            const visitorScrolls = () => {
+                revealingUntil = 0;
+            };
+            tablist.addEventListener("touchstart", visitorScrolls, { passive: true });
+            tablist.addEventListener("wheel", visitorScrolls, { passive: true });
+            tablist.addEventListener("pointerdown", visitorScrolls, { passive: true });
             tablist.addEventListener(
                 "scroll",
                 () => {
+                    if (performance.now() < revealingUntil) {
+                        return;
+                    }
                     if (Math.abs(tablist.scrollLeft - revealedScrollLeft) > 1) {
-                        stopAutoAdvance();
+                        handOver();
                     }
                 },
                 { passive: true }
@@ -604,7 +633,7 @@ const items = cards.map((card, index) => {
 
             reduceMotion.addEventListener("change", (event) => {
                 if (event.matches) {
-                    stopAutoAdvance();
+                    handOver();
                 }
             });
 
@@ -613,6 +642,10 @@ const items = cards.map((card, index) => {
                     return;
                 }
                 timer = pauseTour(timer, !timer.paused);
+                if (!timer.paused) {
+                    root.setAttribute("data-tour-rotating", "");
+                    renderProgress();
+                }
                 updateToggle();
                 syncRotation();
             });
@@ -620,7 +653,7 @@ const items = cards.map((card, index) => {
 
         window.addEventListener("resize", () => {
             syncOrientation();
-            revealTab(tabs[current]);
+            revealTab(tabs[current], false);
             updateFade();
         });
         window.addEventListener("hashchange", () => {
@@ -628,7 +661,7 @@ const items = cards.map((card, index) => {
             if (index === -1) {
                 return;
             }
-            stopAutoAdvance();
+            handOver();
             if (index !== current) {
                 select(index);
             }

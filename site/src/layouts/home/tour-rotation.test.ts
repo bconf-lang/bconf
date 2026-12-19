@@ -4,7 +4,7 @@ import {
     canCount,
     createTourRotation,
     pauseTour,
-    stopTour,
+    handOverTour,
     tourProgress,
     tickTour,
     type TourGates,
@@ -92,18 +92,24 @@ describe("tour rotation", () => {
         expect(canCount(pauseTour(rotation, true), open)).toBe(false);
     });
 
-    it("stops for good on control: no ticking and no further advances", () => {
+    it("pauses on hand-over and restarts the current tab's interval on play", () => {
         let rotation = createTourRotation();
         rotation = run(rotation, 0).rotation;
-        rotation = stopTour(rotation);
-        expect(rotation.stopped).toBe(true);
+        rotation = run(rotation, 5000).rotation;
+        rotation = handOverTour(rotation);
+        expect(rotation.paused).toBe(true);
         expect(canCount(rotation, open)).toBe(false);
-        expect(tourProgress(rotation)).toBe(1);
+        expect(tourProgress(rotation)).toBe(0);
 
-        const result = run(rotation, 20_000);
-        expect(result.advance).toBe(false);
-        expect(result.counting).toBe(false);
-        expect(result.rotation.elapsed).toBe(0);
+        const held = run(rotation, 20_000);
+        expect(held.advance).toBe(false);
+        expect(held.counting).toBe(false);
+
+        rotation = pauseTour(held.rotation, false);
+        rotation = run(rotation, 30_000).rotation;
+        const resumed = run(rotation, 30_000 + TOUR_INTERVAL_MS - 1);
+        expect(resumed.advance).toBe(false);
+        expect(run(resumed.rotation, 30_000 + TOUR_INTERVAL_MS).advance).toBe(true);
     });
 
     it("advances at the interval end and keeps cycling with wrap-around", () => {

@@ -18,29 +18,18 @@ export type TourRotation = {
     // Last tick time while counting; null while suspended so time away is never counted.
     lastTime: number | null;
     paused: boolean;
-    stopped: boolean;
 };
 
 export function createTourRotation(): TourRotation {
-    return { elapsed: 0, lastTime: null, paused: false, stopped: false };
+    return { elapsed: 0, lastTime: null, paused: false };
 }
 
 export function canCount(rotation: TourRotation, gates: TourGates): boolean {
-    return (
-        !rotation.stopped &&
-        !rotation.paused &&
-        gates.inView &&
-        gates.pageVisible &&
-        !gates.pointerOver &&
-        !gates.focusWithin
-    );
+    return !rotation.paused && gates.inView && gates.pageVisible && !gates.pointerOver && !gates.focusWithin;
 }
 
 /** 0..1 for the selected tab's progress bar. */
 export function tourProgress(rotation: TourRotation, interval = TOUR_INTERVAL_MS): number {
-    if (rotation.stopped) {
-        return 1;
-    }
     return Math.min(1, Math.max(0, rotation.elapsed / interval));
 }
 
@@ -52,8 +41,9 @@ export function pauseTour(rotation: TourRotation, paused: boolean): TourRotation
     return rotation.paused === paused ? rotation : { ...rotation, paused, lastTime: null };
 }
 
-export function stopTour(rotation: TourRotation): TourRotation {
-    return rotation.stopped ? rotation : { ...rotation, stopped: true, lastTime: null };
+/** The visitor took over (picked a tab, scrolled the tabs): pause, and give the current tab a fresh interval on play. */
+export function handOverTour(rotation: TourRotation): TourRotation {
+    return { ...rotation, paused: true, elapsed: 0, lastTime: null };
 }
 
 export type TourTick = {
