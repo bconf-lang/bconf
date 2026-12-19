@@ -1,10 +1,8 @@
 ---
 import type { MarkdownHeading } from "astro";
+import SiteControls from "@lib/components/site-controls.astro";
 import { SpecTree } from "@lib/components/toc";
 import { Search } from "@lib/components/search";
-import GithubLink from "@lib/components/github-link.astro";
-import { LanguageSwitcher } from "@lib/locale";
-import { ThemeSwitcher } from "@lib/theme";
 import type { SpecPage } from "@lib/specs/pages";
 import ActionBar from "./action-bar.astro";
 import Resources from "./sidebar/resources.astro";
@@ -39,11 +37,7 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
         <SpecTree page={spec} pages={versionPages} />
     </div>
     <Resources version={spec.version} lang={spec.lang} pages={versionPages.map((entry) => entry.page)} />
-    <div class="border-line flex items-center justify-end gap-3 border-t px-4 py-2">
-        <LanguageSwitcher page={spec} allPages={allPages} />
-        <ThemeSwitcher />
-        <GithubLink size="24" />
-    </div>
+    <SiteControls page={spec} allPages={allPages} githubSize={24} class="border-line justify-end border-t px-4 py-2" />
 </aside>
 
 <script>

@@ -1,9 +1,8 @@
 ---
-import ResourceFormats from "@lib/components/resource-formats.astro";
-import ResourceLink from "@lib/components/resource-link.astro";
+import ResourceRow from "@lib/components/resource-row.astro";
 import { ChevronDownIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
-import { getGeneralResourceLinks, getVersionResourceLinks } from "@lib/specs/resources";
+import { getSidebarResourceGroups } from "@lib/resources";
 import type { SpecPage } from "@lib/specs/pages";
 
 type Props = {
@@ -14,8 +13,7 @@ type Props = {
 
 const { version, lang, pages } = Astro.props;
 const messages = getMessages(lang);
-const versionLinks = getVersionResourceLinks(version, lang, pages);
-const generalLinks = getGeneralResourceLinks(lang);
+const groups = getSidebarResourceGroups(version, lang, pages);
 ---
 
 <section
@@ -25,7 +23,7 @@ const generalLinks = getGeneralResourceLinks(lang);
 >
     <button
         type="button"
-        class="hover:bg-fill focus-visible:outline-accent-line flex w-full shrink-0 items-center justify-between gap-2 rounded-md px-2 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
+        class="hover:bg-fill focus-ring flex w-full shrink-0 items-center justify-between gap-2 rounded-md px-2 py-2 font-bold"
         data-resources-toggle
         aria-expanded="true"
         aria-controls="sidebar-resources-content"
@@ -43,36 +41,16 @@ const generalLinks = getGeneralResourceLinks(lang);
     >
         <div class="min-h-0 overflow-y-auto">
             <div class="flex flex-col gap-3 pt-1 pb-2">
-                {versionLinks.length > 0 && (
+                {groups.map((group) => (
                     <div>
-                        <h3 class="text-muted px-2 text-xs font-semibold">{messages.spec.resources.thisVersion}</h3>
+                        <h3 class="text-muted px-2 text-xs font-semibold">{group.title}</h3>
                         <ul class="mt-1 flex flex-col gap-0.5">
-                            {versionLinks.map((link) =>
-                                link.formats ? (
-                                    <ResourceFormats label={link.label} formats={link.formats} />
-                                ) : (
-                                    <li>
-                                        <ResourceLink href={link.href} label={link.label} fileName={link.fileName} />
-                                    </li>
-                                )
-                            )}
+                            {group.rows.map((row) => (
+                                <ResourceRow row={row} />
+                            ))}
                         </ul>
                     </div>
-                )}
-                <div>
-                    <h3 class="text-muted px-2 text-xs font-semibold">{messages.spec.resources.general}</h3>
-                    <ul class="mt-1 flex flex-col gap-0.5">
-                        {generalLinks.map((link) =>
-                            link.formats ? (
-                                <ResourceFormats label={link.label} formats={link.formats} />
-                            ) : (
-                                <li>
-                                    <ResourceLink href={link.href} label={link.label} fileName={link.fileName} />
-                                </li>
-                            )
-                        )}
-                    </ul>
-                </div>
+                ))}
             </div>
         </div>
     </div>

@@ -1,6 +1,7 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
+import { listResources, versionFiles } from "../../src/lib/resources/catalog.ts";
 import { parseSpecPath } from "../../src/lib/specs/paths.ts";
 import { specUrl, versionFileUrl } from "../../src/lib/urls.ts";
 import { toPosix } from "./specPath.ts";
@@ -32,6 +33,7 @@ export function rehypeRewriteLinks({
     }
 
     const versionsRoot = path.resolve(versionsDir);
+    const servedPaths = new Set(listResources([versionFiles(versionsRoot)]).map((resource) => resource.urlPath));
 
     function rewriteHref(href: string, filePath: string): string {
         if (!isRelativeHref(href)) {
@@ -78,6 +80,12 @@ export function rehypeRewriteLinks({
             throw new Error(`Broken relative link "${href}" in ${filePath}: "${targetPath}" does not exist`);
         }
 
+        if (!servedPaths.has(relativeTarget)) {
+            throw new Error(
+                `Relative link "${href}" in ${filePath} points to "${targetPath}", which is not served by the resource catalog`
+            );
+        }
+
         const parts = relativeTarget.split("/");
         const version = parts[0];
         const file = parts.slice(1).join("/");
@@ -93,10 +101,11 @@ export function rehypeRewriteLinks({
             return;
         }
 
-        if (node.type === "element" && node.tagName === "a" && node.properties) {
-            const href = node.properties.href;
-            if (typeof href === "string") {
-                node.properties.href = rewriteHref(href, filePath);
+        if (node.type === "element" && node.properties) {
+            if (node.tagName === "a" && typeof node.properties.href === "string") {
+                node.properties.href = rewriteHref(node.properties.href, filePath);
+            } else if (node.tagName === "img" && typeof node.properties.src === "string") {
+                node.properties.src = rewriteHref(node.properties.src, filePath);
             }
         }
 

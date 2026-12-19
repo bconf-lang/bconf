@@ -25,6 +25,9 @@ write("v0.5.2/builtins.md", "# Built-ins\n");
 write("v0.5.2/bconf.abnf", "spec = 1*WSP\n");
 write("v0.5.2/fr/spec.md", "# bconf v0.5.2 (fr)\n");
 write("v0.5.2/fr/types.md", "# Types (fr)\n");
+write("v0.5.2/.secret.txt", "hidden\n");
+write("v1.0.0/spec.md", "# bconf v1.0.0\n");
+write("v1.0.0/img/fig.png", "png\n");
 write("draft/spec.md", "# bconf draft\n");
 write("draft/types.md", "# Types (draft)\n");
 
@@ -54,6 +57,25 @@ function rewrite(href: string, filePath = releaseSpec, pluginOptions = options):
     return tree.children?.[0]?.properties?.href as string;
 }
 
+function rewriteImage(src: string, filePath: string, pluginOptions = options): string {
+    const tree: HastNode = {
+        type: "root",
+        children: [
+            {
+                type: "element",
+                tagName: "img",
+                properties: { src },
+                children: [],
+            },
+        ],
+    };
+
+    const transformer = rehypeRewriteLinks(pluginOptions);
+    transformer(tree, { path: filePath });
+
+    return tree.children?.[0]?.properties?.src as string;
+}
+
 describe("rehypeRewriteLinks", () => {
     it("rewrites a relative link to another markdown page to the site URL", () => {
         expect(rewrite("builtins.md")).toBe("/en/specs/v0.5.2/builtins");
@@ -62,6 +84,22 @@ describe("rehypeRewriteLinks", () => {
 
     it("rewrites a link to a non-markdown file to /resources", () => {
         expect(rewrite("bconf.abnf")).toBe("/resources/v0.5.2/bconf.abnf");
+    });
+
+    it("rewrites a nested asset link to /resources", () => {
+        const v1Spec = join(versionsDir, "v1.0.0", "spec.md");
+        expect(rewrite("img/fig.png", v1Spec)).toBe("/resources/v1.0.0/img/fig.png");
+        expect(rewrite("../v1.0.0/img/fig.png")).toBe("/resources/v1.0.0/img/fig.png");
+    });
+
+    it("rewrites a relative image source to /resources", () => {
+        const v1Spec = join(versionsDir, "v1.0.0", "spec.md");
+        expect(rewriteImage("img/fig.png", v1Spec)).toBe("/resources/v1.0.0/img/fig.png");
+        expect(rewriteImage("https://example.com/fig.png", v1Spec)).toBe("https://example.com/fig.png");
+    });
+
+    it("rejects a link to a hidden file the catalog does not serve", () => {
+        expect(() => rewrite(".secret.txt")).toThrow(/not served by the resource catalog/);
     });
 
     it("preserves the hash on both markdown and resource links", () => {

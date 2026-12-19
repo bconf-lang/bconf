@@ -1,0 +1,124 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { getRepoRoot, listVersionFiles } from "../specs/source";
+import { resourceUrl } from "../urls";
+
+export type ResourceFile = {
+    // The path under `/resources/`, such as `LICENSE.txt`, `logos/bconf.svg` or `v0.6.0/spec.md`.
+    urlPath: string;
+    filePath: string;
+    contentType: string;
+};
+
+type ServedFile = {
+    urlPath: string;
+    filePath: string;
+};
+
+export type ResourceSource = {
+    files(): ServedFile[];
+};
+
+// A path segment matching any of these patterns is not served. Extend this list to ignore more files or folders.
+const IGNORE_PATTERNS: readonly RegExp[] = [/^\./];
+
+const CONTENT_TYPES: Record<string, string> = {
+    abnf: "text/plain; charset=utf-8",
+    json: "application/json; charset=utf-8",
+    md: "text/markdown; charset=utf-8",
+    png: "image/png",
+    svg: "image/svg+xml",
+    txt: "text/plain; charset=utf-8",
+};
+
+// Serves every file under `versions/` in every version folder at `/resources/<version>/<path>`.
+export function versionFiles(versionsDir?: string): ResourceSource {
+    return {
+        files: () =>
+            listVersionFiles(versionsDir).map((file) => ({
+                urlPath: `${file.version}/${file.path}`,
+                filePath: file.filePath,
+            })),
+    };
+}
+
+// Serves one repository file, optionally under a different name, such as LICENSE as LICENSE.txt.
+export function file(repoPath: string, urlPath = repoPath): ResourceSource {
+    return {
+        files: () => [{ urlPath, filePath: join(getRepoRoot(), repoPath) }],
+    };
+}
+
+// Serves every file inside a repository folder, recursively, under the folder's path.
+export function folder(repoPath: string): ResourceSource {
+    return {
+        files: () => {
+            const root = join(getRepoRoot(), repoPath);
+            const files: ServedFile[] = [];
+
+            function walk(dir: string, prefix: string): void {
+                for (const entry of readdirSync(dir, { withFileTypes: true })) {
+                    const filePath = join(dir, entry.name);
+                    const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
+                    if (entry.isDirectory()) {
+                        walk(filePath, relativePath);
+                    } else if (entry.isFile()) {
+                        files.push({ urlPath: `${repoPath}/${relativePath}`, filePath });
+                    }
+                }
+            }
+
+            walk(root, "");
+            return files;
+        },
+    };
+}
+
+export const RESOURCE_SOURCES: readonly ResourceSource[] = [
+    versionFiles(), // versions/<version>/**  -> /resources/<version>/**
+    file("LICENSE", "LICENSE.txt"), // served as plain text
+    folder("logos"), // logos/**               -> /resources/logos/**
+];
+
+export function getResourceContentType(file: string): string {
+    const extension = file.split(".").pop()?.toLowerCase() ?? "";
+    return CONTENT_TYPES[extension] ?? "application/octet-stream";
+}
+
+function isIgnored(urlPath: string): boolean {
+    return urlPath.split("/").some((segment) => IGNORE_PATTERNS.some((pattern) => pattern.test(segment)));
+}
+
+// Every file the site serves under `/resources/`, from all the configured sources.
+export function listResources(sources: readonly ResourceSource[] = RESOURCE_SOURCES): ResourceFile[] {
+    const resources = new Map<string, ResourceFile>();
+
+    for (const source of sources) {
+        for (const file of source.files()) {
+            if (isIgnored(file.urlPath)) {
+                continue;
+            }
+
+            const existing = resources.get(file.urlPath);
+            if (existing) {
+                throw new Error(
+                    `Duplicate resource URL "${resourceUrl(file.urlPath)}": served by both "${existing.filePath}" and "${file.filePath}"`
+                );
+            }
+
+            resources.set(file.urlPath, {
+                ...file,
+                contentType: getResourceContentType(file.urlPath),
+            });
+        }
+    }
+
+    return [...resources.values()].toSorted((a, b) => a.urlPath.localeCompare(b.urlPath));
+}
+
+export function readResourceAsset(filePath: string): ArrayBuffer {
+    const contents: Uint8Array = readFileSync(filePath);
+    const bytes = new Uint8Array(contents.byteLength);
+    bytes.set(contents);
+    return bytes.buffer;
+}
