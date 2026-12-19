@@ -30,6 +30,10 @@ type Props = {
 };
 
 const { page, headings, seo, title, width = "prose" } = Astro.props;
+if (title === undefined && !headings.some((heading) => heading.depth === 1)) {
+    // Markdown pages carry their own title as an h1; without one the page would have no title at all.
+    throw new Error(`Spec page ${page.sourcePath} needs a leading "# " heading for its title.`);
+}
 const messages = getMessages(page.lang);
 const description = format(messages.spec.description, { title: page.label, version: page.version });
 const allPages = await getAllPages();

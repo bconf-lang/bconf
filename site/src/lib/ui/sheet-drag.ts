@@ -298,8 +298,9 @@ export function createSheetDrag({ panel, canStart, onProgress, onDismiss }: Shee
         }
         bound = true;
         panel.addEventListener("pointerdown", onPointerDown);
-        panel.addEventListener("click", onClickCapture, true);
         panel.addEventListener("dragstart", onDragStart);
+        panel.addEventListener("touchstart", onTouchStart, { passive: true });
+        panel.addEventListener("touchmove", onTouchMove, { passive: false });
     }
 
     function unbind(): void {
@@ -308,16 +309,41 @@ export function createSheetDrag({ panel, canStart, onProgress, onDismiss }: Shee
         }
         bound = false;
         panel.removeEventListener("pointerdown", onPointerDown);
-        panel.removeEventListener("click", onClickCapture, true);
         panel.removeEventListener("dragstart", onDragStart);
-        window.clearTimeout(suppressTimer);
-        suppressClick = false;
+        panel.removeEventListener("touchstart", onTouchStart);
+        panel.removeEventListener("touchmove", onTouchMove);
+        // Click suppression stays armed: a drag that dismisses the sheet unbinds before its trailing click arrives.
         const wasDragging = dragging;
         clearDragState();
         if (wasDragging) {
             resetVisuals();
         }
     }
+
+    // Touch browsers claim a vertical pan for scrolling (`touch-action: pan-y` on the list) and then cancel the pointer
+    // gesture. While the list is at the top, a downward touch belongs to the sheet instead, so stop the scroll here.
+    let touchStartY = 0;
+    let touchScroller: HTMLElement | null = null;
+
+    function onTouchStart(event: TouchEvent): void {
+        const target = event.target instanceof Element ? event.target : null;
+        const scroll = target?.closest<HTMLElement>("[data-sheet-scroll]");
+        touchScroller = scroll && panel.contains(scroll) ? scroll : null;
+        touchStartY = event.touches[0]?.clientY ?? 0;
+    }
+
+    function onTouchMove(event: TouchEvent): void {
+        if (!touchScroller || !event.cancelable || !canStart()) {
+            return;
+        }
+        const dy = (event.touches[0]?.clientY ?? touchStartY) - touchStartY;
+        if (dragging || (dy > 0 && touchScroller.scrollTop <= 0)) {
+            event.preventDefault();
+        }
+    }
+
+    // Registered once: suppression must outlive unbind, which runs while a dismissing drag is still finishing.
+    panel.addEventListener("click", onClickCapture, true);
 
     return { bind, unbind };
 }

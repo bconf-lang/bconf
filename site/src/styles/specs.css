@@ -239,7 +239,7 @@ html[data-sheet-open] {
 }
 
 /*
- * Sheet slides: transform animates, while visibility flips at once on open (so focus can move into the sheet) and only
+ * Sheet slides: `translate` animates (the drag sets it too), while visibility flips at once on open (so focus can move into the sheet) and only
  * after the slide finishes on close. The pages sheet only slides below lg, where it is a sheet rather than the column.
  */
 @media (max-width: 63.999rem) {
