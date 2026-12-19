@@ -1,0 +1,134 @@
+;
+; This is a supporting document purely describing the grammar of bconf using ABNF and makes use of case-sensitivity
+; support defined in RFC 7405 (https://datatracker.ietf.org/doc/html/rfc7405). Some grammar rules in this document
+; refer to characters by their Unicode Code Points in UTF-8 encoding as bconf documents are expected to be encoded
+; in UTF-8.
+;
+; This document only describes syntax. The spec.md file next to it defines the language and takes precedence if the two
+; conflict. ABNF cannot express every rule (for example lookahead or value ranges), so those rules are described only
+; in spec.md.
+;
+
+bconf = [ %xFEFF ] block-body [ comment ]  ; A single leading byte order mark is discarded
+
+identifier = 1*( %x21 / %x25-26 / %x2A-2B / %x2D / %x30-39 / %x41-5A / %x5E-5F / %x61-7A / %x7E / visible-non-ascii )  ; No control chars, whitespace, invisible characters, or reserved characters (", #, $, ', (, ), comma, ., /, :, ;, <, =, >, ?, @, [, \, ], `, {, |, })
+word = 1*( %x21 / %x23 / %x25-26 / %x2A-2B / %x2D-3A / %x3C-5A / %x5E-5F / %x61-7A / %x7E / visible-non-ascii )  ; As identifier, but allowing #, ., /, :, <, =, >, ?, and @. Must not contain "=>", or start with "@", "=", "?=", "...", or "//"
+visible-non-ascii = %xA1-AC / %xAE-34E / %x350-61B / %x61D-115E / %x1161-167F / %x1681-17B3 / %x17B6-180A / %x1810-1FFF / %x2010-2027 / %x2030-205E / %x2070-2FFF / %x3001-3163 / %x3165-D7FF / %xE000-FDFF / %xFE10-FEFE / %xFF00-FF9F / %xFFA1-FFEF / %xFFF9-1BC9F / %x1BCA4-1D172 / %x1D17B-DFFFF / %xE1000-10FFFF  ; Without the White_Space and Default_Ignorable_Code_Point properties
+directive-ident = ATSIGN identifier
+variable-ident = DOLLARSIGN identifier
+
+;
+; Statements
+;
+comment = "//" *( HTAB / %x20-7E / %xA0-D7FF / %xE000-10FFFF )  ; Tab + printable chars, no controls
+key-value = key-path *WSP ( "=" / "?=" ) *WSP value
+spread = 3PERIOD spread-source
+spread-source = dynamic-value / array / block
+
+;
+; Keys
+;
+key = identifier / variable-ident
+key =/ DQUOTE 1*string-content DQUOTE / SQUOTE 1*raw-char SQUOTE  ; Must not resolve to an empty string
+key-path = key *( index / ( PERIOD key ) )  ; Variable keys may appear at any position
+index = LBRACKET trivia integer trivia RBRACKET  ; Trivia may appear inside the brackets
+
+;
+; Values
+;
+value = primitive / dynamic-value / block / array
+primitive = string / number / boolean / null
+dynamic-value = modifier / variable-path / resolver / directive
+
+variable-path = variable-ident *( index / ( PERIOD key ) )  ; A path used as a value
+
+modifier = identifier LPAREN trivia [ modifier-item *( trivia COMMA trivia modifier-item ) [ trivia COMMA ] ] trivia RPAREN  ; The name may not be true, false, or null
+modifier-item = value / spread
+
+resolver = LPAREN trivia [ PIPE ] trivia resolver-branch *( trivia PIPE trivia resolver-branch ) trivia RPAREN
+resolver-branch = [ ( boolean / dynamic-value ) trivia "=>" trivia ] value
+
+directive = directive-ident *( 1*WSP ( word / string / block / array / dynamic-value ) )  ; Arguments end at a newline or comment. Nested directives take their own arguments greedily. A word can also be a number, boolean, or null. An identifier followed by "(" is a modifier.
+
+;
+; Blocks and statements
+;
+block = LBRACE block-body RBRACE
+block-body = trivia *( statement-line trivia ) [ statement trivia ]  ; The final statement may end at "}" or the end of the document
+statement-line = [ statement ] *WSP ( SEMICOLON / [ comment ] NEWLINE )
+statement = key-value / key-path / directive / spread  ; A key-path alone is shorthand for = true
+
+array = LBRACKET trivia [ array-item *( trivia COMMA trivia array-item ) [ trivia COMMA ] ] trivia RBRACKET
+array-item = value / spread
+
+;
+; Strings
+;
+string = DQUOTE *string-content DQUOTE
+string =/ 3DQUOTE *( string-content / HTAB / NEWLINE ) 3DQUOTE  ; See spec.md for newlines and indentation
+string =/ SQUOTE *raw-char SQUOTE
+string =/ 3SQUOTE *( raw-char / SQUOTE / HTAB / NEWLINE ) 3SQUOTE  ; Ends at the first three single quotes
+string-content = string-char / escaped-char / embedded-value
+
+string-char     = %x20-21 / %x23-5B / %x5D-7E / %xA0-D7FF / %xE000-10FFFF ; Printable chars, no control chars, `"` or `\`. A bare `$` is literal. A `$` followed by `{` starts an embedded-value, which the ABNF cannot express (see spec.md).
+raw-char        = %x20-26 / %x28-7E / %xA0-D7FF / %xE000-10FFFF ; Printable chars, no control chars or `'`.
+embedded-value  = DOLLARSIGN LBRACE trivia ( primitive / dynamic-value ) trivia RBRACE  ; May span lines and contain comments
+escaped-char    = "\" (
+    %x22 /          ; "    quotation mark
+    %x24 /          ; $    dollar sign
+    %x5C /          ; \    backslash
+    %x62 /          ; b    backspace
+    %x66 /          ; f    form feed
+    %x6E /          ; n    new line
+    %x72 /          ; r    carriage return
+    %x74 /          ; t    tab
+    %x75 4HEXDIG /  ; uXXXX   U+XXXX
+    %x55 8HEXDIG    ; UXXXXXXXX  U+XXXXXXXX
+)
+
+;
+; Numbers
+;
+number         = float / integer
+number-prefix  = "-" / "+"
+integer        = [ number-prefix ] dec-int
+float          = [ number-prefix ] ( ( dec-int PERIOD digits [ exponent ] ) / ( dec-int exponent ) )
+dec-int        = "0" / ( %x31-39 *( [ "_" ] DIGIT ) )  ; No leading zeros
+digits         = DIGIT *( [ "_" ] DIGIT )              ; Fractional and exponent digits may have leading zeros
+exponent       = ( "e" / "E" ) [ number-prefix ] digits
+
+boolean = %s"true" / %s"false"
+null = %s"null"
+
+;
+; BConf Symbols & Whitespace
+;
+NEWLINE       = LF / CRLF
+trivia          = *( WSP / NEWLINE / comment NEWLINE )  ; Whitespace, newlines, and comments. May appear wherever a newline may appear.
+LBRACE        = "{"
+RBRACE        = "}"
+LBRACKET      = "["
+RBRACKET      = "]"
+LPAREN        = "("
+RPAREN        = ")"
+COMMA         = ","
+SEMICOLON     = ";"
+PERIOD        = "."
+DOLLARSIGN    = "$"
+ATSIGN        = "@"
+PIPE          = "|"
+
+;
+; Core ABNF Rules (included for clarity)
+;
+ALPHA   = %x41-5A / %x61-7A     ; A-Z / a-z
+CR      = %x0D                  ; carriage return
+CRLF    = CR LF                 ; internet standard newline
+DIGIT   = %x30-39               ; 0-9
+DQUOTE  = %x22                  ; " (double quote)
+SQUOTE  = %x27                  ; ' (single quote)
+HEXDIG  = DIGIT / "A" / "B" / "C" / "D" / "E" / "F"
+HTAB    = %x09                  ; horizontal tab
+LF      = %x0A                  ; linefeed
+SP      = %x20                  ; space
+WSP     = SP / HTAB             ; white space
