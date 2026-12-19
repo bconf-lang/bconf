@@ -57,19 +57,22 @@ export const tourCards: readonly TourCardData[] = [
             {
                 file: "app.bconf",
                 code: `name = "my-app"
-debug  // same as debug = true
+debug                  // same as: debug = true
+enabled = true
+timeout = 30
 server = { host = "0.0.0.0"; port = 8080 }
-ports = [80, 443]`,
+ports = [80, 443]
+features = ["auth", "billing"]`,
             },
         ],
         output: `{
   "name": "my-app",
   "debug": true,
-  "server": {
-    "host": "0.0.0.0",
-    "port": 8080
-  },
-  "ports": [80, 443]
+  "enabled": true,
+  "timeout": 30,
+  "server": { "host": "0.0.0.0", "port": 8080 },
+  "ports": [80, 443],
+  "features": ["auth", "billing"]
 }`,
     },
     {
@@ -78,17 +81,21 @@ ports = [80, 443]`,
         sources: [
             {
                 file: "app.bconf",
-                code: `$name = "world"
-greeting = "Hello, \${$name}!"
+                code: `$app = "billing"
+greeting = "Welcome to \${$app}!"
+notice = "Run \\"--help\\" for options."
+path = 'C:\\Users\\app'
 motd = """
-    Welcome back.
-    Maintenance is on Sunday.
+    Welcome to \${$app}.
+    Maintenance is Sunday.
     """`,
             },
         ],
         output: `{
-  "greeting": "Hello, world!",
-  "motd": "Welcome back.\\nMaintenance is on Sunday.\\n"
+  "greeting": "Welcome to billing!",
+  "notice": "Run \\"--help\\" for options.",
+  "path": "C:\\\\Users\\\\app",
+  "motd": "Welcome to billing.\\nMaintenance is Sunday.\\n"
 }`,
     },
     {
@@ -97,14 +104,21 @@ motd = """
         sources: [
             {
                 file: "app.bconf",
-                code: `$port = 8080
-server.port = $port
-health = "http://localhost:\${$port}/health"`,
+                code: `$service = "billing"
+$host = "0.0.0.0"
+$port = 8080
+
+name = $service
+server = { host = $host; port = $port }
+health = "http://localhost:\${$port}/health"
+metrics = "http://\${$host}:\${$port}/metrics"`,
             },
         ],
         output: `{
-  "server": { "port": 8080 },
-  "health": "http://localhost:8080/health"
+  "name": "billing",
+  "server": { "host": "0.0.0.0", "port": 8080 },
+  "health": "http://localhost:8080/health",
+  "metrics": "http://0.0.0.0:8080/metrics"
 }`,
     },
     {
@@ -141,14 +155,19 @@ port = 8080`,
             {
                 file: "app.bconf",
                 code: `$base = @import "./base.bconf"
-server = { ...$base; port = 9000 }`,
+server = { ...$base; port = 9000; name = "api" }
+logging = { level = "info" }
+features = ["metrics", "tracing"]`,
             },
         ],
         output: `{
   "server": {
     "host": "0.0.0.0",
-    "port": 9000
-  }
+    "port": 9000,
+    "name": "api"
+  },
+  "logging": { "level": "info" },
+  "features": ["metrics", "tracing"]
 }`,
     },
     {
@@ -158,13 +177,19 @@ server = { ...$base; port = 9000 }`,
             {
                 file: "app.bconf",
                 code: `port = 8080
-port ?= int(env("PORT"))
-mode ?= "production"`,
+port ?= int(env("PORT"))   // already set: right side is skipped
+host ?= "0.0.0.0"          // not set yet: default applies
+tls ?= false
+workers ?= int(env("WORKERS", "4"))
+log_level ?= "info"`,
             },
         ],
         output: `{
   "port": 8080,
-  "mode": "production"
+  "host": "0.0.0.0",
+  "tls": false,
+  "workers": 4,
+  "log_level": "info"
 }`,
     },
     {
@@ -174,14 +199,20 @@ mode ?= "production"`,
             {
                 file: "app.bconf",
                 code: `$env = "prod"
+
 log_level = (
     | eq($env, "prod") => "warn"
+    | eq($env, "staging") => "info"
     | "debug"
-)`,
+)
+port = (eq($env, "prod") => 443 | 8080)
+debug = (eq($env, "prod") => false | true)`,
             },
         ],
         output: `{
-  "log_level": "warn"
+  "log_level": "warn",
+  "port": 443,
+  "debug": false
 }`,
     },
     {
@@ -190,14 +221,19 @@ log_level = (
         sources: [
             {
                 file: "app.bconf",
-                code: `name = lower("My App")  // built-in modifier
-size = len("hello")     // built-in modifier
-@allow "10.0.0.1"       // your app's directive`,
+                code: `// built-in modifiers
+name = lower(trim("  My App  "))
+tags = len(["auth", "billing", "metrics"])
+port = clamp(int(env("PORT", "9000")), 1, 65535)
+debug = bool(env("DEBUG", "false"))
+@allow "10.0.0.1"  // your app's directive`,
             },
         ],
         output: `{
   "name": "my app",
-  "size": 5
+  "tags": 3,
+  "port": 9000,
+  "debug": false
 }`,
     },
     {
@@ -207,15 +243,24 @@ size = len("hello")     // built-in modifier
         sources: [
             {
                 file: "app.bconf",
-                code: `$Port = @type int : {
-    max = 65535
+                code: `$Port = @type int : { min = 1; max = 65535 }
+$Server = @type block : {
+    host = @type string
+    port ?= $Port
+    tls ?= @type boolean
 }
-@schema block : { port = $Port }
-port = 8080`,
+@schema block : { name = @type string; server = $Server }
+name = "api"
+server = { host = "0.0.0.0"; port = 8080; tls = true }`,
             },
         ],
         output: `{
-  "port": 8080
+  "name": "api",
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8080,
+    "tls": true
+  }
 }`,
     },
 ];

@@ -1,5 +1,5 @@
 /**
- * One open/close controller for the mobile pages sheet (the sidebar below lg) and the "On this page" bottom sheet.
+ * One open/close controller for the mobile pages sheet (the sidebar below xl) and the "On this page" bottom sheet.
  * Built on createDisclosure for focus handling and trigger state, adding what modal sheets need: one sheet at a time,
  * background inert, body scroll lock, a shared scrim and Escape that yields to popovers inside a sheet.
  */
@@ -24,7 +24,7 @@ const INERT_SELECTORS: Record<SheetId, string[]> = {
 
 export function initSheetController(): void {
     const scrim = document.querySelector<HTMLElement>("[data-sheet-scrim]");
-    const desktopQuery = window.matchMedia("(min-width: 64rem)");
+    const desktopQuery = window.matchMedia("(min-width: 80rem)");
     const sheets: Sheet[] = [];
     let active: Sheet | null = null;
     const inertElements = new Set<HTMLElement>();
@@ -265,7 +265,7 @@ export function initSheetController(): void {
         active.disclosure.close();
     });
 
-    // The sheets only exist below lg; growing past the breakpoint returns the sidebar to its column and must not
+    // The sheets only exist below xl; growing past the breakpoint returns the sidebar to its column and must not
     // leave the page inert.
     desktopQuery.addEventListener("change", (event) => {
         if (event.matches && active) {

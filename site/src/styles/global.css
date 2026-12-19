@@ -67,6 +67,9 @@
     --color-accent-fg: var(--accent-fg);
     --color-accent-line: var(--accent-line);
     --color-accent-soft: var(--accent-soft);
+    --color-notice-info-bg: var(--notice-info-bg);
+    --color-notice-info-line: var(--notice-info-line);
+    --color-notice-warn-line: var(--notice-warn-line);
     --color-code: var(--code);
     --color-syntax-string: var(--syntax-string);
     --color-syntax-number: var(--syntax-number);
@@ -104,6 +107,19 @@
     --accent-soft: light-dark(
         color-mix(in srgb, var(--accent-line) 10%, var(--page)),
         color-mix(in srgb, var(--accent-line) 16%, var(--page))
+    );
+    /* Notice surfaces: info is a neutral tint with a hairline; warn reuses accent-soft with an accent-line border. */
+    --notice-info-bg: light-dark(
+        color-mix(in srgb, var(--color-neutral-900) 5%, var(--page)),
+        color-mix(in srgb, var(--color-neutral-100) 6%, var(--page))
+    );
+    --notice-info-line: light-dark(
+        color-mix(in srgb, var(--color-neutral-900) 15%, var(--page)),
+        color-mix(in srgb, var(--color-neutral-100) 17%, var(--page))
+    );
+    --notice-warn-line: light-dark(
+        color-mix(in srgb, var(--accent-line) 42%, var(--page)),
+        color-mix(in srgb, var(--accent-line) 48%, var(--page))
     );
     --code: light-dark(#f6f5f1, #1c1d21);
     --syntax-string: light-dark(oklch(44.8% 0.119 151.328), var(--color-green-300));

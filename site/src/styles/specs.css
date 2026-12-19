@@ -216,10 +216,88 @@
         }
     }
 
-    /* The same fading cue as grammar rules, so heading deep links behave alike. */
+    /*
+        D2-b: a deep link washes the target heading and runs one 3px bar in the left gutter from the heading's top
+        to the bottom of the first block after it. The heading's bar reaches through the collapsed margin and
+        overlaps the block's bar so the rounded ends never leave a notch; a heading directly followed by another
+        heading gets only its own bar. The wash is a pseudo-element so no padding or margin shifts the text.
+    */
     :is(h2, h3, h4, h5, h6):target:not(.abnf-rule-title):not(.abnf-section-title) {
+        --target-gap: 0.5rem;
+        position: relative;
+        isolation: isolate;
         border-radius: var(--radius-md);
-        animation: prose-target-fade 2.4s ease-out both;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: calc(0px - var(--target-gap) - 3px);
+            left: -1.375rem;
+            width: 3px;
+            border-radius: 999px;
+            background: var(--accent-line);
+            pointer-events: none;
+            animation: prose-target-bar 6s cubic-bezier(0.2, 0, 0, 1) both;
+        }
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -0.125rem -0.5rem;
+            z-index: -1;
+            border-radius: var(--radius-md);
+            background: var(--accent-soft);
+            pointer-events: none;
+            animation: prose-target-wash 6s cubic-bezier(0.2, 0, 0, 1) both;
+        }
+
+        &:is(h2) {
+            --target-gap: 0.75rem;
+        }
+
+        &:is(h4, h5) {
+            --target-gap: 0.375rem;
+        }
+
+        &:is(h6) {
+            --target-gap: 0.25rem;
+        }
+
+        /* The code block's 1rem top margin collapses with a smaller heading bottom margin. */
+        &:has(+ .code-block) {
+            --target-gap: 1rem;
+        }
+
+        &:has(+ hr) {
+            --target-gap: 2.25rem;
+        }
+
+        /* With no block after the heading, the bar covers only the heading. */
+        &:has(+ :is(h1, h2, h3, h4, h5, h6)) {
+            --target-gap: 0rem;
+
+            &::before {
+                bottom: 0;
+            }
+        }
+    }
+
+    :is(h2, h3, h4, h5, h6):target:not(.abnf-rule-title):not(.abnf-section-title) + :not(:is(h1, h2, h3, h4, h5, h6)) {
+        position: relative;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -1.375rem;
+            width: 3px;
+            border-radius: 999px;
+            background: var(--accent-line);
+            pointer-events: none;
+            animation: prose-target-bar 6s cubic-bezier(0.2, 0, 0, 1) both;
+        }
     }
 }
 
@@ -240,9 +318,9 @@ html[data-sheet-open] {
 
 /*
  * Sheet slides: `translate` animates (the drag sets it too), while visibility flips at once on open (so focus can move into the sheet) and only
- * after the slide finishes on close. The pages sheet only slides below lg, where it is a sheet rather than the column.
+ * after the slide finishes on close. The pages sheet only slides below xl, where it is a sheet rather than the column.
  */
-@media (max-width: 63.999rem) {
+@media (max-width: 79.999rem) {
     .sheet-left {
         transition:
             translate 200ms var(--ease-standard),
@@ -273,7 +351,7 @@ html[data-sheet-open] {
     transition: none;
 }
 
-@media (max-width: 63.999rem) {
+@media (max-width: 79.999rem) {
     [data-sheet] [data-sheet-handle] {
         touch-action: none;
     }
@@ -296,7 +374,7 @@ html[data-sheet-open] {
 /*
  * No-JavaScript fallbacks. The inline head script always sets data-selected-theme on <html> before paint, so its
  * absence means JavaScript is off: hide controls that need it, keep the section title static, and keep the inline
- * "On this page" disclosure visible below xl (at lg–xl it shows either way, as the desktop rail only starts at xl).
+ * "On this page" disclosure visible below xl only (the desktop rail starts at xl).
  */
 html:not([data-selected-theme]) [data-js-only] {
     display: none !important;
@@ -318,18 +396,34 @@ html:not([data-selected-theme]) [data-nojs-only] {
     }
 }
 
-@keyframes prose-target-fade {
-    from {
+@keyframes prose-target-wash {
+    0%,
+    66.667% {
         background-color: var(--accent-soft);
     }
 
-    to {
+    100% {
         background-color: transparent;
     }
 }
 
+@keyframes prose-target-bar {
+    0%,
+    66.667% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .spec-prose :is(h2, h3, h4, h5, h6):target:not(.abnf-rule-title):not(.abnf-section-title) {
+    .spec-prose :is(h2, h3, h4, h5, h6):target:not(.abnf-rule-title):not(.abnf-section-title)::before,
+    .spec-prose :is(h2, h3, h4, h5, h6):target:not(.abnf-rule-title):not(.abnf-section-title)::after,
+    .spec-prose
+        :is(h2, h3, h4, h5, h6):target:not(.abnf-rule-title):not(.abnf-section-title)
+        + :not(:is(h1, h2, h3, h4, h5, h6))::before {
         animation: none;
     }
 }

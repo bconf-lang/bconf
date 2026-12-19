@@ -17,55 +17,55 @@ const messages = getMessages(lang);
 ---
 
 <!--
-    Fixed bottom bar below lg: menu (pages sheet), the page label and current section (opens the "On this page"
-    sheet), and search. A raised surface with a top hairline, padded for the home indicator. The menu trigger is a
-    link to the versions index without JavaScript; the controller turns it into a button and intercepts the click.
+    Fixed bottom bar below xl: menu (pages sheet), the page label and current section (opens the "On this page"
+    sheet), and search. The bar is full-bleed; its contents stay within the prose column and centre on wide screens.
+    A raised surface with a top hairline, padded for the home indicator. The menu trigger is a link to the versions
+    index without JavaScript; the controller turns it into a button and intercepts the click.
 -->
-<div
-    id="bottom-bar"
-    class="border-line bg-raised shadow-raised fixed inset-x-0 bottom-0 z-30 flex items-center gap-2.5 border-t px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] lg:hidden"
->
-    <a
-        id="pages-sheet-trigger"
-        href={specsIndexUrl(lang)}
-        data-sheet-trigger="pages"
-        aria-label={messages.spec.openMenu}
-        class="focus-ring text-muted hover:bg-fill hover:text-fg inline-flex size-9 shrink-0 items-center justify-center rounded-md transition-colors"
-    >
-        <MenuIcon stroke-width="2" aria-hidden="true" />
-    </a>
-    <div class="flex min-w-0 flex-1 flex-col items-start">
-        <span class="text-fg max-w-full truncate text-[14px] leading-[18px] font-bold">{pageLabel}</span>
-        {hasHeadings ? (
-            <span data-js-only class="inline-flex max-w-full">
-                <button
-                    type="button"
-                    id="toc-sheet-trigger"
-                    data-sheet-trigger="toc"
-                    aria-controls="toc-sheet"
-                    aria-expanded="false"
-                    title={firstSection}
-                    class="focus-ring text-muted hover:text-fg -mx-1 -my-1 inline-flex max-w-[calc(100%+0.5rem)] items-center gap-0.5 rounded-sm px-1 py-1 text-[12px] leading-4 font-medium"
-                >
-                    <span id="mobile-curr-section" class="truncate">
-                        {firstSection}
-                    </span>
-                    <ChevronUpIcon size={14} aria-hidden="true" class="shrink-0" />
-                </button>
-            </span>
-        ) : (
-            <span class="text-muted max-w-full truncate text-[12px] leading-4 font-medium">{firstSection}</span>
-        )}
-        {hasHeadings && (
-            // Without JavaScript the disclosure above the article lists the headings, so the title stays static.
-            <span data-nojs-only class="text-muted hidden max-w-full truncate text-[12px] leading-4 font-medium">
-                {firstSection}
-            </span>
-        )}
+<div id="bottom-bar" class="border-line bg-raised shadow-raised fixed inset-x-0 bottom-0 z-30 border-t xl:hidden">
+    <div class="mx-auto flex w-full max-w-[calc(72ch+4rem)] items-center gap-2.5 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] md:px-8">
+        <a
+            id="pages-sheet-trigger"
+            href={specsIndexUrl(lang)}
+            data-sheet-trigger="pages"
+            aria-label={messages.spec.openMenu}
+            class="focus-ring text-muted hover:bg-fill hover:text-fg inline-flex size-9 shrink-0 items-center justify-center rounded-md transition-colors"
+        >
+            <MenuIcon stroke-width="2" aria-hidden="true" />
+        </a>
+        <div class="flex min-w-0 flex-1 flex-col items-start">
+            <span class="text-fg max-w-full truncate text-[14px] leading-[18px] font-bold">{pageLabel}</span>
+            {hasHeadings ? (
+                <span data-js-only class="inline-flex max-w-full">
+                    <button
+                        type="button"
+                        id="toc-sheet-trigger"
+                        data-sheet-trigger="toc"
+                        aria-controls="toc-sheet"
+                        aria-expanded="false"
+                        title={firstSection}
+                        class="focus-ring text-muted hover:text-fg -mx-1 -my-1 inline-flex max-w-[calc(100%+0.5rem)] items-center gap-0.5 rounded-sm px-1 py-1 text-[12px] leading-4 font-medium"
+                    >
+                        <span id="mobile-curr-section" class="truncate">
+                            {firstSection}
+                        </span>
+                        <ChevronUpIcon size={14} aria-hidden="true" class="shrink-0" />
+                    </button>
+                </span>
+            ) : (
+                <span class="text-muted max-w-full truncate text-[12px] leading-4 font-medium">{firstSection}</span>
+            )}
+            {hasHeadings && (
+                // Without JavaScript the disclosure above the article lists the headings, so the title stays static.
+                <span data-nojs-only class="text-muted hidden max-w-full truncate text-[12px] leading-4 font-medium">
+                    {firstSection}
+                </span>
+            )}
+        </div>
+        <span data-js-only class="inline-flex shrink-0">
+            <SearchTrigger variant="icon" />
+        </span>
     </div>
-    <span data-js-only class="inline-flex shrink-0">
-        <SearchTrigger variant="icon" />
-    </span>
 </div>
 
 <script>

@@ -25,8 +25,10 @@ const NoticeIcon = tone === "warn" ? TriangleAlertIcon : InfoIcon;
             role="note"
             data-pagefind-ignore
             class:list={[
-                "text-ui mt-7 flex items-start gap-2.5 border-l-2 pl-3 leading-[1.5]",
-                tone === "warn" ? "border-accent-line" : "border-line",
+                "text-ui mt-7 flex items-start gap-2.5 rounded-md border px-[13px] py-[9px] leading-[1.5]",
+                tone === "warn"
+                    ? "border-notice-warn-line bg-accent-soft"
+                    : "border-notice-info-line bg-notice-info-bg",
             ]}
         >
             <NoticeIcon
