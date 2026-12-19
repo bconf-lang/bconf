@@ -118,12 +118,15 @@ const messages = getMessages(lang);
                 button.type = "button";
                 button.className = "code-copy-button";
                 button.setAttribute("aria-label", copyAriaLabel);
+
+                const label = document.createElement("span");
+                label.textContent = copyLabel;
+
+                button.append(label);
                 if (icons instanceof HTMLTemplateElement) {
                     button.append(icons.content.cloneNode(true));
                 }
-                const label = document.createElement("span");
-                label.textContent = copyLabel;
-                button.append(label);
+                
                 button.setAttribute("aria-live", "polite");
                 button.setAttribute("data-pagefind-ignore", "");
 
