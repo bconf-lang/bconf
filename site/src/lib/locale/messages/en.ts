@@ -137,8 +137,10 @@ export const en = {
         light: "Light",
         system: "System",
         dark: "Dark",
-        // `{current}` is the theme name above.
-        button: "Theme: {current}",
+        // Accessible name of the theme button. `{current}` and `{next}` are the theme names above.
+        button: "Theme: {current}. Switch to {next} theme.",
+        // Visible hover tooltip, kept short. `{current}` is the theme name above.
+        tooltip: "Theme: {current}",
         // `{theme}` is the theme name above.
         selected: "{theme} theme selected",
     },

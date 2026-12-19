@@ -30,6 +30,7 @@ const themeMessages = {
         dark: messages.theme.dark,
     },
     button: messages.theme.button,
+    tooltip: messages.theme.tooltip,
     selected: messages.theme.selected,
 };
 ---
@@ -64,6 +65,7 @@ const themeMessages = {
     type ThemeUiMessages = {
         labels: Record<"light" | "system" | "dark", string>;
         button: string;
+        tooltip: string;
         selected: string;
     };
 
@@ -87,11 +89,14 @@ const themeMessages = {
     function syncLabels(choice: ThemeChoice) {
         for (const switcher of switchers) {
             const messages = readMessages<ThemeUiMessages>(switcher);
-            const label = format(messages.button, { current: messages.labels[labelKey(choice)] });
-            switcher.querySelector("[data-theme-button]")?.setAttribute("aria-label", label);
+            const current = messages.labels[labelKey(choice)];
+            const next = messages.labels[labelKey(nextTheme(choice, systemDark.matches))];
+            switcher
+                .querySelector("[data-theme-button]")
+                ?.setAttribute("aria-label", format(messages.button, { current, next }));
             const tooltip = switcher.querySelector("[data-theme-tooltip]");
             if (tooltip) {
-                tooltip.textContent = label;
+                tooltip.textContent = format(messages.tooltip, { current });
             }
         }
     }
