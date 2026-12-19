@@ -37,7 +37,6 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
                 : "text-muted hover:bg-fill hover:text-fg aria-expanded:bg-fill aria-expanded:text-fg",
         ]}
         aria-expanded="false"
-        aria-controls="language-menu"
         aria-label={triggerLabel}
         data-language-trigger
     >
@@ -54,7 +53,6 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
         {triggerLabel}
     </span>
     <div
-        id="language-menu"
         class="lang-menu border-line bg-raised text-fg shadow-overlay rounded-lg border p-1 text-left"
         data-state="closed"
         data-language-panel
@@ -68,7 +66,7 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
                     <li>
                         <a
                             class:list={[
-                                "lang-item row text-fg hover:bg-fill-raised flex w-full items-center gap-2 no-underline",
+                                "lang-item row text-fg hover:bg-fill-raised focus-ring flex w-full items-center gap-2 no-underline",
                                 active && "bg-fill-raised font-semibold",
                             ]}
                             href={languageHref(specs, code, spec)}
@@ -128,11 +126,6 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
     .lang-menu[data-state="closed"] {
         display: none;
     }
-
-    .lang-item:focus-visible {
-        outline: 2px solid var(--accent-line);
-        outline-offset: -2px;
-    }
 </style>
 
 <script>
@@ -140,12 +133,15 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
 
     const switchers = Array.from(document.querySelectorAll<HTMLElement>("[data-language-switcher]"));
 
-    for (const root of switchers) {
+    switchers.forEach((root, index) => {
         const trigger = root.querySelector<HTMLButtonElement>("[data-language-trigger]");
         const panel = root.querySelector<HTMLElement>("[data-language-panel]");
         if (!trigger || !panel) {
-            continue;
+            return;
         }
+        // Each instance gets its own panel id, so several switchers on one page never share one.
+        panel.id = `language-menu-${index}`;
+        trigger.setAttribute("aria-controls", panel.id);
 
         const disclosure = createDisclosure({
             trigger,
@@ -175,5 +171,5 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
                 }
             }, 0);
         });
-    }
+    });
 </script>

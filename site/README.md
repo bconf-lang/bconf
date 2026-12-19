@@ -56,7 +56,7 @@ The Shiki grammar comes from the newest released version that has a `bconf.tmLan
 
 1. Edit the English string in [`src/lib/locale/messages/en.ts`](./src/lib/locale/messages/en.ts). `Messages` is inferred from this file, so keys are type-checked. Translations are `DeepPartial<Messages>`; missing keys fall back to English at any depth ([`src/lib/locale/messages/index.ts`](./src/lib/locale/messages/index.ts)).
 2. Use `format` from [`src/lib/locale/format.ts`](./src/lib/locale/format.ts) to fill `{name}` placeholders. Unknown placeholders are left as-is.
-3. To add a message group, add it to `en.ts` and read it with `getMessages(lang)` in Astro components. Browser scripts cannot import messages: serialize the group on an element with `data-messages={JSON.stringify(...)}` (as [`src/lib/components/search/search.astro`](./src/lib/components/search/search.astro) does) and read it with `readMessages<T>(root)` from [`src/lib/locale/client.ts`](./src/lib/locale/client.ts). For simple label swaps, components can instead render localized `data-*` attributes, as the code copy button does.
+3. To add a message group, add it to `en.ts` and read it with `getMessages(lang)` in Astro components. Browser scripts cannot import messages: serialize the group on an element with `data-messages={JSON.stringify(...)}` (as [`src/lib/components/search/search-dialog.astro`](./src/lib/components/search/search-dialog.astro) does) and read it with `readMessages<T>(root)` from [`src/lib/locale/client.ts`](./src/lib/locale/client.ts). For simple label swaps, components can instead render localized `data-*` attributes, as the code copy button does.
 
 ### Add a home feature or tour card
 

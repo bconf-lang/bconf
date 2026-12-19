@@ -406,6 +406,9 @@ export function initSearchDialog(): void {
             const option = activeIndex >= 0 ? options[activeIndex] : undefined;
             if (option) {
                 event.preventDefault();
+                // A result on the current page only changes the fragment, so the page does not unload; close the
+                // palette first so the reader sees where they landed.
+                closeDialog();
                 window.location.assign(option.href);
             }
         }
@@ -453,6 +456,17 @@ export function initSearchDialog(): void {
         // Keep focus on the input while clicking a result so keyboard navigation carries on from there.
         if (event.target instanceof Element && event.target.closest("[data-search-option]")) {
             event.preventDefault();
+        }
+    });
+
+    results.addEventListener("click", (event) => {
+        // Same as Enter: a plain click on a result on the current page must not leave the palette open. Modified
+        // clicks open a new tab and keep the palette.
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        if (event.target instanceof Element && event.target.closest("[data-search-option]")) {
+            closeDialog();
         }
     });
 

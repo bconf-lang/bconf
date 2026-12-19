@@ -216,7 +216,8 @@ export function initSheetController(): void {
 
         // Following a link closes the sheet without pulling focus back. Heading links then focus their target so
         // keyboard navigation continues at the section the reader chose.
-        const link = target.closest<HTMLAnchorElement>("a[href]");
+        // Download links (Resources chips) save a file without navigating, so the sheet stays open.
+        const link = target.closest<HTMLAnchorElement>("a[href]:not([download])");
         if (link && active.panel.contains(link)) {
             const href = link.getAttribute("href") ?? "";
             const sheet = active;
@@ -249,8 +250,14 @@ export function initSheetController(): void {
     // The sheets only exist below lg; growing past the breakpoint returns the sidebar to its column and must not
     // leave the page inert.
     desktopQuery.addEventListener("change", (event) => {
-        if (event.matches) {
+        if (event.matches && active) {
             closeSheet(false);
+            // Focus was inside the sheet, often on its close button, which is hidden at this width; continue from main
+            // instead of the top of the document.
+            const focused = document.activeElement;
+            if (!(focused instanceof HTMLElement) || focused === document.body || focused.offsetParent === null) {
+                document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
+            }
         }
     });
 }

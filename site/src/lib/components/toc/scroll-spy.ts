@@ -41,6 +41,17 @@ export function initScrollSpy(): void {
     let activeLinkedId = "";
 
     function findActiveHeading(): HTMLElement | undefined {
+        // A short last section can never scroll its heading up to the offset; once the page cannot scroll further,
+        // the last heading that is on screen is the one being read.
+        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        if (atBottom) {
+            for (let i = headings.length - 1; i >= 0; i -= 1) {
+                const heading = headings[i];
+                if (heading && heading.getBoundingClientRect().top < window.innerHeight) {
+                    return heading;
+                }
+            }
+        }
         for (let i = headings.length - 1; i >= 0; i -= 1) {
             const heading = headings[i];
             if (heading && heading.getBoundingClientRect().top <= TOP_OFFSET) {

@@ -46,7 +46,11 @@ const titleId =
     titleHeading && (titleOverride === undefined || titleOverride === titleHeading.text)
         ? titleHeading.slug
         : undefined;
-const title = titleText ? { text: titleText, id: titleId } : undefined;
+if (!titleText) {
+    // The rehype step removes the page's first h1 so this header can render it; a page without one would have no title.
+    throw new Error(`Spec page ${page.sourcePath} needs a leading "# " heading for its title.`);
+}
+const title = { text: titleText, id: titleId };
 
 const notice = getSpecNotice(page, allPages);
 const isDraft = isDraftSpecVersion(page.version);
