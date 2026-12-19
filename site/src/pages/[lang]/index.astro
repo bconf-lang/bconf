@@ -1,10 +1,12 @@
 ---
 import Button from "@lib/components/button.astro";
 import CodeExample from "@lib/components/code-example.astro";
-import { getMessages, type Messages } from "@lib/locale";
+import { getMessages } from "@lib/locale";
 import { LOCALES } from "@lib/locale/locales";
 import { specsIndexUrl } from "@lib/urls";
 import { getLatestSpec } from "@lib/specs/entries";
+import { checkTourAnchors } from "@layouts/home/check-tour-anchors";
+import { featureIds, heroExample, tourCards } from "@layouts/home/content";
 import Feature from "@layouts/home/components/feature.astro";
 import TourCard from "@layouts/home/components/tour-card.astro";
 import HomeShell from "@layouts/home/shell.astro";
@@ -20,78 +22,9 @@ const { version: latestSpecVersion, url: latestSpecUrl } = await getLatestSpec(l
 const seo = await getHomeSeo(lang, Astro.site);
 const description = messages.home.hero.tagline;
 
-const heroExample = `// app.bconf
-$defaults = @import "./defaults.bconf"
-$env = env("APP_ENV", "dev")
-
-server = {
-    ...$defaults
-    port = int(env("PORT", "8080"))
-    tls
-}
-
-log_level = (
-    | eq($env, "prod") => "warn"
-    | "debug"
-)`;
-
-const featureIds = ["plainData", "reuse", "extend"] as const;
 const features = featureIds.map((id) => messages.home.features.items[id]);
-
-// Card text lives in the message files; the order, anchors and bconf code samples stay here.
-type TourCardId = keyof Messages["home"]["tour"]["cards"];
-const tourCardData: { id: TourCardId; anchor: string; code: string }[] = [
-    {
-        id: "keysAndValues",
-        anchor: "key-value-pairs",
-        code: `name = "my-app"
-debug  // same as debug = true
-server = { host = "0.0.0.0"; port = 8080 }
-ports = [80, 443]`,
-    },
-    {
-        id: "strings",
-        anchor: "strings",
-        code: `$name = "world"
-greeting = "Hello, \${$name}!"
-motd = """
-    Welcome back.
-    Maintenance is on Sunday.
-    """`,
-    },
-    {
-        id: "variables",
-        anchor: "variables",
-        code: `$port = 8080
-server.port = $port
-health = "http://localhost:\${$port}/health"`,
-    },
-    {
-        id: "resolvers",
-        anchor: "resolvers",
-        code: `$env = env("APP_ENV", "dev")
-log_level = (
-    | eq($env, "prod") => "warn"
-    | "debug"
-)`,
-    },
-    {
-        id: "importsAndSpreads",
-        anchor: "spreads",
-        code: `$base = @import "./base.bconf"
-server = {
-    ...$base
-    port = 9000
-}`,
-    },
-    {
-        id: "modifiers",
-        anchor: "modifiers",
-        code: `home = env("HOME")  // built-in modifier
-@allow "10.0.0.1" "10.0.0.2"  // your app's directive`,
-    },
-];
-const tourCards = tourCardData.map((card) => ({ ...card, ...messages.home.tour.cards[card.id] }));
+const cards = tourCards.map((card) => ({ ...card, ...messages.home.tour.cards[card.id] }));
+await checkTourAnchors(tourCards, latestSpecUrl);
 ---
 
 <HomeShell lang={lang} description={description} seo={seo}>
@@ -121,14 +54,13 @@ const tourCards = tourCardData.map((card) => ({ ...card, ...messages.home.tour.c
     <section class="mt-16">
         <h2 class="border-accent-line border-b-2 pb-2 text-4xl font-bold">{messages.home.tour.heading}</h2>
         <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {tourCards.map((card) => (
+            {cards.map((card) => (
                 <TourCard
+                    lang={lang}
                     title={card.title}
                     description={card.description}
                     href={`${latestSpecUrl}#${card.anchor}`}
                     code={card.code}
-                    readMore={messages.home.tour.readMore}
-                    readMoreAbout={messages.home.tour.readMoreAbout}
                 />
             ))}
         </div>

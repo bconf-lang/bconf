@@ -1,30 +1,31 @@
 ---
 import Card from "@lib/components/card.astro";
 import CodeExample from "@lib/components/code-example.astro";
-import { format } from "@lib/locale";
+import { format, getMessages } from "@lib/locale";
+import { parseInlineCode } from "@lib/utils/inline-code";
 
 type Props = {
+    lang: string;
     title: string;
     description: string;
     href: string;
     code: string;
-    readMore: string;
-    readMoreAbout: string;
     class?: string;
 };
 
-const { title, description, href, code, readMore, readMoreAbout, class: className } = Astro.props;
+const { lang, title, description, href, code, class: className } = Astro.props;
+const messages = getMessages(lang);
 // Descriptions can wrap inline code in backticks.
-const descriptionParts = description.split("`");
-const aboutTitle = format(readMoreAbout, { title });
+const descriptionParts = parseInlineCode(description);
+const aboutTitle = format(messages.home.tour.readMoreAbout, { title });
 ---
 
 <Card as="article" class:list={["flex h-full flex-col gap-3", className]}>
     <h3 class="text-xl font-bold">{title}</h3>
-    <p class="text-muted">{descriptionParts.map((part, index) => (index % 2 === 1 ? <code>{part}</code> : part))}</p>
+    <p class="text-muted">{descriptionParts.map((part) => (part.code ? <code>{part.text}</code> : part.text))}</p>
     <CodeExample code={code} />
     <a href={href} class="text-accent-fg mt-auto self-end no-underline hover:underline">
-        {readMore}
+        {messages.home.tour.readMore}
         <span class="sr-only"> {aboutTitle}</span> →
     </a>
 </Card>
