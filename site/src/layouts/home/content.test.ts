@@ -2,6 +2,29 @@ import { describe, expect, it } from "vitest";
 import { en } from "@lib/locale/messages/en";
 import { featureIds, tourCards, tourPanelId, tourTabId } from "./content";
 
+// The house style for tour output: every block over several lines, lists of plain values on one line.
+function formatTourJson(value: unknown, indent = ""): string {
+    const inner = indent + "  ";
+    if (Array.isArray(value)) {
+        if (value.every((item) => item === null || typeof item !== "object")) {
+            return `[${value.map((item) => JSON.stringify(item)).join(", ")}]`;
+        }
+        if (value.length === 0) {
+            return "[]";
+        }
+        return `[\n${value.map((item) => inner + formatTourJson(item, inner)).join(",\n")}\n${indent}]`;
+    }
+    if (value !== null && typeof value === "object") {
+        const entries = Object.entries(value);
+        if (entries.length === 0) {
+            return "{}";
+        }
+        const lines = entries.map(([key, item]) => `${inner}${JSON.stringify(key)}: ${formatTourJson(item, inner)}`);
+        return `{\n${lines.join(",\n")}\n${indent}}`;
+    }
+    return JSON.stringify(value);
+}
+
 function expectEachKeyUsedOnce(kind: string, messageKeys: readonly string[], usedIds: readonly string[]): void {
     for (const key of messageKeys) {
         const count = usedIds.filter((id) => id === key).length;
@@ -28,6 +51,12 @@ describe("home content", () => {
     it("gives every tour card valid JSON output", () => {
         for (const card of tourCards) {
             expect(() => JSON.parse(card.output), `tour card "${card.id}" output should be JSON`).not.toThrow();
+        }
+    });
+
+    it("formats every tour card output the same way", () => {
+        for (const card of tourCards) {
+            expect(card.output, `tour card "${card.id}" output style`).toBe(formatTourJson(JSON.parse(card.output)));
         }
     });
 

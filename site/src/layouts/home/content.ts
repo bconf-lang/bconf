@@ -70,7 +70,10 @@ features = ["auth", "billing"]`,
   "debug": true,
   "enabled": true,
   "timeout": 30,
-  "server": { "host": "0.0.0.0", "port": 8080 },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8080
+  },
   "ports": [80, 443],
   "features": ["auth", "billing"]
 }`,
@@ -116,7 +119,10 @@ metrics = "http://\${$host}:\${$port}/metrics"`,
         ],
         output: `{
   "name": "billing",
-  "server": { "host": "0.0.0.0", "port": 8080 },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8080
+  },
   "health": "http://localhost:8080/health",
   "metrics": "http://0.0.0.0:8080/metrics"
 }`,
@@ -137,10 +143,17 @@ limits.timeout = 30`,
         ],
         output: `{
   "servers": [
-    { "host": "a" },
-    { "host": "b", "port": 8080 }
+    {
+      "host": "a"
+    },
+    {
+      "host": "b",
+      "port": 8080
+    }
   ],
-  "limits": { "timeout": 30 }
+  "limits": {
+    "timeout": 30
+  }
 }`,
     },
     {
@@ -166,7 +179,9 @@ features = ["metrics", "tracing"]`,
     "port": 9000,
     "name": "api"
   },
-  "logging": { "level": "info" },
+  "logging": {
+    "level": "info"
+  },
   "features": ["metrics", "tracing"]
 }`,
     },
