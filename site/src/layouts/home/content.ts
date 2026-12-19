@@ -133,21 +133,15 @@ metrics = "http://\${$host}:\${$port}/metrics"`,
         sources: [
             {
                 file: "app.bconf",
-                code: `servers = [
-    { host = "a" },
-    { host = "b" },
-]
-servers[1].port = 8080
+                code: `servers = [{ host = "a" }]
+servers[0].port = 8080
 limits.timeout = 30`,
             },
         ],
         output: `{
   "servers": [
     {
-      "host": "a"
-    },
-    {
-      "host": "b",
+      "host": "a",
       "port": 8080
     }
   ],
