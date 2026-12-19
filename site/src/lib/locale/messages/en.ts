@@ -134,6 +134,7 @@ export const en = {
         toggleTreeItem: "Toggle {label}",
         viewSource: "View source",
         pagesLabel: "Spec pages",
+        backToTop: "Back to top",
         pageTitle: "bconf {version}",
         pageTitleWithLabel: "bconf {version} · {label}",
         description: "{title} — bconf {version} specification",

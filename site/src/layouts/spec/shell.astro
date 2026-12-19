@@ -5,6 +5,7 @@ import type { MarkdownHeading } from "astro";
 import { format, getMessages } from "@lib/locale";
 import type { Seo } from "@lib/seo";
 import BaseShell from "../_base.astro";
+import BackToTop from "./components/back-to-top.astro";
 import CodeCopy from "./components/code-copy.astro";
 import MobileHeader from "./components/mobile-header.astro";
 import PageFooter from "./components/page-footer.astro";
@@ -56,7 +57,7 @@ const isDraft = isDraftSpecVersion(page.version);
             firstSection={headings.find((heading) => heading.depth > 1)?.text}
             lang={page.lang}
         />
-        <main class="px-8 pb-4" data-pagefind-body>
+        <main class="px-8 pb-4 outline-none" tabindex="-1" data-pagefind-body>
             <span hidden data-pagefind-meta={`label:${page.label}`}></span>
             <span hidden data-pagefind-meta={`version:${page.version}`}></span>
             <span hidden data-pagefind-filter={`version:${page.version}`}></span>
@@ -65,6 +66,7 @@ const isDraft = isDraftSpecVersion(page.version);
             <slot />
             <PageFooter page={page} previous={previous} next={next} />
         </main>
+        <BackToTop lang={page.lang} />
         <Sidebar page={page} pages={sidebarPages} allPages={allPages} />
     </div>
     <CodeCopy lang={page.lang} />

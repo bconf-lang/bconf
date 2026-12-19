@@ -1,0 +1,49 @@
+---
+import IconButton from "@lib/components/icon-button.astro";
+import { ArrowUpIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+
+type Props = {
+    lang: string;
+};
+
+const { lang } = Astro.props;
+const messages = getMessages(lang);
+---
+
+<!--
+    Floats in the bottom corner of the page column, clear of the desktop sidebar, once the reader has scrolled a screen
+    down. Hidden with `invisible` rather than only opacity, so it is out of the tab order until it shows. The fade sits
+    on a wrapper because the button's own colour transition would replace it. It comes before the sidebar in the
+    document, so the open mobile sidebar covers it.
+-->
+<div
+    id="back-to-top"
+    class="invisible fixed right-4 bottom-4 opacity-0 transition-[opacity,visibility] data-visible:visible data-visible:opacity-100 lg:right-84"
+>
+    <IconButton label={messages.spec.backToTop} class="bg-raised border-line border shadow-md">
+        <ArrowUpIcon size={20} stroke-width="2" aria-hidden="true" />
+    </IconButton>
+</div>
+
+<script>
+    const wrapper = document.querySelector<HTMLElement>("#back-to-top");
+    const button = wrapper?.querySelector("button");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function update() {
+        wrapper?.toggleAttribute("data-visible", window.scrollY > window.innerHeight);
+    }
+
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
+    update();
+
+    button?.addEventListener("click", () => {
+        // "instant" rather than "auto", which would follow the page's smooth scrolling.
+        window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "instant" : "smooth" });
+        // Focus would otherwise stay on the button, which hides at the top. Start keyboard navigation from the top of
+        // the page instead (`main` has tabindex=-1 for this), without scrolling again.
+        document.querySelector("main")?.focus({ preventScroll: true });
+    });
+</script>

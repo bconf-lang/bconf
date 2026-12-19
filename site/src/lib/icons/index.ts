@@ -1,3 +1,4 @@
+export { default as ArrowUpIcon } from "./arrow-up.astro";
 export { default as ChevronDownIcon } from "./chevron-down.astro";
 export { default as CheckIcon } from "./check.astro";
 export { default as ClipboardIcon } from "./clipboard.astro";
