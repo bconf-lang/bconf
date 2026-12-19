@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
-import { fileLang } from "./specPath.ts";
+import { fileLang, type SpecFileOptions } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 
 // The same icons as src/lib/icons/clipboard.astro and src/lib/icons/check.astro, which
@@ -17,10 +17,7 @@ type IconShape = {
 
 type CodeCopyLabels = (lang: string) => { label: string; copied: string };
 
-type CodeCopyOptions = {
-    versionsDir: string;
-    locales?: readonly string[];
-    defaultLocale?: string;
+type CodeCopyOptions = SpecFileOptions & {
     labels: CodeCopyLabels;
 };
 

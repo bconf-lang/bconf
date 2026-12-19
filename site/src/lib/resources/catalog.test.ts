@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { listResources, type ResourceSource } from "./catalog";
 
 function source(files: { urlPath: string; filePath: string }[]): ResourceSource {
-    return { files: () => files };
+    return { kind: "version-files", files: () => files };
 }
 
 describe("listResources", () => {

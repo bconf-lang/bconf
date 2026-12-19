@@ -1,8 +1,9 @@
 import { DEFAULT_LOCALE } from "../locale/locales";
-import { getMessages, type Messages } from "../locale/messages";
+import { getMessages } from "../locale/messages";
 import { getPageMarkdownUrl, type SpecPage } from "../specs/pages";
 import { resourceUrl, versionFileUrl } from "../urls";
-import { listResources, type ResourceFile } from "./catalog";
+import type { ResourceFile } from "./catalog";
+import { GENERAL_RESOURCES, getResources } from "./sources";
 
 export type ResourceRow =
     | { kind: "file"; label: string; href: string; detail?: string }
@@ -13,44 +14,10 @@ export type ResourceGroup = {
     rows: ResourceRow[];
 };
 
-type GeneralResourceConfig =
-    | {
-          kind: "file";
-          label: (messages: Messages) => string;
-          // The served path under `/resources/`.
-          urlPath: string;
-          detail?: string;
-      }
-    | {
-          kind: "formats";
-          label: (messages: Messages) => string;
-          // The served folder under `/resources/` with one file per format.
-          folder: string;
-          // The file inside the folder the footer links to.
-          primary: string;
-      };
-
-// General resources shown in the sidebar and linked once each in the footer.
-export const GENERAL_RESOURCES: readonly GeneralResourceConfig[] = [
-    {
-        kind: "file",
-        label: (messages) => messages.resources.license,
-        urlPath: "LICENSE.txt",
-        detail: "LICENSE",
-    },
-    {
-        kind: "formats",
-        label: (messages) => messages.resources.logo,
-        folder: "logos",
-        primary: "bconf.svg",
-    },
-];
-
-export type GeneralResource = {
+// A general resource ready to show: its sidebar row and the one link the footer uses.
+export type ListedResource = {
     label: string;
-    // The sidebar row.
     row: ResourceRow;
-    // The one link the footer shows, from the entry's declared primary file.
     primaryHref: string;
 };
 
@@ -88,16 +55,16 @@ function folderLinks(folder: string, resources: readonly ResourceFile[]): { text
 
 export function getGeneralResources(
     lang?: string,
-    resources: readonly ResourceFile[] = listResources()
-): GeneralResource[] {
+    resources: readonly ResourceFile[] = getResources()
+): ListedResource[] {
     const messages = getMessages(lang);
-    const entries: GeneralResource[] = [];
+    const entries: ListedResource[] = [];
 
     for (const resource of GENERAL_RESOURCES) {
         const label = resource.label(messages);
-        if (resource.kind === "file") {
-            const href = resourceUrl(resource.urlPath);
-            if (!resources.some((file) => file.urlPath === resource.urlPath)) {
+        if (resource.source.kind === "file") {
+            const href = resourceUrl(resource.source.urlPath);
+            if (!resources.some((file) => file.urlPath === resource.source.urlPath)) {
                 throw new Error(
                     `General resource "${label}" points to ${href}, which the resource catalog does not serve`
                 );
@@ -108,22 +75,26 @@ export function getGeneralResources(
                     kind: "file",
                     label,
                     href,
-                    ...(resource.detail ? { detail: resource.detail } : {}),
+                    ...("detail" in resource && resource.detail ? { detail: resource.detail } : {}),
                 },
                 primaryHref: href,
             });
             continue;
         }
 
-        const links = folderLinks(resource.folder, resources);
+        if (!("primary" in resource)) {
+            continue;
+        }
+        const folder = resource.source.urlPath;
+        const links = folderLinks(folder, resources);
         if (links.length === 0) {
             continue;
         }
 
-        const primaryHref = resourceUrl(`${resource.folder}/${resource.primary}`);
+        const primaryHref = resourceUrl(`${folder}/${resource.primary}`);
         if (!links.some((link) => link.href === primaryHref)) {
             throw new Error(
-                `General resource "${label}" has primary "${primaryHref}", which ${resource.folder}/ does not serve`
+                `General resource "${label}" has primary "${primaryHref}", which ${folder}/ does not serve`
             );
         }
         entries.push({
@@ -145,7 +116,7 @@ export function getSidebarResourceGroups(
     version: string,
     lang: string | undefined,
     pages: readonly SpecPage[],
-    resources: readonly ResourceFile[] = listResources()
+    resources: readonly ResourceFile[] = getResources()
 ): ResourceGroup[] {
     const messages = getMessages(lang);
     const pageLang = lang ?? DEFAULT_LOCALE;

@@ -15,9 +15,12 @@ type ServedFile = {
     filePath: string;
 };
 
-export type ResourceSource = {
-    files(): ServedFile[];
-};
+// Where served files come from. `file` and `folder` sources also say which URL path they serve, so a general
+// resource can list them (see sources.ts).
+export type ResourceSource = { kind: "version-files"; files(): ServedFile[] } | FileSource | FolderSource;
+
+export type FileSource = { kind: "file"; urlPath: string; files(): ServedFile[] };
+export type FolderSource = { kind: "folder"; urlPath: string; files(): ServedFile[] };
 
 // A path segment matching any of these patterns is not served. Extend this list to ignore more files or folders.
 const IGNORE_PATTERNS: readonly RegExp[] = [/^\./];
@@ -34,6 +37,7 @@ const CONTENT_TYPES: Record<string, string> = {
 // Serves every file under `versions/` in every version folder at `/resources/<version>/<path>`.
 export function versionFiles(versionsDir?: string): ResourceSource {
     return {
+        kind: "version-files",
         files: () =>
             listVersionFiles(versionsDir).map((file) => ({
                 urlPath: `${file.version}/${file.path}`,
@@ -42,16 +46,21 @@ export function versionFiles(versionsDir?: string): ResourceSource {
     };
 }
 
-// Serves one repository file, optionally under a different name, such as LICENSE as LICENSE.txt.
-export function file(repoPath: string, urlPath = repoPath): ResourceSource {
+// Serves one repository file, optionally under a different name, such as LICENSE as LICENSE.txt. The content type
+// comes from the served name's extension, so give an extensionless file a name with one.
+export function file(repoPath: string, urlPath = repoPath): FileSource {
     return {
+        kind: "file",
+        urlPath,
         files: () => [{ urlPath, filePath: join(getRepoRoot(), repoPath) }],
     };
 }
 
 // Serves every file inside a repository folder, recursively, under the folder's path.
-export function folder(repoPath: string): ResourceSource {
+export function folder(repoPath: string): FolderSource {
     return {
+        kind: "folder",
+        urlPath: repoPath,
         files: () => {
             const root = join(getRepoRoot(), repoPath);
             const files: ServedFile[] = [];
@@ -74,12 +83,6 @@ export function folder(repoPath: string): ResourceSource {
     };
 }
 
-export const RESOURCE_SOURCES: readonly ResourceSource[] = [
-    versionFiles(), // versions/<version>/**  -> /resources/<version>/**
-    file("LICENSE", "LICENSE.txt"), // served as plain text
-    folder("logos"), // logos/**               -> /resources/logos/**
-];
-
 export function getResourceContentType(file: string): string {
     const extension = file.split(".").pop()?.toLowerCase() ?? "";
     return CONTENT_TYPES[extension] ?? "application/octet-stream";
@@ -89,8 +92,8 @@ function isIgnored(urlPath: string): boolean {
     return urlPath.split("/").some((segment) => IGNORE_PATTERNS.some((pattern) => pattern.test(segment)));
 }
 
-// Every file the site serves under `/resources/`, from all the configured sources.
-export function listResources(sources: readonly ResourceSource[] = RESOURCE_SOURCES): ResourceFile[] {
+// Every file the given sources serve under `/resources/`. The site's sources are in sources.ts.
+export function listResources(sources: readonly ResourceSource[]): ResourceFile[] {
     const resources = new Map<string, ResourceFile>();
 
     for (const source of sources) {

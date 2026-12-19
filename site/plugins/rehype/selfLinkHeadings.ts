@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
-import { fileLang } from "./specPath.ts";
+import { fileLang, type SpecFileOptions } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 
 // Lucide's "link" icon (https://lucide.dev/icons/link), the same as src/lib/icons/link.astro.
@@ -9,10 +9,7 @@ const LINK_ICON_PATHS = [
     "m9 15 6-6",
 ];
 
-type SelfLinkOptions = {
-    versionsDir: string;
-    locales?: readonly string[];
-    defaultLocale?: string;
+type SelfLinkOptions = SpecFileOptions & {
     label: (lang: string, title: string) => string;
 };
 

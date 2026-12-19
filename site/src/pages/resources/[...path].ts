@@ -1,7 +1,7 @@
 import type { APIRoute, GetStaticPaths } from "astro";
-import { listResources, readResourceAsset } from "@lib/resources";
+import { getResources, readResourceAsset } from "@lib/resources";
 
-const resources = listResources();
+const resources = getResources();
 
 export const getStaticPaths: GetStaticPaths = () => {
     return resources.map((resource) => ({

@@ -4,16 +4,12 @@ import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
 import { listResources, versionFiles } from "../../src/lib/resources/catalog.ts";
 import { parseSpecPath } from "../../src/lib/specs/paths.ts";
 import { specUrl, versionFileUrl } from "../../src/lib/urls.ts";
-import { toPosix } from "./specPath.ts";
+import { toPosix, type SpecFileOptions } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 
 const ABSOLUTE_URL_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 
-type RewriteLinksOptions = {
-    versionsDir: string;
-    locales?: readonly string[];
-    defaultLocale?: string;
-};
+type RewriteLinksOptions = SpecFileOptions;
 
 function isFile(filePath: string): boolean {
     return existsSync(filePath) && statSync(filePath).isFile();

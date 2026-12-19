@@ -7,7 +7,7 @@ import { SPEC_PAGE_ORDER } from "../config";
 import { specUrl, versionFileUrl } from "../urls";
 import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, type Spec } from "./entries";
 import { GRAMMAR_FILE, GRAMMAR_PAGE, ROOT_PAGE, specPagePath } from "./paths";
-import { listVersionFiles, readVersionAsset } from "./source";
+import { getVersionsRepoPath, listVersionFiles, readVersionAsset } from "./source";
 
 // One page of a spec version on the site. Most pages are markdown files from versions/, and the grammar page is
 // built from the version's bconf.abnf file.
@@ -44,7 +44,7 @@ function markdownPage(spec: Spec): SpecPage {
         label,
         url: specUrl(spec),
         title: titleOf(spec.lang, spec.version, spec.page, label),
-        sourcePath: `versions/${spec.version}/${specPagePath(spec)}`,
+        sourcePath: `${getVersionsRepoPath()}/${spec.version}/${specPagePath(spec)}`,
         spec,
     };
 }
@@ -59,7 +59,7 @@ function grammarPage(lang: string, version: string): SpecPage {
         label,
         url: specUrl({ lang, version, page: GRAMMAR_PAGE }),
         title: titleOf(lang, version, GRAMMAR_PAGE, label),
-        sourcePath: `versions/${version}/${GRAMMAR_FILE}`,
+        sourcePath: `${getVersionsRepoPath()}/${version}/${GRAMMAR_FILE}`,
     };
 }
 

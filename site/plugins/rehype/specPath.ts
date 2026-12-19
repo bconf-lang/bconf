@@ -7,7 +7,8 @@ export function toPosix(filePath: string): string {
     return filePath.split(path.sep).join("/");
 }
 
-export type FileLangOptions = {
+// The options every spec rehype plugin takes, to tell which spec file, and so which language, it is working on.
+export type SpecFileOptions = {
     versionsDir: string;
     locales?: readonly string[];
     defaultLocale?: string;
@@ -19,7 +20,7 @@ export type FileLangOptions = {
  */
 export function fileLang(
     file: HastFile | undefined,
-    { versionsDir, locales = LOCALES, defaultLocale = DEFAULT_LOCALE }: FileLangOptions
+    { versionsDir, locales = LOCALES, defaultLocale = DEFAULT_LOCALE }: SpecFileOptions
 ): string {
     if (!file?.path) {
         return defaultLocale;
