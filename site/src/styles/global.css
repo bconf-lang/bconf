@@ -14,9 +14,10 @@
  * raised             surfaces above the page: inputs, menus, cards
  * fill               hover and selected background on the page
  * fill-raised        hover and selected background inside a raised surface
- * accent             solid accent fills such as primary buttons; put on-accent text on them
+ * accent             solid accent fills such as primary buttons; put on-accent text on them. It is the logo's red in
+ *                    both themes, so the brand colour looks the same everywhere
  * on-accent          text and icons on an accent fill
- * accent-hover       hover state of an accent fill
+ * accent-hover       hover state of an accent fill; lighter, so on-accent text keeps its contrast
  * accent-fg          accent text and links
  * accent-line        accent bars, underlines and outlines
  * accent-soft        subtle accent wash for notices and target highlights
@@ -87,9 +88,11 @@
     --raised: var(--color-white);
     --fill: oklch(95.5% 0 0);
     --fill-raised: oklch(96.5% 0 0);
-    --accent: var(--color-red-600);
-    --on-accent: var(--color-white);
-    --accent-hover: var(--color-red-700);
+    /* The logo's red is too light for white text or for red text on light surfaces, so fills carry dark text and
+       accent-fg and accent-line stay darker in this theme. */
+    --accent: #ff6e6e;
+    --on-accent: var(--color-neutral-900);
+    --accent-hover: #ff8a8a;
     --accent-fg: var(--color-red-700);
     --accent-line: var(--color-red-600);
     --accent-soft: color-mix(in srgb, var(--accent-line) 10%, var(--page));
@@ -116,11 +119,11 @@
     --raised: var(--color-neutral-900);
     --fill: var(--color-neutral-800);
     --fill-raised: color-mix(in srgb, var(--color-neutral-700) 62%, var(--color-neutral-900));
-    --accent: var(--color-red-400);
+    --accent: #ff6e6e;
     --on-accent: var(--color-neutral-900);
-    --accent-hover: var(--color-red-300);
+    --accent-hover: #ff8a8a;
     --accent-fg: var(--color-red-400);
-    --accent-line: var(--color-red-400);
+    --accent-line: #ff6e6e;
     --accent-soft: color-mix(in srgb, var(--accent-line) 16%, var(--page));
     --code: #1c1d21;
     --syntax-string: var(--color-green-300);
