@@ -1,0 +1,208 @@
+---
+// Command palette for spec search: one native <dialog> serves desktop (centred panel near the top) and mobile
+// (full-screen overlay). Rows come from the templates below; search-client.ts only clones and fills them.
+import Badge from "@lib/components/badge.astro";
+import Kbd from "@lib/components/kbd.astro";
+import { CheckIcon, FileTextIcon, SearchIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+import { getAllPages, getVersionPages } from "@lib/specs/pages";
+
+type Props = {
+    lang: string;
+    version: string;
+};
+
+const { lang, version } = Astro.props;
+const messages = getMessages(lang);
+const allPages = await getAllPages();
+const jumpItems = getVersionPages(allPages, lang, version).map((page) => ({
+    label: page.label,
+    href: page.url,
+}));
+---
+
+<dialog
+    data-search-dialog
+    aria-label={messages.search.label}
+    data-messages={JSON.stringify(messages.search)}
+    data-version={version}
+    data-jump={JSON.stringify(jumpItems)}
+    class="search-dialog border-line bg-raised text-fg shadow-overlay max-sm:bg-page fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 p-0 open:flex open:flex-col sm:inset-auto sm:top-[52px] sm:left-1/2 sm:h-auto sm:max-h-[min(calc(100dvh-104px),40rem)] sm:w-[min(600px,calc(100vw-32px))] sm:-translate-x-1/2 sm:rounded-lg sm:border"
+>
+    <div class="flex min-h-0 flex-1 flex-col">
+        <div class="border-line flex shrink-0 items-center gap-2 border-b px-3 py-2.5 sm:gap-2.5 sm:px-3.5 sm:py-3">
+            <div class="border-line bg-raised flex min-w-0 flex-1 items-center gap-2 rounded-md border px-2.5 py-1.5 sm:gap-2.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+                <SearchIcon size={18} class="text-muted shrink-0 sm:size-5" />
+                <label for="spec-search-input" class="sr-only">
+                    {messages.search.label}
+                </label>
+                <input
+                    id="spec-search-input"
+                    data-search-input
+                    type="search"
+                    placeholder={messages.search.placeholder}
+                    autocomplete="off"
+                    spellcheck="false"
+                    role="combobox"
+                    aria-label={messages.search.label}
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="spec-search-results"
+                    class="text-fg placeholder:text-muted min-w-0 flex-1 border-0 bg-transparent p-0 text-base outline-none [&::-webkit-search-cancel-button]:hidden"
+                />
+            </div>
+            <Kbd class="max-sm:hidden">Esc</Kbd>
+            <button
+                type="button"
+                data-search-cancel
+                class="focus-ring text-accent-fg text-ui rounded-md px-1 py-1 font-medium sm:hidden"
+            >
+                {messages.search.cancel}
+            </button>
+        </div>
+        <div
+            data-search-scroll
+            class="min-h-0 flex-1 overflow-y-auto p-1.5 max-sm:pb-[calc(0.375rem+env(safe-area-inset-bottom))] sm:max-h-[392px] sm:flex-none"
+        >
+            <p
+                data-search-status
+                role="status"
+                aria-live="polite"
+                hidden
+                class="text-muted text-ui m-0 flex items-center gap-2 px-2.5 py-2"
+            >
+                <span
+                    data-search-spinner
+                    hidden
+                    aria-hidden="true"
+                    class="border-line border-t-muted size-3.5 shrink-0 animate-spin rounded-full border-2 motion-reduce:animate-none"
+                ></span>
+                <span data-search-status-text></span>
+            </p>
+            <div
+                id="spec-search-results"
+                data-search-results
+                role="listbox"
+                aria-label={messages.search.results}
+                hidden
+            ></div>
+            <div data-search-empty role="status" aria-live="polite" hidden></div>
+        </div>
+        <div class="border-line bg-page text-muted text-label flex shrink-0 items-center justify-between gap-3 border-t px-3 py-2">
+            <div class="text-muted flex items-center gap-2.5 max-sm:hidden pointer-coarse:hidden [@media(hover:none)]:hidden">
+                <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                    <Kbd>↑</Kbd>
+                    <Kbd>↓</Kbd> {messages.search.hintMove}
+                </span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                    <Kbd>↵</Kbd> {messages.search.hintOpen}
+                </span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                    <Kbd>Esc</Kbd> {messages.search.hintClose}
+                </span>
+            </div>
+            <button
+                type="button"
+                data-search-scope
+                data-pressed="false"
+                aria-pressed="false"
+                class="focus-ring group/scope border-line bg-page text-muted hover:text-fg text-label ml-auto inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-medium whitespace-nowrap transition-colors"
+            >
+                <span
+                    aria-hidden="true"
+                    class="border-control text-on-accent group-data-[pressed=true]/scope:border-accent-line group-data-[pressed=true]/scope:bg-accent inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm border"
+                >
+                    <CheckIcon
+                        size={12}
+                        stroke-width="2.5"
+                        class="opacity-0 group-data-[pressed=true]/scope:opacity-100"
+                    />
+                </span>
+                {messages.search.allVersions}
+            </button>
+        </div>
+    </div>
+
+    <template data-search-group-template>
+        <div data-search-group role="group" class="pb-1">
+            <div class="section-label flex items-center gap-2 px-2.5 pt-2 pb-1">
+                <span data-search-group-label class="truncate"></span>
+                <span data-search-group-badge hidden>
+                    <Badge tone="neutral">
+                        <span data-search-badge-text></span>
+                    </Badge>
+                </span>
+            </div>
+            <div data-search-group-rows></div>
+        </div>
+    </template>
+
+    <template data-search-result-template>
+        <a
+            role="option"
+            aria-selected="false"
+            tabindex="-1"
+            data-search-option
+            data-active="false"
+            class="row text-fg hover:bg-fill-raised data-[active=true]:bg-fill-raised flex flex-col gap-0.5 px-2.5 py-2 sm:flex-row sm:items-baseline sm:gap-2.5"
+        >
+            <span data-search-heading class="text-ui text-fg shrink-0 font-medium"></span>
+            <span
+                data-search-excerpt
+                class="text-muted text-label [&_mark]:bg-highlight [&_mark]:text-fg line-clamp-2 min-w-0 sm:block sm:flex-1 sm:truncate [&_mark]:rounded-sm [&_mark]:px-0.5"
+            ></span>
+        </a>
+    </template>
+
+    <template data-search-jump-template>
+        <a
+            role="option"
+            aria-selected="false"
+            tabindex="-1"
+            data-search-option
+            data-active="false"
+            class="row text-fg hover:bg-fill-raised data-[active=true]:bg-fill-raised flex items-center gap-2.5 px-2.5 py-2"
+        >
+            <span
+                class="bg-fill text-muted flex size-7 shrink-0 items-center justify-center rounded-md"
+                aria-hidden="true"
+            >
+                <FileTextIcon size={15} />
+            </span>
+            <span class="min-w-0 flex-1">
+                <span data-search-jump-label class="text-ui text-fg block truncate font-medium"></span>
+                <span data-search-jump-description class="text-muted text-label block truncate" hidden></span>
+            </span>
+        </a>
+    </template>
+
+    <template data-search-empty-template>
+        <div class="px-2.5 py-2">
+            <p data-search-empty-title class="text-ui text-fg m-0 font-semibold"></p>
+            <p data-search-empty-hint class="text-muted text-label m-0 mt-0.5"></p>
+            <button
+                type="button"
+                data-search-empty-all
+                class="focus-ring link-accent text-label mt-2 rounded-sm font-medium"
+            ></button>
+        </div>
+    </template>
+</dialog>
+
+<style is:global>
+    /* Modal backdrop scrim: a plain black alpha, since scrims are not a theme surface. */
+    dialog[data-search-dialog]::backdrop {
+        background: rgb(0 0 0 / 0.45);
+    }
+
+    /* Keep the page still behind the modal palette. */
+    html:has(dialog[data-search-dialog][open]) {
+        overflow: hidden;
+    }
+</style>
+
+<script>
+    import { initSearchDialog } from "./search-client";
+
+    initSearchDialog();
+</script>

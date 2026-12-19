@@ -7,6 +7,7 @@ import type { Seo } from "@lib/seo";
 import BaseShell from "../_base.astro";
 import BackToTop from "./components/back-to-top.astro";
 import CodeCopy from "@lib/components/code/code-copy.astro";
+import { SearchDialog } from "@lib/components/search";
 import MobileHeader from "./components/mobile-header.astro";
 import PageFooter from "./components/page-footer.astro";
 import PageMeta from "./components/page-meta.astro";
@@ -77,4 +78,5 @@ const markdownHref = markdownUrl ? new URL(markdownUrl, Astro.site).href : undef
         <Sidebar page={page} pages={sidebarPages} allPages={allPages} />
     </div>
     <CodeCopy />
+    <SearchDialog lang={page.lang} version={page.version} />
 </BaseShell>

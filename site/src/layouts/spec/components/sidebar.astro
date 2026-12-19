@@ -2,7 +2,7 @@
 import type { MarkdownHeading } from "astro";
 import SiteControls from "@lib/components/site-controls.astro";
 import { SpecTree } from "@lib/components/toc";
-import { Search } from "@lib/components/search";
+import { SearchTrigger } from "@lib/components/search";
 import type { SpecPage } from "@lib/specs/pages";
 import ActionBar from "./action-bar.astro";
 import Resources from "./sidebar/resources.astro";
@@ -32,7 +32,7 @@ const { page: spec, pages: versionPages, allPages } = Astro.props;
     class="border-line fixed top-0 left-0 flex h-dvh w-full flex-col bg-inherit not-lg:data-[mobile-state=closed]:hidden lg:sticky lg:h-screen lg:w-80 lg:border-l"
 >
     <ActionBar page={spec} allPages={allPages} />
-    <Search />
+    <SearchTrigger />
     <div id="sidebar-scroll" class="min-h-0 flex-1 overflow-y-auto">
         <SpecTree page={spec} pages={versionPages} />
     </div>

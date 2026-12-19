@@ -1,0 +1,48 @@
+---
+// Opens the search palette. `field` is the sidebar trigger that looks like a search input; `icon` is the 36px
+// button for the mobile header. Any element with `data-search-open` is handled by the dialog controller too.
+import IconButton from "@lib/components/icon-button.astro";
+import Kbd from "@lib/components/kbd.astro";
+import { SearchIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+import { DEFAULT_LOCALE } from "@lib/locale/locales";
+
+type Props = {
+    variant?: "field" | "icon";
+    class?: string;
+};
+
+const { variant = "field", class: className } = Astro.props;
+const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
+const messages = getMessages(lang);
+---
+
+{variant === "icon" ? (
+    <IconButton label={messages.search.label} data-search-open class={className}>
+        <SearchIcon size={18} />
+    </IconButton>
+) : (
+    <div class:list={["px-4 pt-3 pb-1", className]}>
+        <button
+            type="button"
+            data-search-open
+            class="field text-muted hover:text-fg flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors"
+        >
+            <SearchIcon size={16} class="shrink-0" />
+            <span class="flex-1 truncate">{messages.search.trigger}</span>
+            <Kbd
+                data-search-shortcut
+                data-shortcut={messages.search.shortcut}
+                data-shortcut-apple={messages.search.shortcutApple}
+            >
+                {messages.search.shortcut}
+            </Kbd>
+        </button>
+    </div>
+)}
+
+<script>
+    import { applySearchShortcutLabels } from "./search-client";
+
+    applySearchShortcutLabels();
+</script>
