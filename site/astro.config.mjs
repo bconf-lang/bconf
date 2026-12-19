@@ -3,13 +3,13 @@ import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
 import tailwindcss from "@tailwindcss/vite";
-import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.js";
-import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.js";
-import { rehypeCodeCopy } from "./plugins/rehype/codeCopy.js";
+import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.ts";
+import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.ts";
+import { rehypeCodeCopy } from "./plugins/rehype/codeCopy.ts";
 import { DEFAULT_LOCALE, LOCALES } from "./src/lib/config.ts";
 import { format } from "./src/lib/locale/format.ts";
 import { getMessages } from "./src/lib/locale/messages/index.ts";
-import { getVersionsDir, loadBconfGrammar } from "./src/lib/specs/files.js";
+import { getVersionsDir, loadBconfGrammar } from "./src/lib/specs/source.ts";
 
 const bconfTmLang = loadBconfGrammar();
 const versionsDir = getVersionsDir();

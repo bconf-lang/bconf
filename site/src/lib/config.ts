@@ -3,6 +3,9 @@
 
 export const SPECS_BASE = "../versions";
 
+export const REPO_URL = "https://github.com/bconf-lang/bconf";
+export const ISSUES_URL = `${REPO_URL}/issues`;
+
 export const DEFAULT_LOCALE = "en";
 export const LOCALES = ["en"];
 export const LOCALE_LABELS: Record<string, string> = {

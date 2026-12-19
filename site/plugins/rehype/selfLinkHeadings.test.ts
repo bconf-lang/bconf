@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { rehypeSelfLinkHeadings } from "./selfLinkHeadings.js";
+import { rehypeSelfLinkHeadings } from "./selfLinkHeadings.ts";
 
 type HastNode = {
     type: string;

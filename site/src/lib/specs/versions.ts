@@ -129,6 +129,16 @@ export function summarizeSpecVersions(versions: readonly string[]): SpecVersionS
     };
 }
 
+/** The version a reader should land on: the latest release, or the draft before the first release. */
+export function getMainVersion(summary: SpecVersionSummary): string | undefined {
+    return summary.latest ?? (summary.draft ? "draft" : undefined);
+}
+
+/** Every version in display order: the draft first when present, then releases newest first. */
+export function listVersionsForDisplay(summary: SpecVersionSummary): string[] {
+    return [...(summary.draft ? ["draft"] : []), ...summary.released];
+}
+
 export type SpecVersionBadge = {
     label: string;
     tone: "accent" | "neutral";

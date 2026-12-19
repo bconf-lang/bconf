@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE } from "../config";
 import { getMessages } from "../locale/messages";
-import { GRAMMAR_FILE, GRAMMAR_PAGE, getPageMarkdownUrl, getVersionPages, type SpecPage } from "./pages";
+import { getPageMarkdownUrl, getVersionPages, type SpecPage } from "./pages";
+import { GRAMMAR_FILE, GRAMMAR_PAGE } from "./paths";
 import { summarizeSpecVersions } from "./versions";
 
 export type LlmsTxtInput = {

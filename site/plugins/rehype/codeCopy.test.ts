@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { rehypeCodeCopy } from "./codeCopy.js";
+import { rehypeCodeCopy } from "./codeCopy.ts";
 
 type HastNode = {
     type: string;

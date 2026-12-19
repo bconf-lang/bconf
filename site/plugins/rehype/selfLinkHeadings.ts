@@ -1,4 +1,5 @@
-import { fileLang } from "./specPath.js";
+import { fileLang } from "./specPath.ts";
+import type { HastFile, HastNode } from "./types.ts";
 
 // Lucide's "link" icon (https://lucide.dev/icons/link), the same as src/lib/icons/link.astro.
 const LINK_ICON_PATHS = [
@@ -7,9 +8,16 @@ const LINK_ICON_PATHS = [
     "m9 15 6-6",
 ];
 
-function textOf(node) {
+type SelfLinkOptions = {
+    versionsDir: string;
+    locales?: readonly string[];
+    defaultLocale?: string;
+    label: (lang: string, title: string) => string;
+};
+
+function textOf(node: HastNode): string {
     if (node.type === "text") {
-        return node.value;
+        return node.value ?? "";
     }
     return Array.isArray(node.children) ? node.children.map(textOf).join("") : "";
 }
@@ -18,26 +26,32 @@ function textOf(node) {
  * Adds a link to itself at the end of each heading with an id. `label(lang, title)` gives the link's accessible label
  * in the language of the file, which comes from the file's path as in rehypeCodeCopy.
  */
-export function rehypeSelfLinkHeadings({ versionsDir, locales = ["en"], defaultLocale = "en", label } = {}) {
+export function rehypeSelfLinkHeadings({
+    versionsDir,
+    locales = ["en"],
+    defaultLocale = "en",
+    label,
+}: Partial<SelfLinkOptions> = {}) {
     if (!versionsDir || !label) {
         throw new Error("rehypeSelfLinkHeadings requires versionsDir and label options");
     }
 
-    function walk(node, lang) {
+    const getLabel = label;
+
+    function walk(node: HastNode, lang: string): void {
         if (!node || typeof node !== "object") {
             return;
         }
 
-        // Only process elements
-        if (node.type === "element" && /^h[1-6]$/.test(node.tagName)) {
+        if (node.type === "element" && node.tagName && /^h[1-6]$/.test(node.tagName)) {
             const id = node.properties?.id;
-            if (id) {
+            if (typeof id === "string" && id) {
                 node.children = [
-                    ...node.children,
+                    ...(node.children ?? []),
                     {
                         type: "element",
                         tagName: "a",
-                        properties: { href: `#${id}`, "aria-label": label(lang, textOf(node).trim()) },
+                        properties: { href: `#${id}`, "aria-label": getLabel(lang, textOf(node).trim()) },
                         children: [
                             {
                                 type: "element",
@@ -67,11 +81,12 @@ export function rehypeSelfLinkHeadings({ versionsDir, locales = ["en"], defaultL
             }
         }
 
-        // Recurse into children
         if (Array.isArray(node.children)) {
             node.children.forEach((child) => walk(child, lang));
         }
     }
 
-    return (tree, file) => walk(tree, fileLang(file, { versionsDir, locales, defaultLocale }));
+    return (tree: HastNode, file?: HastFile): void => {
+        walk(tree, fileLang(file, { versionsDir, locales, defaultLocale }));
+    };
 }

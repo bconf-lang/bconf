@@ -3,13 +3,11 @@ import { render } from "astro:content";
 import { getAbnfHeadings } from "@lib/abnf";
 import { format } from "@lib/locale/format";
 import { getMessages } from "@lib/locale/messages";
+import { specUrl } from "../urls";
 import { DEFAULT_LOCALE, SPEC_PAGE_ORDER } from "../config";
-import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, getSpecUrl, type Spec } from "./entries";
-import { listVersionAssets, readVersionAsset } from "./files";
-
-// The page of a version that shows the version's bconf.abnf file.
-export const GRAMMAR_PAGE = "grammar";
-export const GRAMMAR_FILE = "bconf.abnf";
+import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, type Spec } from "./entries";
+import { GRAMMAR_FILE, GRAMMAR_PAGE } from "./paths";
+import { listVersionFiles, readVersionAsset } from "./source";
 
 // One page of a spec version on the site. Most pages are markdown files from versions/, and the grammar page is
 // built from the version's bconf.abnf file.
@@ -49,7 +47,7 @@ function markdownPage(spec: Spec): SpecPage {
         page: spec.page,
         kind: "markdown",
         label,
-        url: getSpecUrl(spec),
+        url: specUrl(spec),
         title: titleOf(spec.lang, spec.version, spec.page, label),
         sourcePath: sourcePathOf(spec),
         spec,
@@ -64,7 +62,7 @@ function grammarPage(lang: string, version: string): SpecPage {
         page: GRAMMAR_PAGE,
         kind: "grammar",
         label,
-        url: getSpecUrl({ lang, version, page: GRAMMAR_PAGE }),
+        url: specUrl({ lang, version, page: GRAMMAR_PAGE }),
         title: titleOf(lang, version, GRAMMAR_PAGE, label),
         sourcePath: `versions/${version}/${GRAMMAR_FILE}`,
     };
@@ -80,9 +78,9 @@ export function getAllPages(): Promise<SpecPage[]> {
         const pages = specs.map(markdownPage);
 
         const grammarVersions = new Set(
-            listVersionAssets()
-                .filter((asset) => asset.file === GRAMMAR_FILE)
-                .map((asset) => asset.version)
+            listVersionFiles()
+                .filter((file) => file.kind === "asset" && file.path === GRAMMAR_FILE)
+                .map((file) => file.version)
         );
         const versionLangs = new Set(specs.map((spec) => `${spec.lang}\u0000${spec.version}`));
         for (const key of versionLangs) {
@@ -121,7 +119,9 @@ export function getPageMarkdownUrl(page: Pick<SpecPage, "kind" | "sourcePath">):
 
 // The text of the version's bconf.abnf file, for a grammar page.
 export function readGrammarSource(version: string): string {
-    const asset = listVersionAssets().find((entry) => entry.version === version && entry.file === GRAMMAR_FILE);
+    const asset = listVersionFiles().find(
+        (file) => file.kind === "asset" && file.version === version && file.path === GRAMMAR_FILE
+    );
     if (!asset) {
         throw new Error(`versions/${version} has no ${GRAMMAR_FILE}`);
     }

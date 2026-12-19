@@ -1,44 +1,31 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { getMessages } from "../locale/messages";
 import { DEFAULT_LOCALE, LOCALES } from "../config";
-import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
-
-export type SpecMeta = {
-    version: string;
-    lang: string;
-    page: string;
-};
+import { specUrl, specsIndexUrl } from "../urls";
+import { parseSpecPath, ROOT_PAGE, type SpecMeta } from "./paths";
+import { getMainVersion, isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
 
 export type Spec = SpecMeta & {
     entry: CollectionEntry<"specs">;
 };
 
 export function parseSpecId(id: string): SpecMeta {
-    const parts = id.split("/");
-    const version = parts[0];
+    const version = id.split("/")[0] ?? "";
     if (!isDraftSpecVersion(version) && !isReleasedSpecVersion(version)) {
         throw new Error(`Spec folder "versions/${version}" must be named "draft" or "v<major>.<minor>.<patch>"`);
     }
 
-    if (parts.length === 2) {
-        return { version, lang: DEFAULT_LOCALE, page: parts[1] };
+    const meta = parseSpecPath(id);
+    if (!meta) {
+        throw new Error(`Unexpected spec content id "${id}"`);
     }
 
-    if (parts.length === 3 && LOCALES.includes(parts[1])) {
-        return { version, lang: parts[1], page: parts[2] };
-    }
-
-    throw new Error(`Unexpected spec content id "${id}"`);
+    return meta;
 }
 
 export async function getSpecs(): Promise<Spec[]> {
     const entries = await getCollection("specs");
     return entries.map((entry) => ({ entry, ...parseSpecId(entry.id) }));
-}
-
-export function getSpecUrl(spec: Pick<SpecMeta, "lang" | "version" | "page">): string {
-    const root = `/${spec.lang}/specs/${spec.version}`;
-    return spec.page === "spec" ? root : `${root}/${spec.page}`;
 }
 
 export type LatestSpec = {
@@ -50,8 +37,11 @@ export type LatestSpec = {
 export async function getLatestSpec(lang: string = DEFAULT_LOCALE): Promise<LatestSpec> {
     const specs = await getSpecs();
     const summary = summarizeSpecVersions(specs.filter((spec) => spec.lang === lang).map((spec) => spec.version));
-    const version = summary.latest ?? (summary.draft ? "draft" : undefined);
-    return { version, url: version ? `/${lang}/specs/${version}` : `/${lang}/specs` };
+    const version = getMainVersion(summary);
+    return {
+        version,
+        url: version ? specUrl({ lang, version, page: ROOT_PAGE }) : specsIndexUrl(lang),
+    };
 }
 
 function extractHeading(body: string): string | undefined {

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
     compareSpecVersions,
+    getMainVersion,
     getSpecVersionBadge,
     getSpecVersionMenu,
     isDraftSpecVersion,
     isPrereleaseSpecVersion,
     isReleasedSpecVersion,
+    listVersionsForDisplay,
     parseSpecVersion,
     sortSpecVersionsDescending,
     summarizeSpecVersions,
@@ -246,5 +248,33 @@ describe("getSpecVersionMenu", () => {
         const summary = summarizeSpecVersions(["v0.1.0"]);
         expect(getSpecVersionMenu(summary, "v0.1.0")).toEqual({ versions: ["v0.1.0"], current: undefined });
         expect(getSpecVersionMenu(summary, "draft")).toEqual({ versions: ["v0.1.0"], current: "draft" });
+    });
+});
+
+describe("getMainVersion", () => {
+    it("returns the latest release before the draft", () => {
+        expect(getMainVersion(summarizeSpecVersions(todayVersions))).toBe("v0.5.2");
+    });
+
+    it("falls back to the draft before the first release", () => {
+        expect(getMainVersion(summarizeSpecVersions(["draft"]))).toBe("draft");
+    });
+
+    it("returns undefined when there are no versions", () => {
+        expect(getMainVersion(summarizeSpecVersions([]))).toBeUndefined();
+    });
+});
+
+describe("listVersionsForDisplay", () => {
+    it("lists the draft first, then releases newest first", () => {
+        expect(listVersionsForDisplay(summarizeSpecVersions(["v0.1.0", "draft", "v0.2.0"]))).toEqual([
+            "draft",
+            "v0.2.0",
+            "v0.1.0",
+        ]);
+    });
+
+    it("omits the draft when absent", () => {
+        expect(listVersionsForDisplay(summarizeSpecVersions(["v0.1.0"]))).toEqual(["v0.1.0"]);
     });
 });

@@ -1,4 +1,5 @@
-import { fileLang } from "./specPath.js";
+import { fileLang } from "./specPath.ts";
+import type { HastFile, HastNode } from "./types.ts";
 
 // The same icons as src/lib/icons/clipboard.astro and src/lib/icons/check.astro, which
 // src/layouts/spec/components/code-copy-button.astro uses for the same button outside Markdown.
@@ -8,7 +9,21 @@ const COPY_ICON = [
 ];
 const COPIED_ICON = [{ tagName: "path", properties: { d: "M20 6 9 17l-5-5" } }];
 
-function icon(name, shapes) {
+type IconShape = {
+    tagName: string;
+    properties: Record<string, unknown>;
+};
+
+type CodeCopyLabels = (lang: string) => { label: string; copied: string };
+
+type CodeCopyOptions = {
+    versionsDir: string;
+    locales?: readonly string[];
+    defaultLocale?: string;
+    labels: CodeCopyLabels;
+};
+
+function icon(name: string, shapes: readonly IconShape[]): HastNode {
     return {
         type: "element",
         tagName: "svg",
@@ -36,13 +51,20 @@ function icon(name, shapes) {
  * `labels(lang)` gives the button's accessible labels, `{ label, copied }`, in the language of the file. The language
  * comes from the file's path in the versions folder, and is the default language for any other file.
  */
-export function rehypeCodeCopy({ versionsDir, locales = ["en"], defaultLocale = "en", labels } = {}) {
+export function rehypeCodeCopy({
+    versionsDir,
+    locales = ["en"],
+    defaultLocale = "en",
+    labels,
+}: Partial<CodeCopyOptions> = {}) {
     if (!versionsDir || !labels) {
         throw new Error("rehypeCodeCopy requires versionsDir and labels options");
     }
 
-    function button(lang) {
-        const { label, copied } = labels(lang);
+    const getLabels = labels;
+
+    function button(lang: string): HastNode {
+        const { label, copied } = getLabels(lang);
         return {
             type: "element",
             tagName: "button",
@@ -58,7 +80,7 @@ export function rehypeCodeCopy({ versionsDir, locales = ["en"], defaultLocale = 
         };
     }
 
-    function walk(node, lang) {
+    function walk(node: HastNode, lang: string): void {
         if (!Array.isArray(node.children)) {
             return;
         }
@@ -76,7 +98,7 @@ export function rehypeCodeCopy({ versionsDir, locales = ["en"], defaultLocale = 
         });
     }
 
-    return (tree, file) => {
+    return (tree: HastNode, file?: HastFile): void => {
         walk(tree, fileLang(file, { versionsDir, locales, defaultLocale }));
     };
 }

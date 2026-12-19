@@ -3,9 +3,11 @@ import Badge from "@lib/components/badge.astro";
 import GithubLink from "@lib/components/github-link.astro";
 import { getMessages, LanguageSwitcher } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/config";
-import { getSpecUrl, getVersionsForLang } from "@lib/specs/entries";
-import { getAllPages, GRAMMAR_PAGE } from "@lib/specs/pages";
-import { getGeneralResourceLinks, getVersionFileUrl } from "@lib/specs/resources";
+import { specUrl, versionFileUrl } from "@lib/urls";
+import { getVersionsForLang } from "@lib/specs/entries";
+import { getAllPages } from "@lib/specs/pages";
+import { GRAMMAR_PAGE } from "@lib/specs/paths";
+import { getGeneralResourceLinks } from "@lib/specs/resources";
 import { getSpecVersionBadge, summarizeSpecVersions, type SpecVersionBadge } from "@lib/specs/versions";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
@@ -41,12 +43,12 @@ const columns: { title: string; links: FooterLink[] }[] = [
         links: [
             {
                 label: messages.footer.links.grammar,
-                href: getSpecUrl({ lang, version: resourceVersion, page: GRAMMAR_PAGE }),
+                href: specUrl({ lang, version: resourceVersion, page: GRAMMAR_PAGE }),
                 badge: { label: resourceVersion, tone: "neutral" },
             },
             {
                 label: messages.footer.links.textMateGrammar,
-                href: getVersionFileUrl(resourceVersion, "bconf.tmLanguage.json"),
+                href: versionFileUrl(resourceVersion, "bconf.tmLanguage.json"),
                 badge: { label: resourceVersion, tone: "neutral" },
             },
             ...general.map((link) => ({ label: link.label, href: link.href })),

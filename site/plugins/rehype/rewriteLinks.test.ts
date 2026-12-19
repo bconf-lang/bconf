@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { rehypeRewriteLinks } from "./rewriteLinks.js";
+import { rehypeRewriteLinks } from "./rewriteLinks.ts";
 
 type HastNode = {
     type: string;

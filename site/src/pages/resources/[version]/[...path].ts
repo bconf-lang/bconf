@@ -1,20 +1,8 @@
 import type { APIRoute, GetStaticPaths } from "astro";
-import { listVersionAssets, listVersionMarkdown, readVersionAsset } from "@lib/specs/files";
 import { getResourceContentType } from "@lib/specs/resources";
+import { listVersionFiles, readVersionAsset } from "@lib/specs/source";
 
-type ResourceFile = {
-    version: string;
-    path: string;
-    filePath: string;
-};
-
-const assets = listVersionAssets().map((asset) => ({
-    version: asset.version,
-    path: asset.file,
-    filePath: asset.filePath,
-}));
-const markdownFiles = listVersionMarkdown();
-const resources: ResourceFile[] = [...assets, ...markdownFiles];
+const resources = listVersionFiles();
 
 export const getStaticPaths: GetStaticPaths = () => {
     return resources.map((resource) => ({
@@ -28,7 +16,7 @@ export const GET: APIRoute = ({ params }) => {
         return new Response("Not found", { status: 404 });
     }
 
-    return new Response(readVersionAsset(resource.filePath), {
+    return new Response(new Uint8Array(readVersionAsset(resource.filePath)).buffer, {
         headers: {
             "Content-Type": getResourceContentType(resource.path),
         },

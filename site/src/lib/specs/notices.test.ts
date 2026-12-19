@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getMessages } from "../locale/messages";
 import { getSpecNotice } from "./notices";
-import type { SpecMeta } from "./entries";
+import type { SpecMeta } from "./paths";
 
 const messages = getMessages("en");
 

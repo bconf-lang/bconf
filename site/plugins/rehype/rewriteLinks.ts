@@ -1,25 +1,38 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
-import { parseSpecMarkdownPath, toPosix } from "./specPath.js";
+import { parseSpecPath } from "../../src/lib/specs/paths.ts";
+import { specUrl, versionFileUrl } from "../../src/lib/urls.ts";
+import { toPosix } from "./specPath.ts";
+import type { HastFile, HastNode } from "./types.ts";
 
 const ABSOLUTE_URL_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 
-function isFile(filePath) {
+type RewriteLinksOptions = {
+    versionsDir: string;
+    locales?: readonly string[];
+    defaultLocale?: string;
+};
+
+function isFile(filePath: string): boolean {
     return existsSync(filePath) && statSync(filePath).isFile();
 }
 
-function isRelativeHref(href) {
+function isRelativeHref(href: string): boolean {
     return href.length > 0 && !href.startsWith("#") && !href.startsWith("/") && !ABSOLUTE_URL_PATTERN.test(href);
 }
 
-export function rehypeRewriteLinks({ versionsDir, locales = ["en"], defaultLocale = "en" } = {}) {
+export function rehypeRewriteLinks({
+    versionsDir,
+    locales = ["en"],
+    defaultLocale = "en",
+}: Partial<RewriteLinksOptions> = {}) {
     if (!versionsDir) {
         throw new Error("rehypeRewriteLinks requires a versionsDir option");
     }
 
     const versionsRoot = path.resolve(versionsDir);
 
-    function rewriteHref(href, filePath) {
+    function rewriteHref(href: string, filePath: string): string {
         if (!isRelativeHref(href)) {
             return href;
         }
@@ -48,14 +61,12 @@ export function rehypeRewriteLinks({ versionsDir, locales = ["en"], defaultLocal
                 throw new Error(`Relative Markdown link "${href}" in ${filePath} points outside versions/`);
             }
 
-            const meta = parseSpecMarkdownPath(relativeTarget, locales, defaultLocale);
+            const meta = parseSpecPath(relativeTarget, { locales, defaultLocale });
             if (!meta) {
                 throw new Error(`Cannot map relative Markdown link "${href}" in ${filePath} to a spec page`);
             }
 
-            const root = `/${meta.lang}/specs/${meta.version}`;
-            const route = meta.page === "spec" ? root : `${root}/${meta.page}`;
-            return `${route}${hash}`;
+            return `${specUrl(meta)}${hash}`;
         }
 
         if (!isInsideVersions) {
@@ -73,10 +84,10 @@ export function rehypeRewriteLinks({ versionsDir, locales = ["en"], defaultLocal
             throw new Error(`Cannot map relative link "${href}" in ${filePath} to a spec file`);
         }
 
-        return `/resources/${version}/${file}${hash}`;
+        return `${versionFileUrl(version, file)}${hash}`;
     }
 
-    function walk(node, filePath) {
+    function walk(node: HastNode, filePath: string): void {
         if (!node || typeof node !== "object") {
             return;
         }
@@ -93,7 +104,7 @@ export function rehypeRewriteLinks({ versionsDir, locales = ["en"], defaultLocal
         }
     }
 
-    return (tree, file) => {
+    return (tree: HastNode, file?: HastFile): void => {
         if (!file?.path) {
             return;
         }

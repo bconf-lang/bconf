@@ -1,7 +1,9 @@
 import { format } from "../locale/format";
 import { getMessages } from "../locale/messages";
 import { DEFAULT_LOCALE } from "../config";
-import { getSpecUrl, hasSpecPage, type SpecMeta } from "./entries";
+import { specUrl } from "../urls";
+import { hasSpecPage } from "./entries";
+import type { SpecMeta } from "./paths";
 import { summarizeSpecVersions } from "./versions";
 
 export type SpecNotice = {
@@ -36,7 +38,7 @@ export function getSpecNotice(spec: SpecMeta, specs: readonly SpecMeta[]): SpecN
         message,
         link: {
             label: format(messages.notices.latestLink, { version: latest }),
-            href: getSpecUrl({ lang, version: latest, page }),
+            href: specUrl({ lang, version: latest, page }),
         },
     };
 }

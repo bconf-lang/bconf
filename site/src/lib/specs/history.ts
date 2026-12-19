@@ -1,15 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { dirname } from "node:path";
 import { getMessages } from "../locale/messages";
-import { getVersionsDir } from "./files";
 import type { SpecPage } from "./pages";
+import { getRepoRoot } from "./source";
 import { isDraftSpecVersion } from "./versions";
 
 // Dates are ISO 8601 strings with the offset git recorded, such as "2026-12-14T21:03:11-05:00". They are shown as the
 // calendar date in that offset, so a release does not move to another day depending on where the site is built.
 
-// The versions directory lives at <repo root>/versions.
-const repoRoot = dirname(getVersionsDir());
+const repoRoot = getRepoRoot();
 
 const releaseDateCache = new Map<string, string | undefined>();
 const lastUpdatedCache = new Map<string, string | undefined>();

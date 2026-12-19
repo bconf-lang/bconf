@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { DEFAULT_LOCALE } from "../config";
 import { getMessages } from "../locale/messages";
-import { getVersionsDir, listVersionAssets } from "./files";
+import { versionFileUrl } from "../urls";
 import { getPageMarkdownUrl, type SpecPage } from "./pages";
+import { getRepoRoot, listVersionFiles } from "./source";
 
 export type ResourceLink = {
     label: string;
@@ -38,17 +39,6 @@ const CONTENT_TYPES: Record<string, string> = {
     txt: "text/plain; charset=utf-8",
 };
 
-// The repo root is the parent of the versions folder.
-function getRepoRoot(): string {
-    return resolve(getVersionsDir(), "..");
-}
-
-// The URL of one non-markdown file of a version. Files are the same in every language, so they live under
-// `/resources/` instead of a language.
-export function getVersionFileUrl(version: string, file: string): string {
-    return `/resources/${version}/${file}`;
-}
-
 function markdownFileName(page: SpecPage): string {
     const name = page.sourcePath.split("/").pop() ?? page.page;
     return name.replace(/\.md$/, "");
@@ -79,13 +69,13 @@ export function getVersionResourceLinks(
         });
     }
 
-    const assetLinks = listVersionAssets()
-        .filter((asset) => asset.version === version)
-        .toSorted((a, b) => a.file.localeCompare(b.file))
-        .map((asset) => ({
-            label: versionFileLabel(asset.file, lang),
-            fileName: asset.file,
-            href: getVersionFileUrl(asset.version, asset.file),
+    const assetLinks = listVersionFiles()
+        .filter((file) => file.kind === "asset" && file.version === version)
+        .toSorted((a, b) => a.path.localeCompare(b.path))
+        .map((file) => ({
+            label: versionFileLabel(file.path, lang),
+            fileName: file.path,
+            href: versionFileUrl(file.version, file.path),
         }));
 
     return [...links, ...assetLinks];

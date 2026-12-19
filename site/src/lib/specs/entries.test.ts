@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LOCALE, LOCALES } from "../config";
-import {
-    getLanguagesWithSpecs,
-    getSpecUrl,
-    getVersionsForLang,
-    hasSpecPage,
-    parseSpecId,
-    type SpecMeta,
-} from "./entries";
+import { getLanguagesWithSpecs, getVersionsForLang, hasSpecPage, parseSpecId } from "./entries";
+import type { SpecMeta } from "./paths";
 
 function meta(lang: string, version: string, page: string): SpecMeta {
     return { lang, version, page };
@@ -39,18 +33,6 @@ describe("parseSpecId", () => {
         expect(() => parseSpecId("v0.5.2/fr/spec")).toThrow('Unexpected spec content id "v0.5.2/fr/spec"');
         expect(() => parseSpecId("v0.5.2")).toThrow('Unexpected spec content id "v0.5.2"');
         expect(() => parseSpecId("v0.5.2/en/spec/extra")).toThrow('Unexpected spec content id "v0.5.2/en/spec/extra"');
-    });
-});
-
-describe("getSpecUrl", () => {
-    it("returns the version root for the spec page", () => {
-        expect(getSpecUrl(meta("en", "v0.5.2", "spec"))).toBe("/en/specs/v0.5.2");
-        expect(getSpecUrl(meta("en", "draft", "spec"))).toBe("/en/specs/draft");
-    });
-
-    it("returns a child path for other pages", () => {
-        expect(getSpecUrl(meta("en", "v0.5.2", "builtins"))).toBe("/en/specs/v0.5.2/builtins");
-        expect(getSpecUrl(meta("fr", "v0.5.2", "types"))).toBe("/fr/specs/v0.5.2/types");
     });
 });
 

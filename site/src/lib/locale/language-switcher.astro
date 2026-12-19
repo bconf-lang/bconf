@@ -2,7 +2,8 @@
 import * as Switcher from "@lib/components/switcher";
 import { LanguagesIcon } from "@lib/icons";
 import { DEFAULT_LOCALE, LOCALE_LABELS } from "@lib/config";
-import { getLanguagesWithSpecs, getSpecUrl, hasSpecPage } from "@lib/specs/entries";
+import { specUrl } from "@lib/urls";
+import { getLanguagesWithSpecs, hasSpecPage } from "@lib/specs/entries";
 import { getAllPages, type SpecPage } from "@lib/specs/pages";
 import { summarizeSpecVersions } from "@lib/specs/versions";
 
@@ -18,7 +19,7 @@ const langs = getLanguagesWithSpecs(specs);
 
 function hrefForLang(code: string): string {
     if (spec && hasSpecPage(specs, code, spec.version, spec.page)) {
-        return getSpecUrl({ lang: code, version: spec.version, page: spec.page });
+        return specUrl({ lang: code, version: spec.version, page: spec.page });
     }
 
     const langSpecs = specs.filter((entry) => entry.lang === code);
@@ -28,7 +29,7 @@ function hrefForLang(code: string): string {
         return `/${code}/specs`;
     }
 
-    return getSpecUrl({ lang: code, version: latest, page: "spec" });
+    return specUrl({ lang: code, version: latest, page: "spec" });
 }
 ---
 

@@ -1,7 +1,7 @@
 ---
 import { Code } from "astro:components";
 import type { HTMLAttributes } from "astro/types";
-import { loadBconfGrammar } from "@lib/specs/files";
+import { loadBconfGrammar } from "@lib/specs/source";
 
 type Props = Omit<HTMLAttributes<"pre">, "code"> & {
     code: string;

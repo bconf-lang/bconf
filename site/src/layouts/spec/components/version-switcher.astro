@@ -2,7 +2,8 @@
 import Badge from "@lib/components/badge.astro";
 import * as Switcher from "@lib/components/switcher";
 import { getMessages } from "@lib/locale";
-import { getSpecUrl, getVersionsForLang, hasSpecPage } from "@lib/specs/entries";
+import { specUrl } from "@lib/urls";
+import { getVersionsForLang, hasSpecPage } from "@lib/specs/entries";
 import type { SpecPage } from "@lib/specs/pages";
 import { getSpecVersionBadge, getSpecVersionMenu, summarizeSpecVersions } from "@lib/specs/versions";
 
@@ -20,7 +21,7 @@ const messages = getMessages(spec.lang);
 
 function hrefForVersion(version: string): string {
     const page = hasSpecPage(specs, spec.lang, version, spec.page) ? spec.page : "spec";
-    return getSpecUrl({ lang: spec.lang, version, page });
+    return specUrl({ lang: spec.lang, version, page });
 }
 ---
 

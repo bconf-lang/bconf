@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, LOCALES } from "./config";
-import { getSpecUrl, hasSpecPage } from "./specs/entries";
+import { specUrl } from "./urls";
+import { hasSpecPage } from "./specs/entries";
 import { getAllPages, type SpecPage } from "./specs/pages";
 
 export type SeoAlternate = {
@@ -70,7 +71,7 @@ export function getSpecSeoForPages(
         page.lang,
         languages.map((code) => ({
             lang: code,
-            path: getSpecUrl({ lang: code, version: page.version, page: page.page }),
+            path: specUrl({ lang: code, version: page.version, page: page.page }),
         })),
         site
     );
