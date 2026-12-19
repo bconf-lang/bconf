@@ -10,20 +10,27 @@ type Props = {
     lang: string;
     // "On this page" only exists when the page has h2/h3 headings to list.
     hasHeadings?: boolean;
+    // The max-width class of the page's main column, so the bar's contents line up with it on wide screens.
+    widthClass: string;
 };
 
-const { pageLabel, firstSection = "", lang, hasHeadings = true } = Astro.props;
+const { pageLabel, firstSection = "", lang, hasHeadings = true, widthClass } = Astro.props;
 const messages = getMessages(lang);
 ---
 
 <!--
     Fixed bottom bar below xl: menu (pages sheet), the page label and current section (opens the "On this page"
-    sheet), and search. The bar is full-bleed; its contents stay within the prose column and centre on wide screens.
+    sheet), and search. The bar is full-bleed; its contents stay within the page's column and centre on wide screens.
     A raised surface with a top hairline, padded for the home indicator. The menu trigger is a link to the versions
     index without JavaScript; the controller turns it into a button and intercepts the click.
 -->
 <div id="bottom-bar" class="border-line bg-raised shadow-raised fixed inset-x-0 bottom-0 z-30 border-t xl:hidden">
-    <div class="mx-auto flex w-full max-w-[calc(72ch+4rem)] items-center gap-2.5 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] md:px-8">
+    <div
+        class:list={[
+            "mx-auto flex w-full items-center gap-2.5 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] md:px-8",
+            widthClass,
+        ]}
+    >
         <a
             id="pages-sheet-trigger"
             href={specsIndexUrl(lang)}

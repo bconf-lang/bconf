@@ -70,6 +70,7 @@ const mainWidthClass = width === "wide" ? "max-w-6xl" : "max-w-[calc(72ch+4rem)]
             pageLabel={page.label}
             firstSection={headings.find((heading) => heading.depth > 1)?.text}
             lang={page.lang}
+            widthClass={mainWidthClass}
             hasHeadings={headings.some((heading) => heading.depth === 2 || heading.depth === 3)}
         />
         <main

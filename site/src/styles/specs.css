@@ -274,7 +274,8 @@
         }
 
         /* With no block after the heading, the bar covers only the heading. */
-        &:has(+ :is(h1, h2, h3, h4, h5, h6)) {
+        &:has(+ :is(h1, h2, h3, h4, h5, h6)),
+        &:last-child {
             --target-gap: 0rem;
 
             &::before {
