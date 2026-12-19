@@ -40,31 +40,48 @@ const intro = document.intro.map((paragraph) =>
 
 <SpecShell page={page} headings={headings} seo={seo}>
     <h1>{messages.grammar.title}</h1>
-    {intro.map((parts) => (
-        <p>{parts.map((part) => (part.isUrl ? <a href={part.text}>{part.text}</a> : part.text))}</p>
-    ))}
-    <p class="text-muted text-sm">
+    <div class="grammar-intro">
+        {intro.map((parts) => (
+            <p>{parts.map((part) => (part.isUrl ? <a href={part.text}>{part.text}</a> : part.text))}</p>
+        ))}
+    </div>
+    <p class="grammar-raw">
         {messages.grammar.rawFile}{" "}
-        <a href={rawHref} download class="font-mono">
+        <a href={rawHref} download class="grammar-raw-link focus-ring">
             {GRAMMAR_FILE}
         </a>
     </p>
+    {document.sections.length > 0 && (
+        <nav class="g-jump" aria-label={messages.grammar.sectionsLabel}>
+            <span class="section-label g-jump-label">{messages.grammar.sections}</span>
+            {document.sections.map((section) => (
+                <a href={`#${section.id}`} class="g-jump-link focus-ring">
+                    <span>{section.title}</span>
+                    <span class="g-jump-count">{section.rules.length}</span>
+                </a>
+            ))}
+        </nav>
+    )}
     {document.preamble.length > 0 && (
-        <div class="mt-8 space-y-6">
+        <div class="abnf-rules abnf-preamble">
             {document.preamble.map((rule) => (
                 <AbnfRule rule={rule} lang={page.lang} />
             ))}
         </div>
     )}
     {document.sections.map((section) => (
-        <section class="mt-10" aria-labelledby={section.id}>
-            <h2 id={section.id} class="abnf-section-title border-line border-b pb-1">
+        <section class="abnf-section" aria-labelledby={section.id}>
+            <h2 id={section.id} class="abnf-section-title">
                 <span>{section.title}</span>
-                <a href={`#${section.id}`} aria-label={format(messages.spec.linkTo, { title: section.title })}>
+                <a
+                    href={`#${section.id}`}
+                    class="focus-ring"
+                    aria-label={format(messages.spec.linkTo, { title: section.title })}
+                >
                     <LinkIcon size={20} stroke-width="2" aria-hidden="true" />
                 </a>
             </h2>
-            <div class="space-y-6">
+            <div class="abnf-rules">
                 {section.rules.map((rule) => (
                     <AbnfRule rule={rule} lang={page.lang} />
                 ))}

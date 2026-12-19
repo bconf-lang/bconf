@@ -169,6 +169,8 @@ export const en = {
         rawFile: "Raw file:",
         usedBy: "Used by:",
         none: "none",
+        sections: "Sections",
+        sectionsLabel: "Grammar sections",
     },
     versionsPage: {
         title: "bconf versions",

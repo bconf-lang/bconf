@@ -48,7 +48,7 @@ function renderTokens(tokens: AbnfToken[]): string {
                 return escapeHtml(token.text);
             }
             if (token.kind === "reference" && token.target) {
-                return `<a href="${escapeHtml(token.target.href)}" title="${escapeHtml(token.target.title)}" class="abnf-ref">${escapeHtml(token.text)}</a>`;
+                return `<a href="${escapeHtml(token.target.href)}" title="${escapeHtml(token.target.title)}" class="abnf-ref focus-ring">${escapeHtml(token.text)}</a>`;
             }
             const className = tokenClass(token.kind);
             const text = escapeHtml(token.text);
@@ -59,23 +59,23 @@ function renderTokens(tokens: AbnfToken[]): string {
 ---
 
 <div class="abnf-rule" data-rule={rule.id}>
-    <h3 id={rule.id} class="abnf-rule-title text-fg">
-        <span>{rule.name}</span>
-        <a href={`#${rule.id}`} aria-label={format(messages.spec.linkTo, { title: rule.name })}>
+    <h3 id={rule.id} class="abnf-rule-title">
+        <span class="abnf-rule-name">{rule.name}</span>
+        <a href={`#${rule.id}`} class="focus-ring" aria-label={format(messages.spec.linkTo, { title: rule.name })}>
             <LinkIcon size={18} stroke-width="2" aria-hidden="true" />
         </a>
     </h3>
     <div class="code-block">
-        <pre class="abnf-definition border-line bg-code border"><code set:html={renderTokens(rule.tokens)}></code></pre>
+        <pre class="abnf-definition"><code set:html={renderTokens(rule.tokens)}></code></pre>
         <CodeCopyButton lang={lang} />
     </div>
-    <p class="abnf-used-by text-muted text-xs">
-        <span class="font-medium">{messages.grammar.usedBy}</span>{" "}
+    <p class="abnf-used-by">
+        <span class="abnf-used-by-label">{messages.grammar.usedBy}</span>{" "}
         {rule.usedBy.length > 0 ? (
             rule.usedBy.map((name, index) => (
                 <>
                     {index > 0 && ", "}
-                    <a href={`#${name}`} class="abnf-used-by-link">
+                    <a href={`#${name}`} class="abnf-used-by-link focus-ring">
                         {name}
                     </a>
                 </>
