@@ -64,7 +64,7 @@ const items = cards.map((card, index) => {
                 class="tour-fade pointer-events-none absolute inset-y-0 right-0 w-10 md:hidden"
                 aria-hidden="true"
             ></span>
-            <div class="pointer-events-none absolute inset-y-0 right-2 flex items-center md:pointer-events-auto md:static md:mt-auto md:p-2 md:pt-0">
+            <div class="tour-toggle-wrap bg-fill-raised border-line absolute top-0 right-0 bottom-px flex w-10 items-center justify-center md:static md:w-auto md:justify-start md:border-r md:p-2 md:pt-0">
                 <IconButton
                     label={tour.pauseLabel}
                     size="sm"
@@ -84,7 +84,7 @@ const items = cards.map((card, index) => {
             </div>
         </div>
 
-        <div class="min-w-0">
+        <div class="min-w-0" data-tour-panels>
             {items.map((item) => (
                 <section
                     id={item.panelId}
@@ -139,6 +139,20 @@ const items = cards.map((card, index) => {
             ))}
         </div>
     </div>
+
+    <script is:inline>
+        // Runs as soon as the tour is parsed, so only one panel is ever painted; the bundled script below sets up the
+        // tabs once the page has loaded, and would otherwise let all nine panels flash stacked and then collapse.
+        for (const root of document.querySelectorAll("[data-tour]")) {
+            const panels = Array.from(root.querySelectorAll(".tour-panel"));
+            const shown = Math.max(
+                0,
+                panels.findIndex((panel) => "#" + panel.id === location.hash)
+            );
+            panels.forEach((panel, index) => (panel.hidden = index !== shown));
+            root.querySelectorAll(".tour-tab")[shown]?.setAttribute("aria-selected", "true");
+        }
+    </script>
 
     <p class="text-muted text-label mt-3 leading-[1.5]">{tour.note}</p>
 </section>
@@ -230,8 +244,13 @@ const items = cards.map((card, index) => {
         }
 
         .tour[data-tour-rotating] .tour-fade {
-            right: 2.25rem;
+            right: 2.5rem;
         }
+    }
+
+    /* The pause/play control exists only while rotating; otherwise its box would cover the end of the phone tab row. */
+    .tour:not([data-tour-rotating]) .tour-toggle-wrap {
+        display: none;
     }
 
     .tour-tablist {
@@ -461,11 +480,30 @@ const items = cards.map((card, index) => {
             }
         };
 
+        // Panels differ in height, and below 48rem they have no minimum, so an automatic switch would move everything
+        // under the tour. While rotating, the panel area keeps the height of the tallest panel.
+        const panelArea = root.querySelector<HTMLElement>("[data-tour-panels]");
+        const holdPanelHeight = () => {
+            if (!panelArea) {
+                return;
+            }
+            panelArea.style.minHeight = "";
+            let tallest = 0;
+            for (const panel of panels) {
+                const wasHidden = panel.hidden;
+                panel.hidden = false;
+                tallest = Math.max(tallest, panel.getBoundingClientRect().height);
+                panel.hidden = wasHidden;
+            }
+            panelArea.style.minHeight = `${Math.ceil(tallest)}px`;
+        };
+
         const stopAutoAdvance = () => {
             if (!active) {
                 return;
             }
             active = false;
+            panelArea?.style.removeProperty("min-height");
             stopRaf();
             timer = stopTour(timer);
             root.removeAttribute("data-tour-rotating");
@@ -520,6 +558,7 @@ const items = cards.map((card, index) => {
             active = true;
             root.setAttribute("data-tour-rotating", "");
             toggle.hidden = false;
+            holdPanelHeight();
             renderProgress();
             updateToggle();
 
@@ -579,6 +618,9 @@ const items = cards.map((card, index) => {
         };
 
         window.addEventListener("resize", () => {
+            if (active) {
+                holdPanelHeight();
+            }
             syncOrientation();
             revealTab(tabs[current]);
             updateFade();
