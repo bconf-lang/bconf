@@ -1,54 +1,179 @@
 ---
-import * as Switcher from "@lib/components/switcher";
-import { LanguagesIcon } from "@lib/icons";
+import { CheckIcon, LanguagesIcon } from "@lib/icons";
+import { getMessages } from "@lib/locale";
+import { format } from "@lib/locale/format";
 import { DEFAULT_LOCALE, LOCALE_LABELS } from "@lib/locale/locales";
-import { specUrl, specsIndexUrl } from "@lib/urls";
-import { getLanguagesWithSpecs, hasSpecPage } from "@lib/specs/entries";
+import { getLanguagesWithSpecs } from "@lib/specs/entries";
 import { getAllPages, type SpecPage } from "@lib/specs/pages";
-import { ROOT_PAGE } from "@lib/specs/paths";
-import { getMainVersion, summarizeSpecVersions } from "@lib/specs/versions";
+import { languageHref } from "./language-href";
 
 type Props = {
     page?: SpecPage;
     allPages?: SpecPage[];
+    surface?: "page" | "accent";
+    class?: string;
 };
 
-const { page: spec, allPages } = Astro.props;
+const { page: spec, allPages, surface = "page", class: className } = Astro.props;
 const specs = allPages ?? (await getAllPages());
 const currLang = spec?.lang ?? Astro.currentLocale ?? DEFAULT_LOCALE;
 const langs = getLanguagesWithSpecs(specs);
-
-function hrefForLang(code: string): string {
-    if (spec && hasSpecPage(specs, code, spec.version, spec.page)) {
-        return specUrl({ lang: code, version: spec.version, page: spec.page });
-    }
-
-    const langSpecs = specs.filter((entry) => entry.lang === code);
-    const summary = summarizeSpecVersions(langSpecs.map((entry) => entry.version));
-    const latest = getMainVersion(summary);
-    if (!latest) {
-        return specsIndexUrl(code);
-    }
-
-    return specUrl({ lang: code, version: latest, page: ROOT_PAGE });
-}
+const lang = Astro.currentLocale ?? DEFAULT_LOCALE;
+const messages = getMessages(lang);
+const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[currLang] ?? currLang });
 ---
 
-{langs.length >= 2 && (
-    <Switcher.Root name="language">
-        <Switcher.Trigger controls="language-switcher-menu">
-            <LanguagesIcon aria-hidden="true" />
-            <span>{currLang.toUpperCase()}</span>
-        </Switcher.Trigger>
-        <Switcher.ItemsRoot id="language-switcher-menu">
-            {langs.map((code) => (
-                <Switcher.Item
-                    as="a"
-                    active={code === currLang}
-                    href={hrefForLang(code)}
-                    text={LOCALE_LABELS[code] ?? code}
-                />
-            ))}
-        </Switcher.ItemsRoot>
-    </Switcher.Root>
-)}
+<div
+    class:list={["group/language relative inline-flex shrink-0", className]}
+    data-language-switcher
+    data-surface={surface}
+>
+    <button
+        type="button"
+        class:list={[
+            "focus-ring inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-[9px] transition-colors",
+            surface === "accent"
+                ? "accent-bar-control"
+                : "text-muted hover:bg-fill hover:text-fg aria-expanded:bg-fill aria-expanded:text-fg",
+        ]}
+        aria-expanded="false"
+        aria-controls="language-menu"
+        aria-label={triggerLabel}
+        data-language-trigger
+    >
+        <LanguagesIcon size={18} aria-hidden="true" />
+        <span class="text-[13px] leading-[18px] font-semibold tracking-[0.02em]" aria-hidden="true">
+            {currLang.toUpperCase()}
+        </span>
+    </button>
+    <span
+        class="lang-tooltip border-line bg-raised text-fg shadow-overlay rounded-md border px-2 py-1 text-xs leading-4 font-medium whitespace-nowrap"
+        aria-hidden="true"
+        data-language-tooltip
+    >
+        {triggerLabel}
+    </span>
+    <div
+        id="language-menu"
+        class="lang-menu border-line bg-raised text-fg shadow-overlay rounded-lg border p-1 text-left"
+        data-state="closed"
+        data-language-panel
+    >
+        <p class="section-label m-0 px-2 pt-1.5 pb-1">{messages.language.label}</p>
+        <ul class="m-0 flex list-none flex-col gap-px p-0">
+            {langs.map((code) => {
+                const active = code === currLang;
+                const name = LOCALE_LABELS[code] ?? code;
+                return (
+                    <li>
+                        <a
+                            class:list={[
+                                "lang-item row text-fg hover:bg-fill-raised flex w-full items-center gap-2 no-underline",
+                                active && "bg-fill-raised font-semibold",
+                            ]}
+                            href={languageHref(specs, code, spec)}
+                            hreflang={code}
+                            aria-current={active ? "page" : undefined}
+                        >
+                            <span class="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
+                                {active && <CheckIcon size={16} stroke-width={2} />}
+                            </span>
+                            <span lang={code}>{name}</span>
+                        </a>
+                    </li>
+                );
+            })}
+        </ul>
+    </div>
+</div>
+
+<style>
+    [data-language-switcher] {
+        --language-menu-offset: -88px;
+    }
+
+    [data-language-switcher][data-surface="accent"] {
+        --focus-color: var(--on-accent);
+    }
+
+    /* accented bars: keep the open trigger's wash in step with the borderless hover wash */
+    [data-language-switcher][data-surface="accent"] [data-language-trigger][aria-expanded="true"] {
+        background-color: color-mix(in srgb, var(--on-accent) 12%, transparent);
+    }
+
+    .lang-tooltip {
+        display: none;
+        pointer-events: none;
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 8px);
+        z-index: 50;
+    }
+
+    [data-language-switcher]:not(:has([aria-expanded="true"])):hover .lang-tooltip,
+    [data-language-switcher]:not(:has([aria-expanded="true"])):has([data-language-trigger]:focus-visible)
+        .lang-tooltip {
+        display: block;
+    }
+
+    .lang-menu {
+        position: absolute;
+        right: var(--language-menu-offset);
+        bottom: calc(100% + 8px);
+        z-index: 40;
+        width: 228px;
+        max-width: calc(100vw - 16px);
+    }
+
+    .lang-menu[data-state="closed"] {
+        display: none;
+    }
+
+    .lang-item:focus-visible {
+        outline: 2px solid var(--accent-line);
+        outline-offset: -2px;
+    }
+</style>
+
+<script>
+    import { createDisclosure } from "../ui/disclosure";
+
+    const switchers = Array.from(document.querySelectorAll<HTMLElement>("[data-language-switcher]"));
+
+    for (const root of switchers) {
+        const trigger = root.querySelector<HTMLButtonElement>("[data-language-trigger]");
+        const panel = root.querySelector<HTMLElement>("[data-language-panel]");
+        if (!trigger || !panel) {
+            continue;
+        }
+
+        const disclosure = createDisclosure({
+            trigger,
+            panel,
+            initialFocus: () => panel.querySelector<HTMLElement>('a[aria-current="page"]'),
+            closeOnLinkClick: true,
+        });
+
+        trigger.addEventListener("click", () => {
+            disclosure.toggle();
+        });
+
+        // Close when keyboard focus leaves the switcher, without pulling focus back from where it went.
+        root.addEventListener("focusout", (event) => {
+            const next = event.relatedTarget;
+            if (next instanceof Node && root.contains(next)) {
+                return;
+            }
+            if (next instanceof Node) {
+                disclosure.close({ restoreFocus: false });
+                return;
+            }
+            window.setTimeout(() => {
+                const active = document.activeElement;
+                if (!root.contains(active)) {
+                    disclosure.close({ restoreFocus: false });
+                }
+            }, 0);
+        });
+    }
+</script>

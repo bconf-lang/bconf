@@ -15,7 +15,7 @@ const { page, allPages, surface = "page", class: className } = Astro.props;
 ---
 
 <div class:list={["flex items-center gap-3", className]}>
-    <LanguageSwitcher page={page} allPages={allPages} />
+    <LanguageSwitcher page={page} allPages={allPages} surface={surface} />
     <ThemeSwitcher surface={surface} />
     <GithubLink surface={surface} />
 </div>

@@ -94,6 +94,11 @@ export const en = {
         tagline: "A data-serialization format for better configuration files.",
         githubLabel: "bconf GitHub",
     },
+    language: {
+        label: "Language",
+        // `{name}` is the language's native name, such as "English".
+        trigger: "Language: {name}",
+    },
     llms: {
         intro: "The specification is written in Markdown; fetch the .md files below instead of the HTML pages. Links inside each file are relative and resolve against its URL.",
         latestRelease: "Latest release: {version}",
