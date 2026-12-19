@@ -15,17 +15,17 @@ const messages = getMessages(lang);
 function tokenClass(kind: AbnfToken["kind"]): string {
     switch (kind) {
         case "rule-name":
-            return "font-bold text-fg";
+            return "font-bold text-syntax-keyword";
         case "comment":
-            return "text-muted italic";
+            return "text-syntax-comment italic";
         case "string":
         case "prose":
-            return "text-green-700 dark:text-green-300";
+            return "text-syntax-string";
         case "number":
-            return "text-purple-700 dark:text-purple-300";
+            return "text-syntax-number";
         case "repetition":
         case "operator":
-            return "text-amber-700 dark:text-amber-300";
+            return "text-syntax-operator";
         default:
             return "";
     }
@@ -66,7 +66,7 @@ function renderTokens(tokens: AbnfToken[]): string {
         </a>
     </h3>
     <div class="code-block">
-        <pre class="abnf-definition border-line bg-fill/70 border"><code set:html={renderTokens(rule.tokens)}></code></pre>
+        <pre class="abnf-definition border-line bg-code border"><code set:html={renderTokens(rule.tokens)}></code></pre>
         <CodeCopyButton lang={lang} />
     </div>
     <p class="abnf-used-by text-muted text-xs">

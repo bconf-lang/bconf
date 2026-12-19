@@ -1,17 +1,34 @@
 ---
 import { Code } from "astro:components";
 import type { HTMLAttributes } from "astro/types";
+import CodeCopy from "@layouts/spec/components/code-copy.astro";
+import CodeCopyButton from "@layouts/spec/components/code-copy-button.astro";
+import { bconfThemes } from "@lib/code/themes";
+import { DEFAULT_LOCALE } from "@lib/locale/locales";
 import { loadBconfGrammar } from "@lib/specs/source";
 
 type Props = Omit<HTMLAttributes<"pre">, "code"> & {
     code: string;
     class?: string;
+    lang?: string;
 };
 
-const { code, class: className, ...rest } = Astro.props;
+const { code, class: className, lang: langProp, ...rest } = Astro.props;
+const lang = langProp ?? Astro.currentLocale ?? DEFAULT_LOCALE;
 const bconfLang = loadBconfGrammar();
 
 const classes = ["overflow-x-auto", className].filter(Boolean).join(" ");
 ---
 
-<Code code={code} lang={bconfLang} theme="monokai" class={classes || undefined} {...rest} />
+<div class="code-block">
+    <Code
+        code={code}
+        lang={bconfLang}
+        themes={bconfThemes}
+        defaultColor={false}
+        class={classes || undefined}
+        {...rest}
+    />
+    <CodeCopyButton lang={lang} />
+</div>
+<CodeCopy />

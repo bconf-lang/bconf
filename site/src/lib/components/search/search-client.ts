@@ -219,7 +219,7 @@ export function initSpecSearch(): void {
 
             const excerpt = document.createElement("div");
             excerpt.className =
-                "mt-1 text-xs leading-relaxed break-words text-muted [&_mark]:rounded-sm [&_mark]:bg-amber-200 [&_mark]:px-0.5 [&_mark]:text-fg dark:[&_mark]:bg-amber-400/40";
+                "mt-1 text-xs leading-relaxed break-words text-muted [&_mark]:rounded-sm [&_mark]:bg-highlight [&_mark]:px-0.5 [&_mark]:text-fg";
             excerpt.innerHTML = entry.excerpt;
 
             link.append(meta, heading, excerpt);

@@ -10,6 +10,7 @@ import { DEFAULT_LOCALE, LOCALES } from "./src/lib/locale/locales.ts";
 import { format } from "./src/lib/locale/format.ts";
 import { getMessages } from "./src/lib/locale/messages/index.ts";
 import { getVersionsDir, loadBconfGrammar } from "./src/lib/specs/source.ts";
+import { bconfThemes } from "./src/lib/code/themes.ts";
 
 const bconfTmLang = loadBconfGrammar();
 const versionsDir = getVersionsDir();
@@ -44,7 +45,8 @@ export default defineConfig({
             ],
         }),
         shikiConfig: {
-            theme: "monokai",
+            themes: bconfThemes,
+            defaultColor: false,
             langs: [bconfTmLang],
         },
     },
