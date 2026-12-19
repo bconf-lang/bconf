@@ -1,5 +1,4 @@
-import path from "node:path";
-import { parseSpecMarkdownPath, toPosix } from "./specPath.js";
+import { fileLang } from "./specPath.js";
 
 // The same icons as src/lib/icons/clipboard.astro and src/lib/icons/check.astro, which
 // src/layouts/spec/components/code-copy-button.astro uses for the same button outside Markdown.
@@ -42,8 +41,6 @@ export function rehypeCodeCopy({ versionsDir, locales = ["en"], defaultLocale = 
         throw new Error("rehypeCodeCopy requires versionsDir and labels options");
     }
 
-    const versionsRoot = path.resolve(versionsDir);
-
     function button(lang) {
         const { label, copied } = labels(lang);
         return {
@@ -80,8 +77,6 @@ export function rehypeCodeCopy({ versionsDir, locales = ["en"], defaultLocale = 
     }
 
     return (tree, file) => {
-        const relativePath = file?.path ? toPosix(path.relative(versionsRoot, path.resolve(String(file.path)))) : "";
-        const lang = parseSpecMarkdownPath(relativePath, locales, defaultLocale)?.lang ?? defaultLocale;
-        walk(tree, lang);
+        walk(tree, fileLang(file, { versionsDir, locales, defaultLocale }));
     };
 }

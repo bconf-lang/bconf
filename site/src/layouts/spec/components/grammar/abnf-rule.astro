@@ -61,7 +61,7 @@ function renderTokens(tokens: AbnfToken[]): string {
 <div class="abnf-rule" data-rule={rule.id}>
     <h3 id={rule.id} class="abnf-rule-title text-fg">
         <span>{rule.name}</span>
-        <a href={`#${rule.id}`} aria-label={format(messages.grammar.linkTo, { title: rule.name })}>
+        <a href={`#${rule.id}`} aria-label={format(messages.spec.linkTo, { title: rule.name })}>
             <LinkIcon size={18} stroke-width="2" aria-hidden="true" />
         </a>
     </h3>

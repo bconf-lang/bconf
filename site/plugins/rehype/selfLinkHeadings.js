@@ -1,3 +1,5 @@
+import { fileLang } from "./specPath.js";
+
 // Lucide's "link" icon (https://lucide.dev/icons/link), the same as src/lib/icons/link.astro.
 const LINK_ICON_PATHS = [
     "m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13",
@@ -12,8 +14,16 @@ function textOf(node) {
     return Array.isArray(node.children) ? node.children.map(textOf).join("") : "";
 }
 
-export function rehypeSelfLinkHeadings() {
-    function walk(node) {
+/**
+ * Adds a link to itself at the end of each heading with an id. `label(lang, title)` gives the link's accessible label
+ * in the language of the file, which comes from the file's path as in rehypeCodeCopy.
+ */
+export function rehypeSelfLinkHeadings({ versionsDir, locales = ["en"], defaultLocale = "en", label } = {}) {
+    if (!versionsDir || !label) {
+        throw new Error("rehypeSelfLinkHeadings requires versionsDir and label options");
+    }
+
+    function walk(node, lang) {
         if (!node || typeof node !== "object") {
             return;
         }
@@ -27,7 +37,7 @@ export function rehypeSelfLinkHeadings() {
                     {
                         type: "element",
                         tagName: "a",
-                        properties: { href: `#${id}`, "aria-label": `Link to ${textOf(node).trim()}` },
+                        properties: { href: `#${id}`, "aria-label": label(lang, textOf(node).trim()) },
                         children: [
                             {
                                 type: "element",
@@ -59,9 +69,9 @@ export function rehypeSelfLinkHeadings() {
 
         // Recurse into children
         if (Array.isArray(node.children)) {
-            node.children.forEach(walk);
+            node.children.forEach((child) => walk(child, lang));
         }
     }
 
-    return (tree) => walk(tree);
+    return (tree, file) => walk(tree, fileLang(file, { versionsDir, locales, defaultLocale }));
 }

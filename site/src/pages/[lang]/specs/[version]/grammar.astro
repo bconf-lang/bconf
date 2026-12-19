@@ -59,7 +59,7 @@ const intro = document.intro.map((paragraph) =>
         <section class="mt-10" aria-labelledby={section.id}>
             <h2 id={section.id} class="border-line !mt-0 !mb-4 border-b pb-1">
                 <span>{section.title}</span>
-                <a href={`#${section.id}`} aria-label={format(messages.grammar.linkTo, { title: section.title })}>
+                <a href={`#${section.id}`} aria-label={format(messages.spec.linkTo, { title: section.title })}>
                     <LinkIcon size={20} stroke-width="2" aria-hidden="true" />
                 </a>
             </h2>

@@ -25,3 +25,15 @@ export function parseSpecMarkdownPath(relativePath, locales, defaultLocale) {
 
     return undefined;
 }
+
+/**
+ * The language of a Markdown file being processed, from its path in the versions folder. Any other file, or one
+ * without a path, is in the default language.
+ */
+export function fileLang(file, { versionsDir, locales = ["en"], defaultLocale = "en" }) {
+    if (!file?.path) {
+        return defaultLocale;
+    }
+    const relativePath = toPosix(path.relative(path.resolve(versionsDir), path.resolve(String(file.path))));
+    return parseSpecMarkdownPath(relativePath, locales, defaultLocale)?.lang ?? defaultLocale;
+}

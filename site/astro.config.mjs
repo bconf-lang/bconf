@@ -7,11 +7,14 @@ import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.js";
 import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.js";
 import { rehypeCodeCopy } from "./plugins/rehype/codeCopy.js";
 import { DEFAULT_LOCALE, LOCALES } from "./src/lib/config.ts";
+import { format } from "./src/lib/locale/format.ts";
 import { getMessages } from "./src/lib/locale/messages/index.ts";
 import { getVersionsDir, loadBconfGrammar } from "./src/lib/specs/files.js";
 
 const bconfTmLang = loadBconfGrammar();
 const versionsDir = getVersionsDir();
+// Tells the rehype plugins which spec file, and so which language, they are working on.
+const specFiles = { versionsDir, locales: LOCALES, defaultLocale: DEFAULT_LOCALE };
 
 // https://astro.build/config
 export default defineConfig({
@@ -22,14 +25,19 @@ export default defineConfig({
         processor: unified({
             rehypePlugins: [
                 rehypeHeadingIds,
-                [rehypeRewriteLinks, { versionsDir, locales: LOCALES, defaultLocale: DEFAULT_LOCALE }],
-                rehypeSelfLinkHeadings,
+                [rehypeRewriteLinks, specFiles],
+                [
+                    rehypeSelfLinkHeadings,
+                    {
+                        ...specFiles,
+                        label: (/** @type {string} */ lang, /** @type {string} */ title) =>
+                            format(getMessages(lang).spec.linkTo, { title }),
+                    },
+                ],
                 [
                     rehypeCodeCopy,
                     {
-                        versionsDir,
-                        locales: LOCALES,
-                        defaultLocale: DEFAULT_LOCALE,
+                        ...specFiles,
                         labels: (/** @type {string} */ lang) => getMessages(lang).spec.copy,
                     },
                 ],

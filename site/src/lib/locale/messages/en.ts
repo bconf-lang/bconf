@@ -134,6 +134,7 @@ export const en = {
         toggleTreeItem: "Toggle {label}",
         viewSource: "View source",
         pagesLabel: "Spec pages",
+        linkTo: "Link to {title}",
         backToTop: "Back to top",
         pageTitle: "bconf {version}",
         pageTitleWithLabel: "bconf {version} · {label}",
@@ -153,7 +154,6 @@ export const en = {
     grammar: {
         title: "bconf grammar",
         rawFile: "Raw file:",
-        linkTo: "Link to {title}",
         usedBy: "Used by:",
         none: "none",
     },
