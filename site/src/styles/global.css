@@ -296,6 +296,17 @@ hr {
     @apply rounded-md px-2 py-1.5 text-sm transition-colors;
 }
 
+/*
+ * The 3px accent bar on the left of the current item in a list, such as the current spec page or the active heading.
+ * Drawn as a background layer rather than an inset box-shadow: an inset shadow on a rounded row leaves a faint accent
+ * hairline around the whole row at some zoom levels and scroll offsets.
+ */
+@utility active-bar {
+    background-image: linear-gradient(var(--color-accent-line), var(--color-accent-line));
+    background-size: 3px 100%;
+    background-repeat: no-repeat;
+}
+
 /* Comfortable list row for divided lists such as the versions page. */
 @utility row-comfortable {
     @apply rounded-md px-4 py-3 transition-colors;

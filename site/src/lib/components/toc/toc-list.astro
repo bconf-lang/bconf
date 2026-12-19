@@ -20,7 +20,7 @@ const entries = headings.filter((heading) => heading.depth === 2 || heading.dept
                 title={heading.text}
                 class:list={[
                     "focus-ring text-muted hover:bg-fill hover:text-fg block rounded-md transition-colors",
-                    "data-active:bg-fill data-active:text-fg data-active:font-bold data-active:shadow-[inset_3px_0_0_var(--color-accent-line)]",
+                    "data-active:bg-fill data-active:text-fg data-active:active-bar data-active:font-bold",
                     variant === "sheet"
                         ? ["text-ui py-2 leading-5", heading.depth === 3 ? "pr-2 pl-6" : "px-2.5"]
                         : [

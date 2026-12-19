@@ -24,9 +24,7 @@ const messages = getMessages(current.lang);
                         aria-current={isCurrent ? "page" : undefined}
                         class:list={[
                             "row focus-ring text-fg flex min-w-0 items-center truncate font-medium",
-                            isCurrent
-                                ? "bg-fill font-bold shadow-[inset_3px_0_0_var(--color-accent-line)]"
-                                : "hover:bg-fill",
+                            isCurrent ? "active-bar bg-fill font-bold" : "hover:bg-fill",
                         ]}
                     >
                         {page.label}
