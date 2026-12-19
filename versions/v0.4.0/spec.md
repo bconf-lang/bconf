@@ -864,7 +864,7 @@ result = [...$first, ...$second]  // [1, 2, 3, 4, 5, 6]
 Syntax: `@import <path: string> [variables: block]`
 Returns: `block`
 
-```@bconf
+```bconf
 @import "./config.bconf" { $host }
 ```
 
