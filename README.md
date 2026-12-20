@@ -2,15 +2,12 @@
 
 <img align="right" src="logos/bconf-100.png" alt="bconf logo">
 
-Better configuration files
+An enhanced data-serialization format for better configuration files
 
-> This repository contains the bconf specification, with the next version in [versions/draft](versions/draft/spec.md)
-> and every released version next to it in [versions](versions).
-> You can read them at https://bconf-lang.org, which is built from [site](site).
+Read the spec at **[bconf-lang.org](https://bconf-lang.org)**.
 
-## Design Principles
-
-bconf is designed with a single objective in mind: make it easy to compose large or complex configurations. Syntax and concepts should be familiar, but flexible enough that it's easy for applications to enhance values directly without the need for magic strings. Configuration values should remain predictable with no hidden default values, and a standard library of sorts should be expected for implementations so developers have a baseline for portability.
+> [!NOTE]
+> bconf is still under heavy development and is considered unstable. It is recommended to wait for the v1.0.0 release for actual use.
 
 ## Example
 
@@ -71,16 +68,32 @@ plugins = [
 ]
 ```
 
-## Compared to Other Languages
+## Features
 
-bconf sits somewhere between a data-serialization format and a programming language. At its core, it is a data-serialization format since only a hash map is produced from a document. Unlike other formats though, there is an emphasis on features that are more programming language like, such as variables, directives and modifiers. However, basically everything else is missing from what you'd expect a full-featured programming language to have, such as arithmetic and equality operators.
+- **Resolves to plain data:** Every file ends up as an ordinary map of values, so your app never sees the extra syntax
+- **Made for reuse:** Imports, spreads and variables, and variables never end up in the output
+- **One syntax to extend:** Apps add their own modifiers and directives without any new grammar
 
-Unlike other data-serialization formats, bconf does not require a strict hierarchy of values to define deeply nested values. Values can be assigned using nested keys and array indexes. Keys can have values conditionally assigned if no value is present at the key, and new values can be built from existing ones with spreads.
+## Why bconf
 
-Features often used in tandem when creating configuration with data-serialization formats, such as extending files and referencing other values, are typically implementation specific and non-portable. However, features like this are standardized in bconf, ensuring the same set of features can be used regardless of parser or language.
+The core language is small: keys and values, variables, spreads and resolvers, and a document always resolves to a hash map. It has no arithmetic or comparison operators and no loops, and a document cannot define its own modifiers or directives. That keeps it light enough to implement as a simple, fast library in the application's own programming language, without needing a separate runtime or a tool that generates JSON or YAML
 
-As bconf is explicitly designed for configuration files, it is not intended to support serializing arbitrary data structures. The root of any valid bconf document is always a hash map which excludes some data from being serialized.
+With formats like JSON, YAML and TOML, splitting a config across files, extending another file, reading environment variables and comparing values are left to each tool, often through magic strings. bconf defines these as built-in modifiers and directives, a standard library of sorts that every implementation provides, along with `@type` and `@schema` for describing and checking data. A document that only uses the built-ins resolves to the same output in every implementation. Applications can add their own modifiers and directives with the same syntax
 
-## Contributions
+## Repository
 
-Any ideas, fixes, documentation, etc., are welcome! If you have any ideas, feedback or suggestions, open an issue.
+| Path                   | Contents                                              |
+| ---------------------- | ----------------------------------------------------- |
+| [`versions`](versions) | Every released version and the draft version          |
+| [`site`](site)         | The website, [bconf-lang.org](https://bconf-lang.org) |
+| [`logos`](logos)       | The bconf logo                                        |
+
+Each version folder holds the spec files, an ABNF grammar and a TextMate grammar for syntax highlighting
+
+## Contributing
+
+Ideas, fixes and feedback are welcome. [Open an issue](https://github.com/bconf-lang/bconf/issues) to suggest a change or report a problem with the spec or the site
+
+## License
+
+[MIT](LICENSE)
