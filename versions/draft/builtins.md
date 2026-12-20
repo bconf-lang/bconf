@@ -199,7 +199,7 @@ Syntax: `@type <type> [: layout]`
 
 Returns: `block`
 
-Describes what a value can be, or describes a custom modifier or directive. This directive is defined in [types.md](./types.md#type).
+Returns the type data of a type, which describes what a value can be. This directive is defined in [types.md](./types.md#type).
 
 ### @schema
 
@@ -208,6 +208,14 @@ Syntax: `@schema <type> [: layout] [options: block]`
 Returns: nothing (the directive produces no result)
 
 Requires the block it is written in to match a type. This directive is defined in [types.md](./types.md#schema).
+
+### @declare
+
+Syntax: `@declare <kind> : <layout>`
+
+Returns: nothing (the directive produces no result)
+
+Declares a custom modifier or directive that the application provides, so that tools know about it. This directive is defined in [types.md](./types.md#declare).
 
 ---
 
