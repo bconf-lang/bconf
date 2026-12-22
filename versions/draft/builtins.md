@@ -201,6 +201,23 @@ Returns: `block`
 
 Returns the type data of a type, which describes what a value can be. This directive is defined in [types.md](./types.md#type).
 
+```bconf
+$Port = @type int : { min = 1; max = 65535 }
+
+$Server = @type block : {
+    host = @type string
+    port ?= $Port             // Can be left out
+    mode = ("dev" | "prod")   // One of these two strings
+    tags = [...@type string]  // Any number of strings
+}
+
+// Expands $Port, so `min` is still 1.
+$LowPort = @type $Port : { max = 1024 }
+
+// The result is plain data.
+min_port = $LowPort.min  // 1
+```
+
 ### @schema
 
 Syntax: `@schema <type> [: layout] [options: block]`
@@ -209,6 +226,21 @@ Returns: `void`
 
 Requires the block it is written in to match a type. This directive is defined in [types.md](./types.md#schema).
 
+```bconf
+$Server = @type block : { host = @type string; port ?= @type int }
+
+// The whole file must match.
+@schema block : { server = $Server }
+
+server = {
+    host = "localhost"
+    port = 8080
+}
+
+// INVALID: If the application checks schemas, the port must be an integer.
+server.port = "8080"
+```
+
 ### @declare
 
 Syntax: `@declare <kind> : <layout>`
@@ -216,6 +248,22 @@ Syntax: `@declare <kind> : <layout>`
 Returns: `void`
 
 Declares a custom modifier or directive that the application provides, so that tools know about it. This directive is defined in [types.md](./types.md#declare).
+
+```bconf
+// Describes a custom modifier that is called as: secret("db/password")
+@declare modifier : {
+    name = "secret"
+    params = [{ name = "path"; type = @type string }]
+    returns = @type string
+}
+
+// Describes a custom directive that is called as: @deny ssh ftp
+@declare directive : {
+    name = "deny"
+    rest = { name = "service"; type = @type word }
+    returns = @type void
+}
+```
 
 ---
 
