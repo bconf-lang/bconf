@@ -350,7 +350,7 @@ There are two string types: **single-line** and **multi-line**.
 
 A **single-line string** is enclosed in double quotes (`"`). It MAY contain any Unicode character except literal control characters, a standalone backslash (`\`), double quote (`"`), or an unescaped dollar sign (`$`) followed immediately by `{` (which begins an [embedded value](#embedded-values)).
 
-A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. A double quote inside the string MUST still be escaped (`\"`), even a single one. See [Newlines and Indentation](#newlines-and-indentation) for how its lines become the value of the string.
+A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. A double quote inside the string MUST still be escaped (`\"`), even a single one. See [Newlines and Whitespace](#newlines-and-whitespace) for how its text becomes the value of the string.
 
 ```bconf
 greeting = "Hello, world!"
@@ -407,36 +407,29 @@ with_trivia = "Name is '${
 }'"
 ```
 
-#### Newlines and Indentation
+#### Newlines and Whitespace
 
 The following rules apply to every multi-line string and [multi-line raw string](#raw-strings):
 
-- Each newline in the text, whether LF or CRLF, is a single LF in the value.
-- A newline directly after the opening quotes is not part of the value. Every other newline is, including one directly before the closing quotes.
-- If there is a newline directly after the opening quotes, and only whitespace between the last newline and the closing quotes, that whitespace is the **indentation** of the string. It is removed from the start of every line, and is not part of the value itself. A line that does not start with exactly the same whitespace is an error, unless the line is empty or only has whitespace, in which case it becomes an empty line.
+- Spaces, tabs, and newlines directly after the opening quotes or directly before the closing quotes are not part of the value. All other whitespace is, including the indentation of every line after the first.
+- Each newline that is part of the value, whether written as LF or CRLF, is a single LF.
 
-These rules apply to the text as it is written. A newline from an escape sequence or an embedded value does not start a line, and neither does one between the braces of an embedded value.
+These rules only apply to the text as it is written. Escape sequences and embedded values are kept as they are, including any whitespace they produce.
 
 ```bconf
-// "Hello\n  world\n"
+// "Hello\n      world"
 message = """
     Hello
       world
     """
 
-// The closing quotes are not indented, so nothing is removed: "    Hello\n"
-indented = """
-    Hello
-"""
+// The same as above.
+compact = """Hello
+      world"""
 
-// There is no newline before the closing quotes, so nothing is removed: "    Hello"
-no_newline = """
-    Hello"""
-
-// INVALID: The second line has less whitespace than the closing quotes.
-invalid = """
-    Hello
-  world
+// "Hello\n": The escape sequence is kept.
+escaped = """
+    Hello\n
     """
 ```
 
@@ -446,7 +439,7 @@ A **raw string** is a [string](#strings) without [escape sequences](#escape-sequ
 
 A **single-line raw string** is enclosed in single quotes (`'`). It MAY contain any Unicode character except literal control characters and `'`.
 
-A **multi-line raw string** is enclosed in three single quotes (`'''`). It MAY also contain literal newlines, tab characters, and `'`, and ends at the first `'''`. Its lines follow the rules in [Newlines and Indentation](#newlines-and-indentation).
+A **multi-line raw string** is enclosed in three single quotes (`'''`). It MAY also contain literal newlines, tab characters, and `'`, and ends at the first `'''`. It follows the rules in [Newlines and Whitespace](#newlines-and-whitespace).
 
 ```bconf
 path = 'C:\Users\me'

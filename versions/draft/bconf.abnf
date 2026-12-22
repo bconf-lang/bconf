@@ -65,7 +65,7 @@ array-item = value / spread
 ; Strings
 ;
 string = DQUOTE *string-content DQUOTE
-string =/ 3DQUOTE *( string-content / HTAB / NEWLINE ) 3DQUOTE  ; See spec.md for newlines and indentation
+string =/ 3DQUOTE *( string-content / HTAB / NEWLINE ) 3DQUOTE  ; See spec.md for newlines and whitespace
 string =/ SQUOTE *raw-char SQUOTE
 string =/ 3SQUOTE *( raw-char / SQUOTE / HTAB / NEWLINE ) 3SQUOTE  ; Ends at the first three single quotes
 string-content = string-char / escaped-char / embedded-value
