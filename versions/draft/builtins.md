@@ -4,7 +4,7 @@ This file defines the built-in directives and modifiers of bconf. An implementat
 
 ## Notation
 
-Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks one or more arguments. `|` separates alternatives, and a quoted string such as `"start"` is exactly that string. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The type names are `any`, `string`, `integer`, `float`, `number` (an integer or a float), `boolean`, `null`, `block`, and `array`. A directive that returns `void` produces no result. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
+Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks one or more arguments. `|` separates alternatives, and a quoted string such as `"start"` is exactly that string. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The names of the types are those of the [built-in types](./types.md#built-in-types) of `@type`, such as `int` and `block`. A directive that returns `void` produces no result. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
 
 A call to a built-in MUST have every required argument, and MUST NOT have more arguments than its syntax allows. An argument whose value does not match its type is an error, and there is no implicit coercion. Arguments of a directive can be dynamic values that resolve to the given type in the scope where the directive is called, unless the description requires a literal value.
 
@@ -332,7 +332,7 @@ Returns: `string`
 Converts the argument to its string representation. The conversion rules are:
 
 - `string`: returned as-is.
-- `integer`: the base-10 string representation. Negative numbers keep their `-` sign, and a leading `+` sign is dropped.
+- `int`: the base-10 string representation. Negative numbers keep their `-` sign, and a leading `+` sign is dropped.
 - `float`: the shortest base-10 digits that round-trip to the same float, choosing the closest to its value if there are several. The result is always in decimal form and never uses an exponent, so zeros are added where needed. There is always at least one digit after the decimal point. Negative numbers keep their `-` sign, and a leading `+` sign is dropped.
 - `true` gives `"true"`, and `false` gives `"false"`.
 - `null` gives `"null"`.
@@ -381,11 +381,11 @@ invalid = number(" 42 ")
 
 Syntax: `int(arg: boolean | number | string)`
 
-Returns: `integer`
+Returns: `int`
 
 Converts the argument to an integer. The conversion rules are:
 
-- `integer`: returned as-is.
+- `int`: returned as-is.
 - `true` gives `1`, and `false` gives `0`.
 - `string`: MUST strictly follow [integer](./spec.md#numbers) syntax. A string in float syntax is invalid, even if its value is whole.
 - `float`: the value is truncated toward zero. Fails if the result is outside the [range of an integer](./spec.md#range-and-precision).
@@ -422,7 +422,7 @@ Converts the argument to a float. The conversion rules are:
 - `float`: returned as-is.
 - `true` gives `1.0`, and `false` gives `0.0`.
 - `string`: MUST strictly follow [integer](./spec.md#numbers) or [float](./spec.md#numbers) syntax. Either one is read directly as a float, so the range of an integer does not apply.
-- `integer`: converted to its float representation. An integer that a float cannot represent exactly is [rounded](./spec.md#range-and-precision).
+- `int`: converted to its float representation. An integer that a float cannot represent exactly is [rounded](./spec.md#range-and-precision).
 
 ```bconf
 $one = 1
@@ -578,7 +578,7 @@ b = contains([1.0, 2.0], 1)           // true: numbers are compared by value
 
 Syntax: `len(source: string | array)`
 
-Returns: `integer`
+Returns: `int`
 
 Returns the number of Unicode code points in a string or the number of elements in an array.
 
