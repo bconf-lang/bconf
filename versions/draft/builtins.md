@@ -4,7 +4,7 @@ This file defines the built-in directives and modifiers of bconf. An implementat
 
 ## Notation
 
-Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks one or more arguments. `|` separates alternatives, and a quoted string such as `"start"` is exactly that string. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The type names are `any`, `string`, `integer`, `float`, `number` (an integer or a float), `boolean`, `null`, `block`, and `array`. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
+Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks one or more arguments. `|` separates alternatives, and a quoted string such as `"start"` is exactly that string. `T []` is an array of `T`, and `[key: string, value: any]` is an array with exactly those items. The type names are `any`, `string`, `integer`, `float`, `number` (an integer or a float), `boolean`, `null`, `block`, and `array`. A directive that returns `void` produces no result. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
 
 A call to a built-in MUST have every required argument, and MUST NOT have more arguments than its syntax allows. An argument whose value does not match its type is an error, and there is no implicit coercion. Arguments of a directive can be dynamic values that resolve to the given type in the scope where the directive is called, unless the description requires a literal value.
 
@@ -23,7 +23,7 @@ invalid = eq(1, 1, 1)
 
 Syntax: `@bconf <options: block>`
 
-Returns: nothing (the directive produces no result)
+Returns: `void`
 
 Sets options for the file it is written in. The options only apply to that file, so they have no effect on the files it imports or on a file that imports it.
 
@@ -154,7 +154,7 @@ port = $local.port
 
 Syntax: `@export <variables: block>`
 
-Returns: nothing (the directive produces no result)
+Returns: `void`
 
 Exports variables from the current file so that other files can import them. `@export` MAY be used in any block, and always exports from the file as a whole.
 
@@ -205,7 +205,7 @@ Returns the type data of a type, which describes what a value can be. This direc
 
 Syntax: `@schema <type> [: layout] [options: block]`
 
-Returns: nothing (the directive produces no result)
+Returns: `void`
 
 Requires the block it is written in to match a type. This directive is defined in [types.md](./types.md#schema).
 
@@ -213,7 +213,7 @@ Requires the block it is written in to match a type. This directive is defined i
 
 Syntax: `@declare <kind> : <layout>`
 
-Returns: nothing (the directive produces no result)
+Returns: `void`
 
 Declares a custom modifier or directive that the application provides, so that tools know about it. This directive is defined in [types.md](./types.md#declare).
 

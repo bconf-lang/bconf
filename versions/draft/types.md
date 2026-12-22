@@ -617,7 +617,7 @@ $Address = @type any : (
 
 Syntax: `@schema <type> [: layout] [options: block]`
 
-Returns: nothing (the directive produces no result)
+Returns: `void`
 
 Requires the block it is written in to match a [type](#type). At the top level of a file, that is the whole file. The type and layout are written in the same way, and follow the same rules, as for `@type`.
 
@@ -711,7 +711,7 @@ Each schema is checked by itself, so a strict schema does not take the keys from
 
 Syntax: `@declare <kind> : <layout>`
 
-Returns: nothing (the directive produces no result)
+Returns: `void`
 
 Declares a custom [modifier](./spec.md#modifiers) or [directive](./spec.md#directives) that the application provides, with its name and how it is called. `kind` is the word `modifier` or `directive`. The layout is required, and MUST be a block that is written directly in the call. Like the layout of every type except `block`, it is a normal block, so it can use variables, modifiers, and spreads.
 
