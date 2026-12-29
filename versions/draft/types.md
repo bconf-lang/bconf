@@ -2,9 +2,11 @@
 
 This file defines the built-in directives `@type`, `@schema`, and `@declare`. An implementation MUST provide all three.
 
-- **[@type](#type)** describes what a value can be. The description is called a **type**, and is a block of plain data, called [type data](#type-data), that has the same structure in every implementation.
+- **[@type](#type)** describes what a value can be. The description is called a **type**.
 - **[@schema](#schema)** requires the block it is written in to match a type.
 - **[@declare](#declare)** describes a custom modifier or directive that the application provides, so that tools such as editors know about it.
+
+A type is a block of plain data, which has the same structure in every implementation. [type-structure.md](./type-structure.md) defines that structure. `@type` is a shorter way to write it.
 
 The [conventions](./spec.md#conventions) of spec.md apply to this file.
 
@@ -36,9 +38,9 @@ servers = [{ host = "localhost"; port = 8080; labels = { team = "web" } }]
 
 Syntax: `@type <type> [: details] [: contents]`
 
-Returns: `block`
+Returns: [`type`](#type-1)
 
-Returns the [type data](#type-data) of a type. The result is an ordinary block, and can be used wherever a block can.
+Returns a type. The result is an ordinary block with a fixed [structure](./type-structure.md), and can be used wherever a block can. Everything that is equal to its default is [left out](./type-structure.md#default-entries) of it.
 
 - **`type`** is what kind of value it is, see [Types](#types).
 - **`details`** is what else is true about the value as a whole, such as its limits or a description, see [Details](#details).
@@ -69,7 +71,7 @@ A type is written in one of the following ways:
 - **A [resolver](./spec.md#resolvers)**, such as `("dev" | "prod")`, which is a [union](#unions).
 - **An [array](#array)**, such as `[@type int, @type int]`, which lists the type of each item.
 - **A [block](#block)**, such as `{ host = @type string }`, which lists the type of each key.
-- **Any other expression**, such as a [variable](./spec.md#variables), which is evaluated. If the value is a block, it MUST be [type data](#type-data) and stands for that type. If it is a primitive, it is a [literal type](#literal-types) with that value. If it is an array, the type is an array with the type that each of its items stands for.
+- **Any other expression**, such as a [variable](./spec.md#variables), which is evaluated. If the value is a block, it MUST be a [valid type](./type-structure.md#valid-types) and stands for that type. If it is a primitive, it is a [literal type](#literal-types) with that value. If it is an array, the type is an array with the type that each of its items stands for.
 
 These can be nested to any depth, and mean the same in every place a type is expected. A resolver, array, or block that is written as a type is not evaluated as a value. It follows the rules in this file instead, including the [spreads](./spec.md#spreads) in it, whose sources are types.
 
@@ -90,7 +92,7 @@ $App = @type {
     }
 }
 
-// INVALID: The block is not type data. It is missing its own @type.
+// INVALID: The block is not a type. It is missing its own @type.
 $owner = { name = @type string }
 $Invalid = @type { owner = $owner }
 ```
@@ -104,13 +106,13 @@ The details that every type has are listed here. The others are listed under eac
 | Detail | Default | Description |
 | --- | --- | --- |
 | `desc` | `null` | A description for people, as a string. |
-| `default` | `null` | The value that the application uses if there is none. `null` means that no default is described. |
+| `default` | None | The value that the application uses if there is none. Unlike for the other details, `null` is a value like any other. |
 | `examples` | `[]` | An array of example values. |
 | `deprecated` | `false` | `true` if values of this type should no longer be used. They still match. |
 
 `default` only describes what the application does. It is never added to the output, and does not make a key optional.
 
-A `default` other than `null` and each value in `examples` MUST match the type, including its other details. This is never checked for a type that contains a [self](#self) with no block type around it, even if that type is later used inside a block type.
+The `default` and each value in `examples` MUST match the type, including its other details. This is never checked for a type that contains a [self](#self) with no block type around it, even if that type is later used inside a block type.
 
 ```bconf
 $limits = { min = 1; max = 65535 }
@@ -154,9 +156,9 @@ $Invalid = @type string :: int
 
 ### Building on a type
 
-When the first argument is an expression that resolves to type data, such as a variable, the result is a copy of that type with these changes:
+When the first argument is an expression that resolves to a type, such as a variable, the result is a copy of that type with these changes:
 
-- The details that are given replace the ones of the same name. All others are kept.
+- The details that are given replace the ones of the same name. All others are kept. Setting a detail to its default removes it, so only a `default` cannot be removed.
 - The contents that are given replace the existing contents as a whole. Without them, the existing contents are kept.
 - Everything the type lists itself, such as the keys of a block, is kept.
 
@@ -178,56 +180,6 @@ The keys of a block type and the items of an array type are added to with a spre
 
 ---
 
-## Type data
-
-Every type is a block with the same structure in every implementation. The structure is plain data, so it can be created without `@type`, stored in another format such as JSON, and used to check data that did not come from a bconf document. How an application reads or supplies types is up to the implementation.
-
-- **`kind`** is the name of the built-in type, or `"literal"` or `"union"`.
-- **Every detail** the type can have is present, including the ones that still have their default.
-- **What the type lists**, such as its keys, and its **`contents`** are stored under the names that are given for each type. If a type can have contents but has none, `contents` is `null`.
-- **A type inside a type** is stored as its own type data.
-
-```bconf
-$Tags = @type array : { min = 1 } : string
-
-// $Tags is the same as:
-$Tags = {
-    kind = "array"
-    items = []
-    contents = {
-        kind = "string"
-        min = null
-        max = null
-        values = null
-        desc = null
-        default = null
-        examples = []
-        deprecated = false
-    }
-    min = 1
-    max = null
-    unique = false
-    desc = null
-    default = null
-    examples = []
-    deprecated = false
-}
-
-min = $Tags.min  // 1
-```
-
-If type data was not created by `@type`, an entry that is missing from it has the value it has in the type data of the built-in type without details or contents, so `{ kind = "array" }` is the same as `@type array`. `kind`, the `value` of a [literal type](#literal-types), and the `types` of a [union](#unions) are required. Using a block that is not valid type data as a type is an error. This includes one with an unknown entry, or that describes a type `@type` would not allow. `@type` always returns complete type data.
-
-```bconf
-$Partial = { kind = "int"; min = 1 }
-$Port = @type $Partial
-max = $Port.max  // null
-```
-
-Two types are **the same** if their type data is the same: every entry has the same value, the items of an array are in the same order, and the order of the keys in a block does not matter. An integer and a float are never the same value, so `@type 1` and `@type 1.0` are different types.
-
----
-
 ## Built-in types
 
 | Type | Matches | Details of its own | Contents |
@@ -240,6 +192,7 @@ Two types are **the same** if their type data is the same: every entry has the s
 | [boolean](#boolean) | `true` or `false` | `values` | |
 | [array](#array) | An array | `min`, `max`, `unique` | Items |
 | [block](#block) | A block | `min`, `max`, `strict` | Values of keys |
+| [type](#type-1) | A [type](./type-structure.md) | | |
 | [self](#self) | The block type it is in | | |
 | [word](#word) | A word, as an argument of a [declared](#declare) directive | | |
 | [void](#void) | Nothing | | |
@@ -351,33 +304,6 @@ at = [1, 2, 3]
 $Invalid = @type [...@type string]
 ```
 
-In [type data](#type-data), `items` is an array with the type of each listed item, and `contents` is the type of every item after those.
-
-```bconf
-$Command = @type ["run"] :: @type boolean
-
-// $Command is the same as:
-$Command = {
-    kind = "array"
-    items = [{ kind = "literal"; value = "run"; desc = null; default = null; examples = []; deprecated = false }]
-    contents = {
-        kind = "boolean"
-        values = null
-        desc = null
-        default = null
-        examples = []
-        deprecated = false
-    }
-    min = null
-    max = null
-    unique = false
-    desc = null
-    default = null
-    examples = []
-    deprecated = false
-}
-```
-
 ### block
 
 Matches a [block](./spec.md#blocks). `min` and `max` limit its number of keys.
@@ -424,66 +350,17 @@ $Invalid = @type { debug }
 $Invalid = @type { ...$Server.keys }
 ```
 
-In [type data](#type-data), a block type has these entries:
-
-- **`keys`** is a block with the type of each key that is listed by name.
-- **`optional`** is an array with the names of the optional keys, sorted in the same order as the result of [keys()](./builtins.md#keys).
-- **`patterns`** is an array with a block for each [pattern key](#pattern-keys), in the order they were listed.
-- **`contents`** is the type of every other key, or `null`.
-
-```bconf
-$Server = @type { port ?= @type int; ...@type block :: string }
-
-// $Server is the same as:
-$Server = {
-    kind = "block"
-    keys = {
-        port = {
-            kind = "int"
-            min = null
-            max = null
-            values = null
-            desc = null
-            default = null
-            examples = []
-            deprecated = false
-        }
-    }
-    optional = ["port"]
-    patterns = []
-    contents = {
-        kind = "string"
-        min = null
-        max = null
-        values = null
-        desc = null
-        default = null
-        examples = []
-        deprecated = false
-    }
-    min = null
-    max = null
-    strict = false
-    desc = null
-    default = null
-    examples = []
-    deprecated = false
-}
-```
-
 #### Pattern keys
 
 A quoted key of a block type that has a type embedded in it is a **pattern key**. It describes every key that matches the pattern and is not listed by name.
 
-Each embedded value is evaluated. A block MUST be type data that only matches strings: a [string](#string), a [literal type](#literal-types) with a string, or a [union](#unions) of these. A primitive becomes text, as it does in any [string](./spec.md#strings). A key that only has primitives embedded in it is not a pattern key.
+Each embedded value is evaluated. A block MUST be a type that only matches strings: a [string](#string), a [literal type](#literal-types) with a string, or a [union](#unions) of these. A primitive becomes text, as it does in any [string](./spec.md#strings). A key that only has primitives embedded in it is not a pattern key.
 
 A key matches a pattern if it can be divided into consecutive parts, so that each part is equal to the text or matches the type at that position. A part can be empty if its type allows an empty string.
 
 - A pattern key is always written with `=`. It never requires a key to exist, so `?=` is an error.
 - If a key matches several pattern keys, its value MUST match the type of every one of them.
-- Two pattern keys are the same if they have the same text and the [same](#type-data) types in the same order. Listing the same pattern key again replaces the earlier one, and keeps its position.
-
-In [type data](#type-data), each block in `patterns` has two entries. `key` is an array with the parts of the pattern in order, where text is a string and a type is its type data. Text between two types is always a single string, and empty text is left out. `type` is the type of the keys that match.
+- Two pattern keys are the same if they have the same text and the [same](./type-structure.md#same-types) types in the same order. Listing the same pattern key again replaces the earlier one, and keeps its position.
 
 ```bconf
 $prefix = "x"
@@ -503,6 +380,21 @@ x-count = 1
 
 // INVALID: Only types that match strings can be embedded in a key.
 $Invalid = @type { "x-${@type int}" = @type string }
+```
+
+### type
+
+Matches a block that is a [valid type](./type-structure.md#valid-types). The type it describes is not compared with anything.
+
+```bconf
+@schema { field = { name = @type string; type = @type type } }
+field = { name = "port"; type = { kind = "int"; min = 1 } }
+
+// VALID: @type returns a type.
+field.type = @type array :: string
+
+// INVALID: There is no built-in type named `integer`.
+field.type = { kind = "integer" }
 ```
 
 ### self
@@ -561,15 +453,6 @@ parent = null
 port = 80
 ```
 
-In [type data](#type-data), `value` is the value.
-
-```bconf
-$Mode = @type "dev"
-
-// $Mode is the same as:
-$Mode = { kind = "literal"; value = "dev"; desc = null; default = null; examples = []; deprecated = false }
-```
-
 ---
 
 ## Unions
@@ -598,25 +481,6 @@ address = { kind = "tcp"; port = "80" }
 
 // INVALID: A branch of a union cannot have a condition.
 $Invalid = @type (true => "dev" | "prod")
-```
-
-In [type data](#type-data), `types` is an array with the type of each branch, in order. Unions inside a union are kept.
-
-```bconf
-$Switch = @type ("on" | @type boolean)
-
-// $Switch is the same as:
-$Switch = {
-    kind = "union"
-    types = [
-        { kind = "literal"; value = "on"; desc = null; default = null; examples = []; deprecated = false },
-        { kind = "boolean"; values = null; desc = null; default = null; examples = []; deprecated = false },
-    ]
-    desc = null
-    default = null
-    examples = []
-    deprecated = false
-}
 ```
 
 ---
@@ -747,7 +611,7 @@ A parameter has these details:
 | `type` | `@type any` | The type of the argument. |
 | `optional` | `false` | `true` if the argument can be left out. An optional parameter MUST NOT come before a required one. |
 
-`returns` and the `type` of a parameter MUST be [type data](#type-data). The `returns` of a modifier MUST NOT be `void`, because a modifier always produces a value.
+`returns` and the `type` of a parameter MUST be [valid types](./type-structure.md#valid-types). The `returns` of a modifier MUST NOT be `void`, because a modifier always produces a value.
 
 The [contents](#contents) of a declaration are the type of every argument after its parameters. Without contents, there cannot be any.
 
@@ -760,7 +624,7 @@ For a directive, the type [word](#word) matches any argument that is written as 
     returns = @type void
 } : (@type word | @type string)
 
-// INVALID: The resolver is resolved to "a", which is not type data.
+// INVALID: The resolver is resolved to "a", which is not a type.
 @declare modifier letter : { returns = ("a" | "b") }
 ```
 
@@ -774,26 +638,6 @@ Like `@schema`, `@declare` does nothing and its arguments are not evaluated unle
 
 - its arguments are evaluated where the `@declare` is written, so the variables it uses MUST already be declared;
 - a declaration that does not follow the rules above is an error;
-- two declarations of the same kind with the same name MUST have the same [declaration data](#declaration-data).
+- two declarations of the same kind with the same name MUST be equal without their [default entries](./type-structure.md#default-entries).
 
-Implementations SHOULD let an application supply declaration data together with each custom modifier and directive it provides. The built-in modifiers and directives are defined by this specification and are not declared.
-
-### Declaration data
-
-A declaration has the same structure in every implementation, in the same way as [type data](#type-data). It has a `kind`, which is `"modifier"` or `"directive"`, its `name`, every one of its details, including the ones that still have their default, and its `contents`, which are `null` if there are none. Each parameter is also stored with every one of its details, and each type as its type data.
-
-```bconf
-// The `deny` declaration above is:
-$deny = {
-    kind = "directive"
-    name = "deny"
-    desc = null
-    deprecated = false
-    params = []
-    returns = { kind = "void"; desc = null; default = null; examples = []; deprecated = false }
-    discardable = false
-    contents = { kind = "word"; desc = null; default = null; examples = []; deprecated = false }
-}
-```
-
-If declaration data was not created by `@declare`, entries that are missing from it have their defaults, except for `kind` and `name`, which are required. Using a block that is not valid declaration data as a declaration is an error.
+Implementations SHOULD let an application supply a declaration together with each custom modifier and directive it provides. The built-in modifiers and directives are defined by this specification and are not declared.

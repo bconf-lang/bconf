@@ -9,6 +9,8 @@ This specification is split into the following files:
 - **spec.md** (this file) defines the core language: its syntax, its values, and how a document is evaluated.
 - **[builtins.md](./builtins.md)** defines the directives and modifiers that every implementation provides.
 - **[types.md](./types.md)** defines `@type`, `@schema`, and `@declare`, the built-in directives that describe and check the structure of a document, and describe the custom modifiers and directives it can use.
+- **[type-structure.md](./type-structure.md)** defines the structure of types and declarations as plain data.
+- **[meta-schema.bconf](./meta-schema.bconf)** is a supporting description of that structure, written with bconf types. If it conflicts with the other files, the other files take precedence.
 - **[bconf.abnf](./bconf.abnf)** is a supporting description of the syntax in ABNF. If it conflicts with the other files, the other files take precedence.
 
 ---

@@ -197,9 +197,9 @@ $cfg = { host = "localhost" }
 
 Syntax: `@type <type> [: details] [: contents]`
 
-Returns: `block`
+Returns: `type`
 
-Returns the type data of a type, which describes what a value can be. With contents but no details, `::` is written between the type and the contents. This directive is defined in [types.md](./types.md#type).
+Returns a type, which describes what a value can be. A type is a block of plain data, with the structure defined in [type-structure.md](./type-structure.md). With contents but no details, `::` is written between the type and the contents. This directive is defined in [types.md](./types.md#type).
 
 ```bconf
 $Port = @type int : { min = 1; max = 65535 }
