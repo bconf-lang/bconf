@@ -18,6 +18,11 @@ const VALUES = {
     null: (value) => value === null,
 };
 
+// The website creates the files under this URL from the cases, so that a test can request them. A static site has no other
+// status for them, and only one response for each path.
+const REAL_FILES = /^https?:\/\/bconf-lang\.org(\/test-suite\/[^?#]+)/;
+const realFiles = new Map();
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const folders = process.argv.slice(2);
 const suites = folders.length > 0 ? folders : globSync("versions/*/tests", { cwd: root }).map((dir) => join(root, dir));
@@ -183,6 +188,20 @@ function checkResponse(url, response, remote, report) {
     } else if (status === 302 && !Object.hasOwn(remote, response.location)) {
         report(`${url} is redirected to a URL that is not in \`remote\`: ${response.location}`);
     }
+
+    const path = REAL_FILES.exec(url)?.[1];
+    if (path === undefined) {
+        return;
+    }
+    if (status !== 200 && status !== 404) {
+        report(`the status for ${url} must be 200 or 404. Use https://example.com/ for another one`);
+        return;
+    }
+    const content = status === 200 ? response.body : undefined;
+    if (realFiles.has(path) && realFiles.get(path) !== content) {
+        report(`${url} has another response in an earlier case. Use another path`);
+    }
+    realFiles.set(path, content);
 }
 
 // A document that must fail would also fail because of a file that is missing by mistake.

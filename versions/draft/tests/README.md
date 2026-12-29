@@ -1,6 +1,6 @@
 # bconf test suite
 
-Cases that every implementation of this version of bconf can check itself against. They are for the specification in the folder above this one.
+Cases that every implementation of this version of bconf can check itself against. They are for the [specification](../spec.md) of the same version.
 
 A case only checks what a document resolves to, or that it is an error. The message of an error, and where or when it is found, are up to the implementation, so the text of an `error` is only an explanation.
 
@@ -79,12 +79,13 @@ Each response in `remote` has a `status`, which decides what else it has:
 - `{ "status": 302, "location": "https://example.com/new.bconf" }` is a redirect to another URL in `remote`.
 - `{ "status": 404 }`, or any other error status, is a request that fails.
 
-These servers do not exist, so the requests have to be answered by the test itself.
+The test can answer every request itself, so that it needs no network. The files under `https://bconf-lang.org/test-suite/` also exist, so that a test can request them. Any other URL does not respond like this, and only works if the test answers it.
 
 ## Adding cases
 
 - Only check what the specification requires. If two careful readers could disagree about the result, the specification has to be clarified first.
 - A document that must fail breaks exactly one rule, so that it cannot fail for another reason. A file that is missing on purpose is named `does-not-exist.bconf`.
+- Put a remote file under `https://bconf-lang.org/test-suite/` if its status is 200 or 404. The website creates these files from the cases, so a URL has the same response in every case and every version. Use `https://example.com/` for any other status.
 - Write invisible characters as escape sequences, such as `\u200b`.
 
 Run `node scripts/check-tests.mjs` from the root of the repository to check the structure of every case.
