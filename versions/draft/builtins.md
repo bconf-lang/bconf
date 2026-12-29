@@ -38,7 +38,7 @@ The version MUST be a string in the form `major.minor` or `major.minor.patch`. L
 Like any other directive, `@bconf` is evaluated where it is written, so everything before it has already been evaluated when the version is checked.
 
 ```bconf
-@bconf { version = "0.7.0" }
+@bconf { version = "0.7.1" }
 
 // INVALID: Assuming the implementation does not support version 99.0.
 @bconf { version = "99.0" }
