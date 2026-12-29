@@ -4,7 +4,7 @@ import { format, getMessages } from "@lib/locale";
 import type { SpecPage } from "@lib/specs/pages";
 import { getPageDate } from "@lib/specs/history";
 import { isDraftSpecVersion } from "@lib/specs/versions";
-import { repoEditUrl, repoFileUrl } from "@lib/repo";
+import { repoEditUrl, repoFileUrl, repoFolderUrl } from "@lib/repo";
 
 type Props = {
     page: SpecPage;
@@ -17,8 +17,11 @@ type Props = {
 const { page, previous, next, nextSection } = Astro.props;
 const messages = getMessages(page.lang);
 const isDraft = isDraftSpecVersion(page.version);
-const pageUrl = isDraft ? repoEditUrl(page.sourcePath) : repoFileUrl(page.sourcePath);
-const pageLinkLabel = isDraft ? messages.spec.editPage : messages.spec.viewSource;
+const isFolder = page.kind === "tests" || page.kind === "test-folder";
+const canEdit = isDraft && !isFolder;
+const sourceUrl = isFolder ? repoFolderUrl(page.sourcePath) : repoFileUrl(page.sourcePath);
+const pageUrl = canEdit ? repoEditUrl(page.sourcePath) : sourceUrl;
+const pageLinkLabel = canEdit ? messages.spec.editPage : messages.spec.viewSource;
 const date = getPageDate(page);
 ---
 

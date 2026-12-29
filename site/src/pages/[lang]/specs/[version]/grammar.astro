@@ -2,6 +2,7 @@
 import { LinkIcon } from "@lib/icons";
 import "@layouts/spec/components/grammar/grammar.css";
 import SpecShell from "@layouts/spec/shell.astro";
+import JumpLink from "@layouts/spec/components/jump-link.astro";
 import AbnfRule from "@layouts/spec/components/grammar/abnf-rule.astro";
 import { getSpecSeo } from "@lib/seo";
 import { getAbnfHeadings, parseAbnf } from "@lib/abnf";
@@ -54,10 +55,7 @@ const intro = document.intro.map((paragraph) =>
         <nav class="g-jump" aria-label={messages.grammar.sectionsLabel}>
             <span class="section-label g-jump-label">{messages.grammar.sections}</span>
             {document.sections.map((section) => (
-                <a href={`#${section.id}`} class="g-jump-link focus-ring">
-                    <span>{section.title}</span>
-                    <span class="g-jump-count">{section.rules.length}</span>
-                </a>
+                <JumpLink href={`#${section.id}`} label={section.title} count={section.rules.length} />
             ))}
         </nav>
     )}

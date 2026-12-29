@@ -9,6 +9,7 @@ type Props = {
 };
 
 const { page, isCurrent, nested = false } = Astro.props;
+const label = nested ? (page.shortLabel ?? page.label) : page.label;
 ---
 
 <a
@@ -21,5 +22,5 @@ const { page, isCurrent, nested = false } = Astro.props;
         isCurrent ? "active-bar bg-fill font-bold" : "hover:bg-fill font-medium",
     ]}
 >
-    {page.label}
+    {label}
 </a>

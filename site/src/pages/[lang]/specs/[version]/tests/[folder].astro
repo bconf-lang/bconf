@@ -1,0 +1,67 @@
+---
+import SectionHeading from "@layouts/spec/components/section-heading.astro";
+import TestCaseCard from "@layouts/spec/components/tests/test-case.astro";
+import SpecShell from "@layouts/spec/shell.astro";
+import { siteConfig } from "@lib/config";
+import { getSpecSeo } from "@lib/seo";
+import { getAllPages, type SpecPage } from "@lib/specs/pages";
+import { testFolderPage } from "@lib/specs/paths";
+import { caseKey, getPlaygroundLink, getSharedCases } from "@lib/tests/playground-link";
+import { getCaseIds, readTestSuite } from "@lib/tests/suite";
+
+export async function getStaticPaths() {
+    const pages = await getAllPages();
+    return pages
+        .filter((page) => page.kind === "test-folder")
+        .map((page) => ({
+            params: { lang: page.lang, version: page.version, folder: page.page.split("/")[1] },
+            props: { page },
+        }));
+}
+
+type Props = {
+    page: SpecPage;
+};
+
+const { page } = Astro.props;
+const { lang, version } = page;
+const seo = await getSpecSeo(page, Astro.site);
+const suite = readTestSuite(siteConfig, version)!;
+const folder = suite.folders.find(({ name }) => testFolderPage(name) === page.page)!;
+
+// The playground can only be compared with the suite of its own version. If that has none, all cases are linked.
+const playgroundSuite = readTestSuite(siteConfig, siteConfig.playground.version);
+const playgroundCases = playgroundSuite && getSharedCases(playgroundSuite);
+
+const files = await Promise.all(
+    folder.files.map(async (file) => {
+        const ids = getCaseIds(file);
+        const cases = file.cases.map(async (test, index) => ({
+            test,
+            id: ids[index],
+            playgroundLink:
+                !playgroundCases || playgroundCases.has(caseKey(test))
+                    ? await getPlaygroundLink(test, lang, Astro.site!)
+                    : undefined,
+        }));
+        return { name: file.name, cases: await Promise.all(cases) };
+    })
+);
+const headings = files.map(({ name }) => ({ depth: 2, slug: name, text: name }));
+---
+
+<SpecShell page={page} headings={headings} seo={seo} title={page.label} width="wide">
+    {files.map(({ name, cases }) => (
+        <>
+            {/* On its own, so that a link to the heading does not highlight every case after it too. */}
+            <div>
+                <SectionHeading id={name} title={name} lang={lang} />
+            </div>
+            <div class="flex flex-col gap-4">
+                {cases.map((item) => (
+                    <TestCaseCard {...item} lang={lang} version={version} />
+                ))}
+            </div>
+        </>
+    ))}
+</SpecShell>

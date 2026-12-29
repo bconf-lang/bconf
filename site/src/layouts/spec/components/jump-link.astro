@@ -1,0 +1,45 @@
+---
+type Props = {
+    href: string;
+    label: string;
+    // How much is behind the link, such as the number of rules in a section.
+    count: number;
+};
+
+const { href, label, count } = Astro.props;
+---
+
+<!-- A small pill for lists of links to the parts of a page or suite. -->
+<a href={href} class="focus-ring">
+    <span>{label}</span>
+    <span class="count">{count}</span>
+</a>
+
+<style>
+    /* `.spec-prose` underlines links, so its class is repeated here to win over that. */
+    :global(.spec-prose) a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.125rem 0.55rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--fg);
+        font-size: 0.75rem;
+        line-height: 1.5;
+        text-decoration: none;
+        transition:
+            background-color 120ms var(--ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+            border-color 120ms var(--ease-standard, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    :global(.spec-prose) a:hover {
+        background-color: var(--fill);
+        text-decoration: none;
+    }
+
+    .count {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+</style>

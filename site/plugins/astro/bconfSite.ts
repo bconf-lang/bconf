@@ -20,8 +20,8 @@ export type BconfSiteOptions = {
     versions: string;
     /**
      * The pages of a version, in the order of the sidebar and previous/next navigation. Subpages come right after their
-     * page and are indented under it. The `grammar` page is built from a version's bconf.abnf file. Labels are in the
-     * `specPages` message group. The build fails if a page in a version is missing here.
+     * page and are indented under it. The `grammar` page is built from a version's bconf.abnf file, and the `tests` pages
+     * from the folders in its test suite. Labels are in the `specPages` message group. The build fails if a page in a version is missing here.
      */
     pages: readonly SitePage[];
     /**

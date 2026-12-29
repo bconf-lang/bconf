@@ -3,7 +3,8 @@ import type { SiteConfig, SiteLocales } from "../../../plugins/astro/bconfSite";
 import { getMessages } from "../locale/messages";
 import { hasResourceContentType, listResources } from "../resources/catalog";
 import { RESOURCE_SOURCES } from "../resources/sources";
-import { isIgnoredVersionPath, parseSpecPath } from "./paths";
+import { parseTestPath } from "../tests/suite";
+import { isIgnoredVersionPath, parseSpecPath, testFolderPage, TESTS_FOLDER, TESTS_PAGE } from "./paths";
 import { listVersionFiles } from "./source";
 
 // Files that share one problem, and how to solve it.
@@ -38,14 +39,26 @@ export function findUnaccountedFiles(
     { pages, pageLabels, fileLabels, ...locales }: AccountedFor
 ): UnaccountedGroup[] {
     const misplaced: string[] = [];
+    const misplacedTests: string[] = [];
     const unordered: string[] = [];
     const unlabelledPages: string[] = [];
     const unlabelledFiles: string[] = [];
 
+    // The folders with test cases, such as "draft/builtins".
+    const testFolders = new Set<string>();
+
     for (const versionPath of versionPaths) {
         const file = `versions/${versionPath}`;
         const pathInVersion = versionPath.split("/").slice(1).join("/");
-        if (!pathInVersion) {
+        if (pathInVersion.startsWith(`${TESTS_FOLDER}/`)) {
+            const pathInSuite = pathInVersion.slice(TESTS_FOLDER.length + 1);
+            const folder = parseTestPath(pathInSuite)?.folder;
+            if (folder) {
+                testFolders.add(`${versionPath.split("/")[0]}/${folder}`);
+            } else if (pathInSuite !== "README.md") {
+                misplacedTests.push(file);
+            }
+        } else if (!pathInVersion) {
             misplaced.push(file);
         } else if (!versionPath.endsWith(".md")) {
             if (!Object.hasOwn(fileLabels, pathInVersion)) {
@@ -66,11 +79,29 @@ export function findUnaccountedFiles(
         }
     }
 
+    for (const testFolder of testFolders) {
+        const [version, name] = testFolder.split("/");
+        for (const page of [TESTS_PAGE, testFolderPage(name)]) {
+            const folder = `versions/${version}/${page}`;
+            if (!pages.includes(page) && !unordered.includes(folder)) {
+                unordered.push(folder);
+            }
+            if (!Object.hasOwn(pageLabels, page) && !unlabelledPages.includes(folder)) {
+                unlabelledPages.push(folder);
+            }
+        }
+    }
+
     return [
         {
             problem: "Not in a place the site reads",
             fix: "Move them directly into a version folder, or into a language folder in it.",
             files: misplaced,
+        },
+        {
+            problem: "Test files that the site does not show",
+            fix: "Put cases in a .json file in a folder of the test suite, such as tests/spec/numbers.json.",
+            files: misplacedTests,
         },
         {
             problem: "Pages with no place in the navigation",

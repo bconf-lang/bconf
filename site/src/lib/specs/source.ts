@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { SiteFiles } from "../../../plugins/astro/bconfSite";
-import { isIgnoredVersionPath, TEXTMATE_GRAMMAR_FILE } from "./paths";
+import { isIgnoredVersionPath, TESTS_FOLDER, TEXTMATE_GRAMMAR_FILE } from "./paths";
 import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
 
 function isDirectory(path: string): boolean {
@@ -30,8 +30,16 @@ export type VersionFile = {
     version: string;
     path: string;
     filePath: string;
-    kind: "markdown" | "asset";
+    // The files of the test suite are "test", whatever their type is.
+    kind: "markdown" | "asset" | "test";
 };
+
+function kindOf(path: string): VersionFile["kind"] {
+    if (path.startsWith(`${TESTS_FOLDER}/`)) {
+        return "test";
+    }
+    return path.endsWith(".md") ? "markdown" : "asset";
+}
 
 // Every file in every version folder, with its POSIX path relative to that folder, such as "spec.md", "fr/spec.md"
 // or the grammar file. Hidden and ignored files and folders are skipped.
@@ -57,7 +65,7 @@ export function listVersionFiles({ versionsDir, ignored }: SiteFiles): VersionFi
                     version,
                     path: relativePath,
                     filePath,
-                    kind: entry.name.endsWith(".md") ? "markdown" : "asset",
+                    kind: kindOf(relativePath),
                 });
             }
         }

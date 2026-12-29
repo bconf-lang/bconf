@@ -47,6 +47,8 @@ const noticeTone = isDraft || !isLatest ? "warn" : "info";
 const versionBadge = isDraft ? messages.badges.wip : isLatest ? messages.badges.latest : undefined;
 const markdownUrl = getPageMarkdownUrl(page);
 const markdownHref = markdownUrl ? new URL(markdownUrl, Astro.site).href : undefined;
+// The cases of a test suite are not part of the specification, and would hide its sections in the results.
+const isSearchable = page.kind !== "test-folder";
 const mainWidthClass = width === "wide" ? "max-w-6xl" : "max-w-[calc(72ch+4rem)]";
 ---
 
@@ -76,7 +78,7 @@ const mainWidthClass = width === "wide" ? "max-w-6xl" : "max-w-[calc(72ch+4rem)]
                 mainWidthClass,
             ]}
             tabindex="-1"
-            data-pagefind-body
+            data-pagefind-body={isSearchable ? "" : undefined}
         >
             <span hidden data-pagefind-meta={`label:${page.label}`}></span>
             <span hidden data-pagefind-meta={`version:${page.version}`}></span>

@@ -1,0 +1,22 @@
+---
+import { LinkIcon } from "@lib/icons";
+import { format, getMessages } from "@lib/locale";
+
+type Props = {
+    as?: "h2" | "h3";
+    id: string;
+    title: string;
+    lang: string;
+};
+
+const { as: Tag = "h2", id, title, lang } = Astro.props;
+const label = format(getMessages(lang).spec.linkTo, { title });
+---
+
+<!-- A heading with a link to itself, for generated pages. plugins/rehype/selfLinkHeadings.ts makes the same in Markdown. -->
+<Tag id={id}>
+    {title}
+    <a href={`#${id}`} aria-label={label}>
+        <LinkIcon size={20} stroke-width="2" aria-hidden="true" />
+    </a>
+</Tag>

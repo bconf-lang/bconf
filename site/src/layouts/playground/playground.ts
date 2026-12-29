@@ -11,6 +11,7 @@ import {
     createEmptyProject,
     createFileName,
     decodeProject,
+    HASH_PREFIX,
     isValidFileName,
     parseProject,
     readProjectFiles,
@@ -19,7 +20,7 @@ import {
 import { RemoteFiles } from "./remote-files";
 import { RemotePanel } from "./remote-panel";
 import { Runner, TIME_LIMIT_MS } from "./runner";
-import { createSharePanel, HASH_PREFIX } from "./share-panel";
+import { createSharePanel } from "./share-panel";
 import { findLine, findPath, formatPath, Tracer, type Segment } from "./trace";
 
 export type ResultView = keyof Messages["playground"]["views"];

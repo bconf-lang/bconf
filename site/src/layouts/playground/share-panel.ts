@@ -2,9 +2,8 @@ import type { Messages } from "@lib/locale/messages";
 import { format } from "@lib/locale/format";
 import { createDisclosure } from "@lib/ui/disclosure";
 import { find } from "./elements";
-import { encodeProject, MAX_LINK_LENGTH, type Project } from "./project";
+import { encodeProject, HASH_PREFIX, MAX_LINK_LENGTH, type Project } from "./project";
 
-export const HASH_PREFIX = "#code=";
 const DOWNLOAD_NAME = "playground.json";
 
 export type SharePanelOptions = {

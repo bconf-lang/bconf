@@ -185,6 +185,10 @@ export const en = {
         types: "Types",
         "type-structure": "Type structure",
         grammar: "Grammar",
+        tests: "Test suite",
+        "tests/spec": "Language",
+        "tests/builtins": "Built-ins",
+        "tests/types": "Types",
     },
     spec: {
         closeMenu: "Close menu",
@@ -225,6 +229,26 @@ export const en = {
         none: "none",
         sections: "Sections",
         sectionsLabel: "Grammar sections",
+    },
+    tests: {
+        title: "bconf test suite",
+        // The name of a page with the cases of one folder. `{folder}` is its label, such as "Built-ins".
+        folderLabel: "Tests: {folder}",
+        lead: "Cases that every implementation of this version can check itself against. Each one is a bconf document with what it resolves to, or the rule that it breaks.",
+        download: "Download the test suite",
+        // `{size}` has its unit, such as "85 kB".
+        contents: "{cases} cases in {files} JSON files, {size} zip",
+        covered: "What is covered",
+        // Above the lists of files, which show the number of cases in each one.
+        coveredLead: "Each file is about one part of the language. The number next to it is how many cases it has.",
+        specLink: "Section {section} of the specification",
+        playground: "Playground",
+        playgroundLink: "Open in the playground: {name}",
+        environment: "Environment",
+        checksSchemas: "Schemas are checked",
+        mustFail: "Must fail.",
+        respondsWith: "Responds with the status {status}",
+        redirectsTo: "Redirects to {url}",
     },
     playground: {
         title: "bconf playground",

@@ -52,32 +52,6 @@
     margin-right: 0.25rem;
 }
 
-.spec-prose a.g-jump-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.125rem 0.55rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    color: var(--fg);
-    font-size: 0.75rem;
-    line-height: 1.5;
-    text-decoration: none;
-    transition:
-        background-color 120ms var(--ease-standard, cubic-bezier(0.2, 0, 0, 1)),
-        border-color 120ms var(--ease-standard, cubic-bezier(0.2, 0, 0, 1));
-}
-
-.spec-prose a.g-jump-link:hover {
-    background-color: var(--fill);
-    text-decoration: none;
-}
-
-.g-jump-count {
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-}
-
 /* Preamble and section blocks. */
 .abnf-preamble {
     margin-top: 1rem;

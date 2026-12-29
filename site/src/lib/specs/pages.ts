@@ -2,26 +2,30 @@ import type { MarkdownHeading } from "astro";
 import { render } from "astro:content";
 import { getAbnfHeadings } from "@lib/abnf";
 import { format } from "@lib/locale/format";
+import { DEFAULT_LOCALE } from "@lib/locale/locales";
 import { getMessages } from "@lib/locale/messages";
+import { listTestVersions, readTestSuite, type TestSuite } from "@lib/tests/suite";
 import { siteConfig } from "../config";
 import { specUrl, versionFileUrl } from "../urls";
 import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, type Spec } from "./entries";
-import { GRAMMAR_FILE, GRAMMAR_PAGE, ROOT_PAGE, specPagePath } from "./paths";
+import { GRAMMAR_FILE, GRAMMAR_PAGE, ROOT_PAGE, specPagePath, testFolderPage, TESTS_FOLDER, TESTS_PAGE } from "./paths";
 import { getVersionsRepoPath, listVersionFiles, readVersionAsset } from "./source";
 
 // One page of a spec version on the site. Most pages are markdown files from versions/, and the grammar page is
-// built from the version's bconf.abnf file.
+// built from the version's bconf.abnf file. A version with a test suite has a page about it, and one for each folder.
 export type SpecPage = {
     lang: string;
     version: string;
     page: string;
-    kind: "markdown" | "grammar";
+    kind: "markdown" | "grammar" | "tests" | "test-folder";
     // The name of the page in navigation, such as "Built-ins".
     label: string;
+    // A shorter name for the sidebar, where the page is below the one that it belongs to.
+    shortLabel?: string;
     url: string;
     // The document title, such as "bconf draft · Built-ins".
     title: string;
-    // The file the page is built from, relative to the repository root, such as "versions/draft/builtins.md".
+    // The file or folder the page is built from, relative to the repository root, such as "versions/draft/builtins.md".
     sourcePath: string;
     // Set for markdown pages.
     spec?: Spec;
@@ -63,6 +67,34 @@ function grammarPage(lang: string, version: string): SpecPage {
     };
 }
 
+// The cases are only in English, so only the default language has these pages. Other languages link to them.
+function testPages({ version, folders }: TestSuite): SpecPage[] {
+    const lang = DEFAULT_LOCALE;
+    const folder = `${getVersionsRepoPath(siteConfig)}/${version}/${TESTS_FOLDER}`;
+    const create = (page: string, label: string): Omit<SpecPage, "kind" | "sourcePath"> => ({
+        lang,
+        version,
+        page,
+        label,
+        url: specUrl({ lang, version, page }),
+        title: titleOf(lang, version, page, label),
+    });
+
+    return [
+        {
+            ...create(TESTS_PAGE, getConfiguredPageLabel(lang, TESTS_PAGE) ?? TESTS_PAGE),
+            kind: "tests",
+            sourcePath: folder,
+        },
+        ...folders.map(({ name }): SpecPage => {
+            const page = testFolderPage(name);
+            const shortLabel = getConfiguredPageLabel(lang, page) ?? name;
+            const label = format(getMessages(lang).tests.folderLabel, { folder: shortLabel });
+            return { ...create(page, label), kind: "test-folder", shortLabel, sourcePath: `${folder}/${name}` };
+        }),
+    ];
+}
+
 let cachedPages: Promise<SpecPage[]> | undefined;
 
 // Every page of every version and language. A version with a bconf.abnf file gets a grammar page in each language
@@ -84,6 +116,10 @@ export function getAllPages(): Promise<SpecPage[]> {
                 pages.push(grammarPage(lang, version));
             }
         }
+        for (const version of listTestVersions(siteConfig)) {
+            const suite = readTestSuite(siteConfig, version);
+            pages.push(...(suite ? testPages(suite) : []));
+        }
 
         return pages;
     })();
@@ -97,10 +133,15 @@ function orderOf(page: string): number {
     return index === -1 ? PAGE_ORDER.length : index;
 }
 
+// Whether every language links to the page, because it is not translated.
+function isSharedPage(page: SpecPage): boolean {
+    return page.kind === "tests" || page.kind === "test-folder";
+}
+
 // The pages of one version in one language, in navigation order: each page is followed by its subpages.
 export function getVersionPages(pages: readonly SpecPage[], lang: string, version: string): SpecPage[] {
     return pages
-        .filter((page) => page.lang === lang && page.version === version)
+        .filter((page) => page.version === version && (page.lang === lang || isSharedPage(page)))
         .toSorted((a, b) => orderOf(a.page) - orderOf(b.page) || a.page.localeCompare(b.page));
 }
 
@@ -147,8 +188,8 @@ export function getAdjacentPages(
     };
 }
 
-// The URL of a markdown page's raw source file, mirroring its path under the resource route. Grammar pages have no
-// markdown source.
+// The URL of a markdown page's raw source file, mirroring its path under the resource route. Generated pages have
+// no markdown source.
 export function getPageMarkdownUrl(page: Pick<SpecPage, "kind" | "lang" | "version" | "page">): string | undefined {
     if (page.kind !== "markdown") {
         return undefined;
@@ -185,7 +226,7 @@ export function getPageHeadings(page: SpecPage): Promise<MarkdownHeading[]> {
         }
 
         if (!page.spec) {
-            throw new Error(`Markdown page ${page.url} has no entry`);
+            throw new Error(`${page.url} is not a Markdown page, or has no entry`);
         }
 
         return (await render(page.spec.entry)).headings;

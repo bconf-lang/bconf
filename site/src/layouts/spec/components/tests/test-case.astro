@@ -1,0 +1,140 @@
+---
+import { Code } from "astro:components";
+import Badge from "@lib/components/badge.astro";
+import Card from "@lib/components/card.astro";
+import CodeExample from "@lib/components/code-example.astro";
+import { bconfThemes } from "@lib/code/themes";
+import { LinkIcon, PlayIcon } from "@lib/icons";
+import { format, getMessages } from "@lib/locale";
+import { MAIN_FILE } from "@lib/tests/playground-link";
+import { toPlainJson, type TestCase } from "@lib/tests/suite";
+import { specUrl } from "@lib/urls";
+import { parseInlineCode } from "@lib/utils/inline-code";
+
+type Props = {
+    test: TestCase;
+    id: string;
+    lang: string;
+    version: string;
+    // Missing for cases that have another result in the playground.
+    playgroundLink?: string;
+};
+
+const { test, id, lang, version, playgroundLink } = Astro.props;
+const messages = getMessages(lang);
+const plainName = test.name.replaceAll("`", "");
+
+const [specFile, section] = test.spec.split("#");
+const specHref = `${specUrl({ lang, version, page: specFile.replace(/\.md$/, "") })}#${section}`;
+
+// HTML cannot contain a null character, so its symbol is shown instead.
+const showNull = (code: string) => code.replaceAll("\0", "␀");
+
+// What the document needs, each with a name above it. The document only needs one next to other files.
+const { files = {}, env, remote = {}, checkSchemas } = test.setup ?? {};
+const environment = Object.entries(env ?? {}).map(([name, value]) => `${name}=${value}`);
+const sources: { name?: string; code?: string; note?: string }[] = [
+    { name: Object.keys(files).length > 0 ? MAIN_FILE : undefined, code: test.input },
+    ...Object.entries(files).map(([name, code]) => ({ name, code })),
+    ...Object.entries(remote).map(([name, response]) => {
+        if (response.body !== undefined) {
+            return { name, code: response.body };
+        }
+        const note = response.location
+            ? format(messages.tests.redirectsTo, { url: response.location })
+            : format(messages.tests.respondsWith, { status: String(response.status) });
+        return { name, note };
+    }),
+];
+---
+
+<Card as="section" id={id} class="target:border-accent-line scroll-mt-4" aria-labelledby={`${id}-name`}>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 class="group m-0! block! text-base!">
+            <span id={`${id}-name`}>
+                {parseInlineCode(test.name).map((part) => (part.code ? <code>{part.text}</code> : part.text))}
+            </span>
+            <a
+                href={`#${id}`}
+                class="hover:text-accent-fg -mr-5 ml-1 inline-flex rounded-sm align-[-2px] opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-55"
+                aria-label={format(messages.spec.linkTo, { title: plainName })}
+            >
+                <LinkIcon size={16} stroke-width="2" aria-hidden="true" />
+            </a>
+        </h3>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <a
+                href={specHref}
+                class="link-muted text-muted! hover:text-fg! no-underline! hover:underline!"
+                aria-label={format(messages.tests.specLink, { section })}
+            >
+                #{section}
+            </a>
+            {playgroundLink && (
+                <a
+                    href={playgroundLink}
+                    class="link-accent text-accent-fg! inline-flex items-center gap-1 no-underline! hover:underline!"
+                    aria-label={format(messages.tests.playgroundLink, { name: plainName })}
+                >
+                    <PlayIcon size={13} aria-hidden="true" />
+                    {messages.tests.playground}
+                </a>
+            )}
+        </div>
+    </div>
+    <div class="mt-3 grid grid-cols-1 items-start gap-3.5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        <div class="flex min-w-0 flex-col gap-2 [&_.code-block]:my-0!">
+            {sources.map(({ name, code, note }) => (
+                <div class="min-w-0">
+                    {name && <p class="test-label">{name}</p>}
+                    {code !== undefined && (
+                        <CodeExample code={showNull(code)} lang={lang} class="whitespace-pre-wrap" />
+                    )}
+                    {note && <p class="text-muted m-0! text-sm">{note}</p>}
+                </div>
+            ))}
+            {environment.length > 0 && (
+                <div class="min-w-0">
+                    <p class="test-label">{messages.tests.environment}</p>
+                    <Code
+                        code={environment.join("\n")}
+                        lang="plaintext"
+                        themes={bconfThemes}
+                        defaultColor={false}
+                        class="overflow-x-auto whitespace-pre-wrap"
+                    />
+                </div>
+            )}
+            {checkSchemas && (
+                <div>
+                    <Badge>{messages.tests.checksSchemas}</Badge>
+                </div>
+            )}
+        </div>
+        {test.expected.output ? (
+            <Code
+                code={toPlainJson(test.expected.output)}
+                lang="json"
+                themes={bconfThemes}
+                defaultColor={false}
+                class="overflow-x-auto whitespace-pre-wrap"
+            />
+        ) : (
+            <p class="border-line bg-fill m-0! rounded-md border px-3.5 py-2.5 text-sm">
+                <strong>{messages.tests.mustFail}</strong>{" "}
+                {parseInlineCode(test.expected.error).map((part) => (part.code ? <code>{part.text}</code> : part.text))}
+            </p>
+        )}
+    </div>
+</Card>
+
+<style>
+    .test-label {
+        margin: 0 0 0.25rem;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        line-height: 1.25rem;
+        overflow-wrap: anywhere;
+    }
+</style>

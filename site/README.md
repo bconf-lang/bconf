@@ -28,14 +28,14 @@ Pages, components, and `src/content.config.ts` read all of these from `siteConfi
 
 The specification Markdown lives outside the site, in the repository's [`versions/`](../versions) directory. [`src/content.config.ts`](./src/content.config.ts) loads it as the `specs` content collection through a glob loader over the `versions` folder from the [site settings](#site-settings).
 
-- [`src/lib/specs/paths.ts`](./src/lib/specs/paths.ts) parses paths relative to `versions/` into a version, language and page (`parseSpecPath`), maps them back to file paths (`specPagePath`), and defines the reserved names (`spec` root page, `grammar` page, `bconf.abnf` and `bconf.tmLanguage.json`).
+- [`src/lib/specs/paths.ts`](./src/lib/specs/paths.ts) parses paths relative to `versions/` into a version, language and page (`parseSpecPath`), maps them back to file paths (`specPagePath`), and defines the reserved names (`spec` root page, `grammar` and `tests` pages, `bconf.abnf`, `bconf.tmLanguage.json`, and the `tests` folder).
 - [`src/lib/specs/source.ts`](./src/lib/specs/source.ts) reads the filesystem: it lists every file in every version folder, skips hidden files and the ones in `ignored`, rejects version folders that are not `draft` or `v<major>.<minor>.<patch>`, and finds the Shiki grammar.
-- [`src/lib/specs/pages.ts`](./src/lib/specs/pages.ts) builds the pages for the site: one Markdown page per `.md` file, plus a grammar page for each version that has `bconf.abnf`. Page labels come from the `specPages` message group and page order and subpages from `pages` in the [site settings](#site-settings).
+- [`src/lib/specs/pages.ts`](./src/lib/specs/pages.ts) builds the pages for the site: one Markdown page per `.md` file, plus a grammar page for each version that has `bconf.abnf` and the [test suite pages](#test-suites) for each one that has a `tests` folder. Page labels come from the `specPages` message group and page order and subpages from `pages` in the [site settings](#site-settings).
 - [`src/lib/specs/unaccounted.ts`](./src/lib/specs/unaccounted.ts) finds files that are not accounted for (see [below](#files-that-are-not-accounted-for)).
 - [`src/lib/specs/versions.ts`](./src/lib/specs/versions.ts) and [`src/lib/specs/entries.ts`](./src/lib/specs/entries.ts) derive releases, the latest/main version, notices and language fallbacks from the same collection and folder names.
 - [`src/lib/urls.ts`](./src/lib/urls.ts) holds the URL helpers for the site: `homeUrl`, `specsIndexUrl`, `specUrl` (the root page has no trailing `/spec`), `resourceUrl`, `versionFileUrl` and `absoluteUrl`. [`src/lib/repo.ts`](./src/lib/repo.ts) has the ones for GitHub.
 
-A version is a folder such as `versions/v0.5.2/` or `versions/draft/`. Default-language pages live directly in it (`versions/v0.5.2/spec.md`); translations live under a locale folder (`versions/v0.5.2/fr/spec.md`). `spec.md` is the version's root page. Every file in a version folder that is not hidden or ignored, Markdown included, is also served byte-for-byte at `/resources/<version>/<relative path>`. The grammar page and default-language Markdown pages are listed in `/llms.txt` for the main version, which links to one root Markdown page per other version. Draft pages are marked `noindex`.
+A version is a folder such as `versions/v0.5.2/` or `versions/draft/`. Default-language pages live directly in it (`versions/v0.5.2/spec.md`); translations live under a locale folder (`versions/v0.5.2/fr/spec.md`). `spec.md` is the version's root page. Every file in a version folder that is not hidden, ignored or part of the test suite, Markdown included, is also served byte-for-byte at `/resources/<version>/<relative path>`. The grammar page and default-language Markdown pages are listed in `/llms.txt` for the main version, which links to one root Markdown page per other version. Draft pages are marked `noindex`.
 
 Relative links between Markdown files and to supporting files are rewritten at build time by [`plugins/rehype/rewriteLinks.ts`](./plugins/rehype/rewriteLinks.ts): Markdown links become spec page URLs and other files become `/resources/...` URLs. A missing Markdown or resource target, a file the resource catalog does not serve, or a Markdown link that cannot map to a spec page fails the build. External, absolute and `#` links are left alone. Raw HTML inside a Markdown file is parsed after this plugin runs, so links in raw HTML are neither rewritten nor checked.
 
@@ -48,11 +48,25 @@ The Shiki grammar comes from the newest released version that has a `bconf.tmLan
 - a page that is missing from `pages` or has no label in `specPages`;
 - another file in a version folder that has no label in `resources.versionFiles`;
 - a Markdown file outside a version or language folder, or a loose file directly in `versions/`;
+- a folder with test cases whose page is missing from `pages` or has no label in `specPages`, or a file in `tests/` that is not `README.md` or `<folder>/<name>.json`;
 - a served resource whose extension is not in `CONTENT_TYPES`.
 
 The check only looks for files that the configuration misses. A configured page that a version does not have is fine, because older versions have fewer pages.
 
 To keep a file or folder in `versions/` out of the site, add it to `ignored` in [`astro.config.mjs`](./astro.config.mjs): `"notes.md"` or `"examples"` for every version, `"draft/notes.md"` for one. It then has no page and is not served or listed, and a link to it from a spec page fails the build.
+
+### Test suites
+
+A version can have a [test suite](../versions/draft/tests/README.md) in its `tests` folder. Everything on the site about it is made from those files at build time, by the code in [`src/lib/tests/`](./src/lib/tests/), so adding, changing or removing cases needs no change here:
+
+- `/<lang>/specs/<version>/tests` lists the files with their number of cases, and has the "Format" section of the suite's `README.md`.
+- `/<lang>/specs/<version>/tests/<folder>` shows the cases of a folder. These pages are left out of the search, because they would hide the sections of the specification. A new folder needs an entry in `pages` and `specPages`, like any other page.
+- `/resources/<version>/bconf-<version>-tests.zip` has the files of the suite and the license.
+- `/test-suite/...` has the files that the cases import over HTTP from `https://bconf-lang.org/test-suite/`. All versions share them, and the build fails if two cases need different content at the same URL.
+
+A case links to the playground if it has the same result there. It has no link if it depends on schemas not being checked, or on responses that the site cannot give. If the version that the playground runs has a test suite, cases that are not in it have no link either.
+
+The cases are not translated, so these pages only exist in the default language, and other languages link to them.
 
 ## Playground
 
@@ -84,7 +98,7 @@ To update bconfjs, change its version in `package.json`. If it supports a newer 
 
 1. To serve and list a general resource in the sidebar's General group and the footer, add an entry to `GENERAL_RESOURCES` in [`src/lib/resources/sources.ts`](./src/lib/resources/sources.ts): use `file(repoPath, urlPath?)` or `folder(repoPath)` (a folder entry also needs `primary`, a file inside it). Add its label to the `resources` group in [`src/lib/locale/messages/en.ts`](./src/lib/locale/messages/en.ts) and use `messages.resources.<key>` in `label`.
 2. To serve something without listing it, add `file(...)` or `folder(...)` to `UNLISTED_SOURCES` in the same file.
-3. In `sources.ts`, `repoPath` is relative to the repository root and `urlPath` is served at `/resources/<urlPath>`. The content type comes from the extension via `CONTENT_TYPES` in [`src/lib/resources/catalog.ts`](./src/lib/resources/catalog.ts); an unknown extension or a duplicate URL fails the build. Files already inside `versions/<version>/` are served and listed under "This version" automatically.
+3. In `sources.ts`, `repoPath` is relative to the repository root and `urlPath` is served at `/resources/<urlPath>`. The content type comes from the extension via `CONTENT_TYPES` in [`src/lib/resources/catalog.ts`](./src/lib/resources/catalog.ts); an unknown extension or a duplicate URL fails the build. Files already inside `versions/<version>/` are served and listed under "This version" automatically, except for the test suite, which is served as one archive.
 4. Label every version file that is not a page: add its path relative to the version folder to `resources.versionFiles` in `en.ts`, such as `"bconf.abnf": "ABNF grammar"`. The build fails without it.
 
 ### Add or change copy

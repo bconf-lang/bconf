@@ -5,6 +5,13 @@ export const ROOT_PAGE = "spec";
 export const GRAMMAR_PAGE = "grammar";
 export const GRAMMAR_FILE = "bconf.abnf";
 export const TEXTMATE_GRAMMAR_FILE = "bconf.tmLanguage.json";
+/** The folder in a version with its test suite, and the page about it. Each folder in it has a page under that one. */
+export const TESTS_FOLDER = "tests";
+export const TESTS_PAGE = "tests";
+
+export function testFolderPage(folder: string): string {
+    return `${TESTS_PAGE}/${folder}`;
+}
 
 export type SpecMeta = {
     version: string;

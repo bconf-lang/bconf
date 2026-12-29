@@ -23,10 +23,12 @@ const specLang = getSpecLanguage(pages, lang);
 const summary = summarizeSpecVersions(getVersionsForLang(pages, specLang));
 
 function pageLinks(version: string) {
-    return getVersionPages(pages, specLang, version).map((page) => ({
-        label: page.label,
-        href: page.url,
-    }));
+    return getVersionPages(pages, specLang, version)
+        .filter((page) => page.kind !== "test-folder")
+        .map((page) => ({
+            label: page.label,
+            href: page.url,
+        }));
 }
 
 function featuredCard(version: string, draft: boolean) {

@@ -16,9 +16,10 @@ export default defineConfig({
                 { page: "spec", subpages: ["grammar"] },
                 { page: "builtins" },
                 { page: "types", subpages: ["type-structure"] },
+                { page: "tests", subpages: ["tests/spec", "tests/builtins", "tests/types"] },
             ],
             // Files and folders in `versions` to leave out of the site, such as "notes.md" or "draft/examples".
-            ignored: ["tests"],
+            ignored: [],
             // Change this when bconfjs in package.json supports another version of the spec.
             playground: { version: "v0.7.1" },
         }),

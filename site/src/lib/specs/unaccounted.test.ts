@@ -45,6 +45,14 @@ describe("findUnaccountedFiles", () => {
         });
     });
 
+    it("reports test folders without a place or label, and test files that are not shown", () => {
+        expect(find(["draft/tests/README.md", "draft/tests/spec/a.json", "draft/tests/a.json"])).toEqual({
+            "Pages with no place in the navigation": ["versions/draft/tests", "versions/draft/tests/spec"],
+            "Pages with no label": ["versions/draft/tests", "versions/draft/tests/spec"],
+            "Test files that the site does not show": ["versions/draft/tests/a.json"],
+        });
+    });
+
     it("reports served files of an unknown type, wherever they come from", () => {
         expect(find([], ["logos/bconf.svg", "logos/bconf.webm"])).toEqual({
             "Resources with an unknown file type": ["/resources/logos/bconf.webm"],

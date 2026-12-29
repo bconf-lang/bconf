@@ -1,0 +1,84 @@
+---
+import { getEntry, render } from "astro:content";
+import JumpLink from "@layouts/spec/components/jump-link.astro";
+import SectionHeading from "@layouts/spec/components/section-heading.astro";
+import SpecShell from "@layouts/spec/shell.astro";
+import Button from "@lib/components/button.astro";
+import { siteConfig } from "@lib/config";
+import { DownloadIcon } from "@lib/icons";
+import { format, getMessages } from "@lib/locale";
+import { getSpecSeo } from "@lib/seo";
+import { getAllPages, getVersionPages, type SpecPage } from "@lib/specs/pages";
+import { testFolderPage } from "@lib/specs/paths";
+import { createTestArchive, testArchiveName } from "@lib/tests/archive";
+import { readTestSuite } from "@lib/tests/suite";
+import { versionFileUrl } from "@lib/urls";
+
+export async function getStaticPaths() {
+    const pages = await getAllPages();
+    return pages
+        .filter((page) => page.kind === "tests")
+        .map((page) => ({ params: { lang: page.lang, version: page.version }, props: { page } }));
+}
+
+type Props = {
+    page: SpecPage;
+};
+
+const { page } = Astro.props;
+const { lang, version } = page;
+const messages = getMessages(lang);
+const seo = await getSpecSeo(page, Astro.site);
+const suite = readTestSuite(siteConfig, version)!;
+const { Content, headings: formatHeadings } = await render((await getEntry("testFormats", version))!);
+
+const versionPages = getVersionPages(await getAllPages(), lang, version);
+const folders = suite.folders
+    .map(({ name, files }) => ({ files, page: versionPages.find(({ page }) => page === testFolderPage(name))! }))
+    // The order of the sidebar.
+    .toSorted((a, b) => versionPages.indexOf(a.page) - versionPages.indexOf(b.page))
+    .map(({ files, page }) => ({
+        files,
+        id: `covered-${page.page.split("/")[1]}`,
+        title: page.shortLabel!,
+        url: page.url,
+    }));
+
+const headings = [
+    { depth: 2, slug: "covered", text: messages.tests.covered },
+    ...folders.map(({ id, title }) => ({ depth: 3, slug: id, text: title })),
+    ...formatHeadings,
+];
+
+const numbers = new Intl.NumberFormat(lang);
+const kilobytes = new Intl.NumberFormat(lang, { style: "unit", unit: "kilobyte", maximumFractionDigits: 0 });
+const contents = format(messages.tests.contents, {
+    cases: numbers.format(suite.caseCount),
+    files: numbers.format(suite.fileCount),
+    size: kilobytes.format(createTestArchive(siteConfig, version, Astro.site!, lang).length / 1000),
+});
+---
+
+<SpecShell page={page} headings={headings} seo={seo} title={messages.tests.title}>
+    <p>{messages.tests.lead}</p>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button href={versionFileUrl(version, testArchiveName(version))} download class="text-on-accent! no-underline!">
+            <DownloadIcon size={16} aria-hidden="true" />
+            {messages.tests.download}
+        </Button>
+        <span class="text-muted text-sm">{contents}</span>
+    </div>
+    <SectionHeading id="covered" title={messages.tests.covered} lang={lang} />
+    <p>{messages.tests.coveredLead}</p>
+    {folders.map(({ files, id, title, url }) => (
+        <>
+            <SectionHeading as="h3" id={id} title={title} lang={lang} />
+            <div class="flex flex-wrap gap-1.5">
+                {files.map((file) => (
+                    <JumpLink href={`${url}#${file.name}`} label={file.name} count={file.cases.length} />
+                ))}
+            </div>
+        </>
+    ))}
+    <Content />
+</SpecShell>

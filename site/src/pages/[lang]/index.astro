@@ -31,10 +31,12 @@ const features = featureIds.map((id) => messages.home.features.items[id]);
 const pages = await getAllPages();
 const latestPage = pages.find((page) => page.url === latestSpecUrl);
 const versionPages = latestPage ? getVersionPages(pages, latestPage.lang, latestPage.version) : [];
-const docLinks = versionPages.map((page) => ({
-    href: page.url,
-    label: getConfiguredPageLabel(lang, page.page) ?? page.label,
-}));
+const docLinks = versionPages
+    .filter((page) => page.kind !== "test-folder")
+    .map((page) => ({
+        href: page.url,
+        label: getConfiguredPageLabel(lang, page.page) ?? page.label,
+    }));
 const draftPage = latestPage
     ? pages.find((page) => page.lang === latestPage.lang && page.version === "draft" && page.page === ROOT_PAGE)
     : undefined;

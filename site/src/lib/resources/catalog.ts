@@ -1,25 +1,32 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SiteFiles } from "../../../plugins/astro/bconfSite";
+import { TESTS_FOLDER } from "../specs/paths";
 import { getRepoRoot, listVersionFiles } from "../specs/source";
+import { createTestArchive, testArchiveName } from "../tests/archive";
+import { listTestVersions } from "../tests/suite";
 import { resourceUrl } from "../urls";
 
-export type ResourceFile = {
-    // The path under `/resources/`, such as `LICENSE.txt`, `logos/bconf.svg` or `v0.6.0/spec.md`.
-    urlPath: string;
-    filePath: string;
-    contentType: string;
-};
+// Creates the content of a file that is not in the repository. `url` and `lang` are for links to the site.
+type CreateContents = (url: URL, lang: string) => Uint8Array;
 
 type ServedFile = {
+    // The path under `/resources/`, such as `LICENSE.txt`, `logos/bconf.svg` or `v0.6.0/spec.md`.
     urlPath: string;
+    // The file in the repository, or what the file is created from.
     filePath: string;
+    create?: CreateContents;
+};
+
+export type ResourceFile = ServedFile & {
+    contentType: string;
 };
 
 // Where served files come from. `file` and `folder` sources also say which URL path they serve, so a general
 // resource can list them (see sources.ts).
 export type ResourceSource =
     | { kind: "version-files"; files(site: SiteFiles): ServedFile[] }
+    | { kind: "test-archives"; files(site: SiteFiles): ServedFile[] }
     | FileSource
     | FolderSource;
 
@@ -37,16 +44,33 @@ const CONTENT_TYPES: Record<string, string> = {
     png: "image/png",
     svg: "image/svg+xml",
     txt: "text/plain; charset=utf-8",
+    zip: "application/zip",
 };
 
-// Serves every file in every version folder under `versions/`, except the ignored ones, at `/resources/<version>/<path>`.
+// Serves every file in every version folder under `versions/` at `/resources/<version>/<path>`, except the ignored ones
+// and the test suites.
 export function versionFiles(): ResourceSource {
     return {
         kind: "version-files",
         files: (site) =>
-            listVersionFiles(site).map((file) => ({
-                urlPath: `${file.version}/${file.path}`,
-                filePath: file.filePath,
+            listVersionFiles(site)
+                .filter((file) => file.kind !== "test")
+                .map((file) => ({
+                    urlPath: `${file.version}/${file.path}`,
+                    filePath: file.filePath,
+                })),
+    };
+}
+
+// Serves the test suite of every version that has one as a zip archive, in the folder of the version.
+export function testArchives(): ResourceSource {
+    return {
+        kind: "test-archives",
+        files: (site) =>
+            listTestVersions(site).map((version) => ({
+                urlPath: `${version}/${testArchiveName(version)}`,
+                filePath: join(site.versionsDir, version, TESTS_FOLDER),
+                create: (url, lang) => createTestArchive(site, version, url, lang),
             })),
     };
 }
@@ -131,8 +155,8 @@ export function listResources(sources: readonly ResourceSource[], site: SiteFile
     return [...resources.values()].toSorted((a, b) => a.urlPath.localeCompare(b.urlPath));
 }
 
-export function readResourceAsset(filePath: string): ArrayBuffer {
-    const contents: Uint8Array = readFileSync(filePath);
+export function readResource({ filePath, create }: ResourceFile, url: URL, lang: string): ArrayBuffer {
+    const contents: Uint8Array = create ? create(url, lang) : readFileSync(filePath);
     const bytes = new Uint8Array(contents.byteLength);
     bytes.set(contents);
     return bytes.buffer;

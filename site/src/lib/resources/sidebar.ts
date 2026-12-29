@@ -2,6 +2,7 @@ import { DEFAULT_LOCALE } from "../locale/locales";
 import { format } from "../locale/format";
 import { getMessages, type Messages } from "../locale/messages";
 import { getPageMarkdownUrl, type SpecPage } from "../specs/pages";
+import { testArchiveName } from "../tests/archive";
 import { resourceUrl, versionFileUrl } from "../urls";
 import type { ResourceFile } from "./catalog";
 import { getResources } from "./served";
@@ -212,16 +213,18 @@ export function getSidebarResourceGroups(
     }
 
     const versionPrefix = `${version}/`;
+    const testArchive = testArchiveName(version);
     const assetRows = resources
         .filter((resource) => resource.urlPath.startsWith(versionPrefix) && !resource.urlPath.endsWith(".md"))
         .map((resource) => {
             const path = resource.urlPath.slice(versionPrefix.length);
             return { path, href: versionFileUrl(version, path) };
         })
-        .toSorted((a, b) => a.path.localeCompare(b.path))
+        // The test suite comes last, after the files that describe the language.
+        .toSorted((a, b) => +(a.path === testArchive) - +(b.path === testArchive) || a.path.localeCompare(b.path))
         .map(({ path, href }): ResourceRow => {
             return {
-                label: getVersionFileLabel(path, lang),
+                label: path === testArchive ? messages.specPages.tests : getVersionFileLabel(path, lang),
                 icon: getResourceIcon(path),
                 downloads: [fileDownload(href, path, messages)],
             };

@@ -8,6 +8,9 @@ export type Project = { files: ProjectFile[]; env: ProjectVariable[] };
 
 export const DEFAULT_FILE_NAME = "app.bconf";
 
+/** What the part of a link after the page starts with. An encoded project follows. */
+export const HASH_PREFIX = "#code=";
+
 /**
  * The longest link that works everywhere. Everything is after the `#`, which is not sent to the server, so only the
  * limits of browsers count. Chrome's address bar has the lowest one, at about 32,000 characters.
