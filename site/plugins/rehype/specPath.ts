@@ -1,5 +1,5 @@
 import path from "node:path";
-import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
+import type { SiteLocales } from "../astro/bconfSite.ts";
 import { parseSpecPath } from "../../src/lib/specs/paths.ts";
 import type { HastFile } from "./types.ts";
 
@@ -8,20 +8,13 @@ export function toPosix(filePath: string): string {
 }
 
 // The options every spec rehype plugin takes, to tell which spec file, and so which language, it is working on.
-export type SpecFileOptions = {
-    versionsDir: string;
-    locales?: readonly string[];
-    defaultLocale?: string;
-};
+export type SpecFileOptions = SiteLocales & { versionsDir: string };
 
 /**
  * The language of a Markdown file being processed, from its path in the versions folder. Any other file, or one
  * without a path, is in the default language.
  */
-export function fileLang(
-    file: HastFile | undefined,
-    { versionsDir, locales = LOCALES, defaultLocale = DEFAULT_LOCALE }: SpecFileOptions
-): string {
+export function fileLang(file: HastFile | undefined, { versionsDir, locales, defaultLocale }: SpecFileOptions): string {
     if (!file?.path) {
         return defaultLocale;
     }

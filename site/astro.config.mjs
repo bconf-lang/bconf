@@ -2,7 +2,6 @@
 import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import { bconfSite } from "./plugins/astro/bconfSite.ts";
-import { DEFAULT_LOCALE, LOCALES } from "./src/lib/locale/locales.ts";
 
 // https://astro.build/config
 export default defineConfig({
@@ -22,9 +21,10 @@ export default defineConfig({
             ignored: [],
         }),
     ],
+    // Each language needs a messages file in src/lib/locale/messages, such as en.ts.
     i18n: {
-        defaultLocale: DEFAULT_LOCALE,
-        locales: LOCALES,
+        defaultLocale: "en",
+        locales: ["en"],
         routing: {
             prefixDefaultLocale: true,
             redirectToDefaultLocale: false,

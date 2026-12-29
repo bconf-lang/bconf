@@ -6,6 +6,8 @@ const accountedFor = {
     pages: ["spec", "types", "unlabelled"],
     pageLabels: { spec: "Language", types: "Types", unordered: "Unordered" },
     fileLabels: { "bconf.abnf": "ABNF grammar" },
+    locales: ["en"],
+    defaultLocale: "en",
 };
 
 function find(versionPaths: string[], servedPaths: string[] = []) {

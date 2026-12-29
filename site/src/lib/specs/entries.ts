@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
+import { siteConfig } from "../config";
 import { getMessages } from "../locale/messages";
 import { DEFAULT_LOCALE, LOCALES } from "../locale/locales";
 import { specUrl, specsIndexUrl } from "../urls";
@@ -15,7 +16,7 @@ export function parseSpecId(id: string): SpecMeta {
         throw new Error(`Spec folder "versions/${version}" must be named "draft" or "v<major>.<minor>.<patch>"`);
     }
 
-    const meta = parseSpecPath(id);
+    const meta = parseSpecPath(id, siteConfig);
     if (!meta) {
         throw new Error(`Unexpected spec content id "${id}"`);
     }

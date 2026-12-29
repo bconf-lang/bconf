@@ -121,8 +121,12 @@ export const en = {
         githubLabel: "bconf GitHub",
     },
     language: {
+        // The name of this language in the language itself.
+        name: "English",
+        // Its Open Graph locale (language_TERRITORY).
+        ogLocale: "en_US",
         label: "Language",
-        // `{name}` is the language's native name, such as "English".
+        // `{name}` is the `name` of a language.
         trigger: "Language: {name}",
     },
     llms: {
@@ -232,8 +236,15 @@ export const en = {
     },
 };
 
+export default en;
+
 export type Messages = typeof en;
 
 export type DeepPartial<T> = {
     [K in keyof T]?: T[K] extends string ? T[K] : DeepPartial<T[K]>;
+};
+
+// The default export of a language's messages file. Anything it leaves out falls back to English, except its name.
+export type Translation = DeepPartial<Messages> & {
+    language: Pick<Messages["language"], "name" | "ogLocale">;
 };

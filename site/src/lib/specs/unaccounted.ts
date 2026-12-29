@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import type { SiteConfig } from "../config";
+import type { SiteConfig, SiteLocales } from "../../../plugins/astro/bconfSite";
 import { getMessages } from "../locale/messages";
 import { hasResourceContentType, listResources } from "../resources/catalog";
 import { RESOURCE_SOURCES } from "../resources/sources";
@@ -13,18 +13,20 @@ export type UnaccountedGroup = {
     files: string[];
 };
 
-export type AccountedFor = {
+export type AccountedFor = SiteLocales & {
     pages: readonly string[];
     pageLabels: Readonly<Record<string, string>>;
     fileLabels: Readonly<Record<string, string>>;
 };
 
-function accountedForBy({ pages }: SiteConfig): AccountedFor {
+function accountedForBy({ pages, locales, defaultLocale }: SiteConfig): AccountedFor {
     const messages = getMessages(undefined);
     return {
         pages: pages.flatMap(({ page, subpages = [] }) => [page, ...subpages]),
         pageLabels: messages.specPages,
         fileLabels: messages.resources.versionFiles,
+        locales,
+        defaultLocale,
     };
 }
 
@@ -33,7 +35,7 @@ function accountedForBy({ pages }: SiteConfig): AccountedFor {
 export function findUnaccountedFiles(
     versionPaths: readonly string[],
     servedPaths: readonly string[],
-    { pages, pageLabels, fileLabels }: AccountedFor
+    { pages, pageLabels, fileLabels, ...locales }: AccountedFor
 ): UnaccountedGroup[] {
     const misplaced: string[] = [];
     const unordered: string[] = [];
@@ -50,7 +52,7 @@ export function findUnaccountedFiles(
                 unlabelledFiles.push(file);
             }
         } else {
-            const page = parseSpecPath(versionPath)?.page;
+            const page = parseSpecPath(versionPath, locales)?.page;
             if (!page) {
                 misplaced.push(file);
                 continue;

@@ -1,4 +1,3 @@
-import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
 import { fileLang, type SpecFileOptions } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 
@@ -24,16 +23,7 @@ function textOf(node: HastNode): string {
  * Adds a link to itself at the end of each heading with an id. `label(lang, title)` gives the link's accessible label
  * in the language of the file, which comes from the file's path as in rehypeCodeCopy.
  */
-export function rehypeSelfLinkHeadings({
-    versionsDir,
-    locales = LOCALES,
-    defaultLocale = DEFAULT_LOCALE,
-    label,
-}: Partial<SelfLinkOptions> = {}) {
-    if (!versionsDir || !label) {
-        throw new Error("rehypeSelfLinkHeadings requires versionsDir and label options");
-    }
-
+export function rehypeSelfLinkHeadings({ versionsDir, locales, defaultLocale, label }: SelfLinkOptions) {
     const getLabel = label;
 
     function walk(node: HastNode, lang: string): void {

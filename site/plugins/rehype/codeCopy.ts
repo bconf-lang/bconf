@@ -1,4 +1,3 @@
-import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
 import { fileLang, type SpecFileOptions } from "./specPath.ts";
 import type { HastFile, HastNode } from "./types.ts";
 
@@ -49,16 +48,7 @@ function icon(name: string, shapes: readonly IconShape[]): HastNode {
  * `labels(lang)` gives the button's accessible labels, `{ label, copied }`, in the language of the file. The language
  * comes from the file's path in the versions folder, and is the default language for any other file.
  */
-export function rehypeCodeCopy({
-    versionsDir,
-    locales = LOCALES,
-    defaultLocale = DEFAULT_LOCALE,
-    labels,
-}: Partial<CodeCopyOptions> = {}) {
-    if (!versionsDir || !labels) {
-        throw new Error("rehypeCodeCopy requires versionsDir and labels options");
-    }
-
+export function rehypeCodeCopy({ versionsDir, locales, defaultLocale, labels }: CodeCopyOptions) {
     const getLabels = labels;
 
     function button(lang: string): HastNode {

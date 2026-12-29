@@ -1,6 +1,5 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
-import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
 import { listResources, versionFiles } from "../../src/lib/resources/catalog.ts";
 import { parseSpecPath } from "../../src/lib/specs/paths.ts";
 import { specUrl, versionFileUrl } from "../../src/lib/urls.ts";
@@ -22,16 +21,7 @@ function isRelativeHref(href: string): boolean {
     return href.length > 0 && !href.startsWith("#") && !href.startsWith("/") && !ABSOLUTE_URL_PATTERN.test(href);
 }
 
-export function rehypeRewriteLinks({
-    versionsDir,
-    locales = LOCALES,
-    defaultLocale = DEFAULT_LOCALE,
-    ignored = [],
-}: Partial<RewriteLinksOptions> = {}) {
-    if (!versionsDir) {
-        throw new Error("rehypeRewriteLinks requires a versionsDir option");
-    }
-
+export function rehypeRewriteLinks({ versionsDir, locales, defaultLocale, ignored = [] }: RewriteLinksOptions) {
     const versionsRoot = path.resolve(versionsDir);
     const served = listResources([versionFiles()], { versionsDir: versionsRoot, ignored });
     const servedPaths = new Set(served.map((resource) => resource.urlPath));

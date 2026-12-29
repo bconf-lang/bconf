@@ -1,4 +1,4 @@
+// The module that the `bconfSite` plugin creates.
 declare module "virtual:bconf-site" {
-    const settings: import("../../src/lib/config.ts").SiteConfig;
-    export default settings;
+    export const siteConfig: import("./bconfSite.ts").SiteConfig;
 }

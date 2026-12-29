@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { SiteFiles } from "../config";
+import type { SiteFiles } from "../../../plugins/astro/bconfSite";
 import { getRepoRoot, listVersionFiles } from "../specs/source";
 import { resourceUrl } from "../urls";
 

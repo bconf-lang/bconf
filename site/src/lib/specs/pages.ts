@@ -44,7 +44,7 @@ function markdownPage(spec: Spec): SpecPage {
         label,
         url: specUrl(spec),
         title: titleOf(spec.lang, spec.version, spec.page, label),
-        sourcePath: `${getVersionsRepoPath(siteConfig)}/${spec.version}/${specPagePath(spec)}`,
+        sourcePath: `${getVersionsRepoPath(siteConfig)}/${spec.version}/${specPagePath(spec, siteConfig)}`,
         spec,
     };
 }
@@ -154,7 +154,7 @@ export function getPageMarkdownUrl(page: Pick<SpecPage, "kind" | "lang" | "versi
         return undefined;
     }
 
-    return versionFileUrl(page.version, specPagePath(page));
+    return versionFileUrl(page.version, specPagePath(page, siteConfig));
 }
 
 // The text of the version's bconf.abnf file, for a grammar page.

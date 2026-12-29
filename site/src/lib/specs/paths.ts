@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, LOCALES } from "../locale/locales";
+import type { SiteLocales } from "../../../plugins/astro/bconfSite";
 import { isDraftSpecVersion, isReleasedSpecVersion } from "./versions";
 
 export const ROOT_PAGE = "spec";
@@ -12,19 +12,11 @@ export type SpecMeta = {
     page: string;
 };
 
-export type SpecPathOptions = {
-    locales?: readonly string[];
-    defaultLocale?: string;
-};
-
 /**
  * Reads the version, language and page from a path relative to the versions folder, with or without `.md`, such as
  * `v0.5.2/spec.md` or `v0.5.2/fr/spec.md`. Returns undefined for any other path.
  */
-export function parseSpecPath(
-    relativePath: string,
-    { locales = LOCALES, defaultLocale = DEFAULT_LOCALE }: SpecPathOptions = {}
-): SpecMeta | undefined {
+export function parseSpecPath(relativePath: string, { locales, defaultLocale }: SiteLocales): SpecMeta | undefined {
     const parts = relativePath.split("/");
     const version = parts[0];
     if (!version || (!isDraftSpecVersion(version) && !isReleasedSpecVersion(version))) {
@@ -43,8 +35,11 @@ export function parseSpecPath(
 }
 
 /** The page's Markdown file path relative to its version folder, such as `spec.md` or `fr/spec.md`. */
-export function specPagePath(spec: Pick<SpecMeta, "lang" | "page">): string {
-    return spec.lang === DEFAULT_LOCALE ? `${spec.page}.md` : `${spec.lang}/${spec.page}.md`;
+export function specPagePath(
+    spec: Pick<SpecMeta, "lang" | "page">,
+    { defaultLocale }: Pick<SiteLocales, "defaultLocale">
+): string {
+    return spec.lang === defaultLocale ? `${spec.page}.md` : `${spec.lang}/${spec.page}.md`;
 }
 
 /**

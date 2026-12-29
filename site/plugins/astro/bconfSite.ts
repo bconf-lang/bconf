@@ -1,17 +1,17 @@
 import { statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { rehypeHeadingIds, unified } from "@astrojs/markdown-remark";
-import type { AstroIntegration } from "astro";
+import type { AstroConfig, AstroIntegration } from "astro";
 import { bconfThemes } from "../../src/lib/code/themes.ts";
-import type { SiteConfig, SitePage } from "../../src/lib/config.ts";
 import { format } from "../../src/lib/locale/format.ts";
-import { DEFAULT_LOCALE, LOCALES } from "../../src/lib/locale/locales.ts";
-import { getMessages } from "../../src/lib/locale/messages/index.ts";
+import { getMessages, hasMessages } from "../../src/lib/locale/messages/index.ts";
 import { loadBconfGrammar } from "../../src/lib/specs/source.ts";
 import { describeUnaccountedFiles } from "../../src/lib/specs/unaccounted.ts";
 import { rehypeCodeCopy } from "../rehype/codeCopy.ts";
 import { rehypeRewriteLinks } from "../rehype/rewriteLinks.ts";
 import { rehypeSelfLinkHeadings } from "../rehype/selfLinkHeadings.ts";
+
+export type SitePage = { page: string; subpages?: readonly string[] };
 
 export type BconfSiteOptions = {
     /** The URL of the repository, without a trailing slash. */
@@ -31,6 +31,19 @@ export type BconfSiteOptions = {
     ignored?: readonly string[];
 };
 
+/** The languages of the site, from Astro's `i18n` option. */
+export type SiteLocales = { locales: readonly string[]; defaultLocale: string };
+
+/** The settings that the site gets: the options, with the versions folder resolved, and the languages. */
+export type SiteConfig = Required<Omit<BconfSiteOptions, "versions">> &
+    SiteLocales & {
+        /** The absolute path of the folder that has one folder per version. */
+        versionsDir: string;
+    };
+
+/** The files that the site is built from. */
+export type SiteFiles = Pick<SiteConfig, "versionsDir" | "ignored">;
+
 const MODULE_ID = "virtual:bconf-site";
 const RESOLVED_MODULE_ID = `\0${MODULE_ID}`;
 
@@ -48,12 +61,34 @@ export function bconfSite({ repo, versions, pages, ignored = [] }: BconfSiteOpti
                     throw new Error(`The versions folder "${versions}" does not exist (${versionsDir})`);
                 }
 
-                const site: SiteConfig = { repo, versionsDir, pages, ignored };
+                const site: SiteConfig = { repo, versionsDir, pages, ignored, ...readLocales(config) };
                 checkFiles(site, command, logger);
                 updateConfig({ markdown: markdownConfig(site), vite: { plugins: [settingsModule(site)] } });
             },
         },
     };
+}
+
+// Reads the languages from Astro's `i18n` option.
+function readLocales({ i18n }: AstroConfig): SiteLocales {
+    if (!i18n) {
+        throw new Error("The site needs the `i18n` option in astro.config.mjs");
+    }
+
+    const locales = i18n.locales.map((locale) => {
+        if (typeof locale !== "string") {
+            throw new Error(
+                `The language "${locale.path}" in \`i18n.locales\` must be written as a code, such as "en"`
+            );
+        }
+        if (!hasMessages(locale)) {
+            throw new Error(
+                `The language "${locale}" in \`i18n.locales\` has no messages. Add site/src/lib/locale/messages/${locale}.ts.`
+            );
+        }
+        return locale;
+    });
+    return { locales, defaultLocale: i18n.defaultLocale };
 }
 
 // Fails the build when a page or resource is not accounted for. The dev server only warns, so a new page can be written
@@ -72,18 +107,20 @@ function checkFiles(site: SiteConfig, command: string, logger: { warn(message: s
     }
 }
 
-// The module that src/lib/config.ts reads the settings from.
+// The module that src/lib/config.ts reads the settings from. Its type is in virtual.d.ts.
 function settingsModule(site: SiteConfig) {
     return {
         name: MODULE_ID,
         resolveId: (id: string) => (id === MODULE_ID ? RESOLVED_MODULE_ID : undefined),
-        load: (id: string) => (id === RESOLVED_MODULE_ID ? `export default ${JSON.stringify(site)};` : undefined),
+        load: (id: string) =>
+            id === RESOLVED_MODULE_ID ? `export const siteConfig = ${JSON.stringify(site)};` : undefined,
     };
 }
 
 function markdownConfig(site: SiteConfig) {
     // Tells the rehype plugins which spec file, and so which language, they are working on.
-    const specFiles = { versionsDir: site.versionsDir, locales: LOCALES, defaultLocale: DEFAULT_LOCALE };
+    const { versionsDir, locales, defaultLocale } = site;
+    const specFiles = { versionsDir, locales, defaultLocale };
     return {
         processor: unified({
             rehypePlugins: [

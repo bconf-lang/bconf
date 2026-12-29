@@ -1,10 +1,12 @@
-import { DEFAULT_LOCALE, LOCALE_TABLE } from "../locales";
-import { en, type DeepPartial, type Messages } from "./en";
+import { en, type DeepPartial, type Messages, type Translation } from "./en";
 
-export type { Messages };
+export type { Messages, Translation };
 
-const registry: Record<string, DeepPartial<Messages>> = Object.fromEntries(
-    LOCALE_TABLE.map((locale) => [locale.code, locale.messages])
+// Every messages file, by language code. Only the languages in astro.config.mjs are part of the site.
+const translations = new Map(
+    Object.entries(
+        import.meta.glob<Translation>(["./*.ts", "!./index.ts", "!./*.test.ts"], { eager: true, import: "default" })
+    ).map(([path, translation]) => [path.slice("./".length, -".ts".length), translation])
 );
 const mergedCache = new Map<string, Messages>();
 
@@ -27,17 +29,21 @@ export function mergeMessages(base: Messages, override: DeepPartial<Messages>): 
     return merged as Messages;
 }
 
+export function hasMessages(lang: string): boolean {
+    return translations.has(lang);
+}
+
 /** The messages for a language, with any missing values filled in from English. */
 export function getMessages(lang: string | undefined): Messages {
-    if (!lang || lang === DEFAULT_LOCALE) {
+    if (!lang) {
         return en;
     }
     const cached = mergedCache.get(lang);
     if (cached) {
         return cached;
     }
-    const override = registry[lang];
-    if (!override) {
+    const override = translations.get(lang);
+    if (!override || override === en) {
         return en;
     }
     const merged = mergeMessages(en, override);

@@ -1,46 +1,40 @@
 import { matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LOCALE, LOCALES } from "../locale/locales";
 import { ignoredVersionGlobs, isIgnoredVersionPath, parseSpecPath, specPagePath } from "./paths";
+
+const site = { locales: ["en", "fr"], defaultLocale: "en" };
 
 describe("parseSpecPath", () => {
     it("parses paths with or without .md", () => {
-        expect(parseSpecPath("v0.5.2/spec")).toEqual({ version: "v0.5.2", lang: DEFAULT_LOCALE, page: "spec" });
-        expect(parseSpecPath("v0.5.2/spec.md")).toEqual({ version: "v0.5.2", lang: DEFAULT_LOCALE, page: "spec" });
-        expect(parseSpecPath("draft/types.md")).toEqual({ version: "draft", lang: DEFAULT_LOCALE, page: "types" });
+        expect(parseSpecPath("v0.5.2/spec", site)).toEqual({ version: "v0.5.2", lang: "en", page: "spec" });
+        expect(parseSpecPath("v0.5.2/spec.md", site)).toEqual({ version: "v0.5.2", lang: "en", page: "spec" });
+        expect(parseSpecPath("draft/types.md", site)).toEqual({ version: "draft", lang: "en", page: "types" });
     });
 
-    it("parses an explicit configured locale", () => {
-        const locale = LOCALES[0] ?? DEFAULT_LOCALE;
-        expect(parseSpecPath(`v0.5.2/${locale}/builtins.md`)).toEqual({
+    it("parses a language folder", () => {
+        expect(parseSpecPath("v0.5.2/fr/spec.md", site)).toEqual({ version: "v0.5.2", lang: "fr", page: "spec" });
+        expect(parseSpecPath("v0.5.2/en/builtins.md", site)).toEqual({
             version: "v0.5.2",
-            lang: locale,
+            lang: "en",
             page: "builtins",
         });
     });
 
-    it("accepts plugin locale options", () => {
-        expect(parseSpecPath("v0.5.2/fr/spec.md", { locales: ["en", "fr"], defaultLocale: "en" })).toEqual({
-            version: "v0.5.2",
-            lang: "fr",
-            page: "spec",
-        });
-    });
-
     it("rejects invalid versions, locales and shapes", () => {
-        expect(parseSpecPath("0.5.2/spec")).toBeUndefined();
-        expect(parseSpecPath("latest/spec")).toBeUndefined();
-        expect(parseSpecPath("v0.5.2/fr/spec")).toBeUndefined();
-        expect(parseSpecPath("v0.5.2")).toBeUndefined();
-        expect(parseSpecPath("v0.5.2/en/spec/extra")).toBeUndefined();
-        expect(parseSpecPath("outside.md")).toBeUndefined();
+        expect(parseSpecPath("0.5.2/spec", site)).toBeUndefined();
+        expect(parseSpecPath("latest/spec", site)).toBeUndefined();
+        expect(parseSpecPath("v0.5.2/de/spec", site)).toBeUndefined();
+        expect(parseSpecPath("v0.5.2", site)).toBeUndefined();
+        expect(parseSpecPath("v0.5.2/en/spec/extra", site)).toBeUndefined();
+        expect(parseSpecPath("outside.md", site)).toBeUndefined();
     });
 });
 
 describe("specPagePath", () => {
     it("omits the default language folder and keeps other languages", () => {
-        expect(specPagePath({ lang: DEFAULT_LOCALE, page: "spec" })).toBe("spec.md");
-        expect(specPagePath({ lang: "fr", page: "spec" })).toBe("fr/spec.md");
+        expect(specPagePath({ lang: "en", page: "spec" }, site)).toBe("spec.md");
+        expect(specPagePath({ lang: "fr", page: "spec" }, site)).toBe("fr/spec.md");
+        expect(specPagePath({ lang: "fr", page: "spec" }, { defaultLocale: "fr" })).toBe("spec.md");
     });
 });
 

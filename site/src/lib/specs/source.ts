@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import type { SiteFiles } from "../config";
+import type { SiteFiles } from "../../../plugins/astro/bconfSite";
 import { isIgnoredVersionPath, TEXTMATE_GRAMMAR_FILE } from "./paths";
 import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
 

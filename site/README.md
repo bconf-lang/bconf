@@ -20,7 +20,9 @@ CI runs `pnpm check` and `pnpm build` from [`check.yaml`](../.github/workflows/c
 
 The repository URL, the versions folder, the pages with their order and subpages, and the ignored files are options of the `bconfSite` plugin in [`astro.config.mjs`](./astro.config.mjs). The plugin ([`plugins/astro/bconfSite.ts`](./plugins/astro/bconfSite.ts)) also sets up Markdown and highlighting, because both depend on the spec files, and [checks](#files-that-are-not-accounted-for) that no file is forgotten.
 
-Pages, components, and `src/content.config.ts` read the settings from `siteConfig` in [`src/lib/config.ts`](./src/lib/config.ts), which gets them from the plugin through the virtual module `virtual:bconf-site`. The plugin itself and the code it calls, such as the rehype plugins and `src/lib/specs/source.ts`, run before that module exists. They take the settings as an argument and must not import `siteConfig`.
+The languages are the `locales` and `defaultLocale` of Astro's own `i18n` option, which the plugin reads.
+
+Pages, components, and `src/content.config.ts` read all of these from `siteConfig` in [`src/lib/config.ts`](./src/lib/config.ts), which gets them from the plugin through the virtual module `virtual:bconf-site`. The plugin itself and the code it calls, such as the rehype plugins and `src/lib/specs/source.ts`, run before that module exists. They take the settings as an argument and must not import `siteConfig`.
 
 ## Spec content
 
@@ -86,8 +88,8 @@ To keep a file or folder in `versions/` out of the site, add it to `ignored` in 
 
 ### Add a language
 
-1. Add `src/lib/locale/messages/<lang>.ts` exporting a partial copy of English, such as `export const fr: DeepPartial<Messages> = { ... };` (import the types from [`en.ts`](./src/lib/locale/messages/en.ts)).
-2. Add a row to `LOCALE_TABLE` in [`src/lib/locale/locales.ts`](./src/lib/locale/locales.ts) with `code`, `label`, `ogLocale` and `messages` (the imported object). That one table registers the messages, locale list, labels, Open Graph locales and Astro i18n locales.
+1. Add `src/lib/locale/messages/<lang>.ts`, named after the language code, with a partial copy of English as its default export: `export default { language: { name: "Français", ogLocale: "fr_FR" }, ... } satisfies Translation;` (import the type from [`en.ts`](./src/lib/locale/messages/en.ts)). `name` and `ogLocale` are required, and everything else falls back to English.
+2. Add the code to `i18n.locales` in [`astro.config.mjs`](./astro.config.mjs). The build fails if a language there has no messages file. A messages file of a language that is not listed is not used.
 3. Optional: add translated spec files at `versions/<version>/<lang>/<page>.md` plus their `specPages` labels in the language's message file. Site pages for a language without translated spec pages fall back to the default language's spec (`getSpecLanguage` in [`src/lib/specs/entries.ts`](./src/lib/specs/entries.ts)), and the language switcher only lists languages that have at least one spec page.
 
 ## Styling
