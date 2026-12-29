@@ -253,12 +253,12 @@ debug = bool(env("DEBUG", "false"))
             {
                 file: "app.bconf",
                 code: `$Port = @type int : { min = 1; max = 65535 }
-$Server = @type block : {
+$Server = @type {
     host = @type string
     port ?= $Port
     tls ?= @type boolean
 }
-@schema block : { name = @type string; server = $Server }
+@schema { name = @type string; server = $Server }
 name = "api"
 server = { host = "0.0.0.0"; port = 8080; tls = true }`,
             },
