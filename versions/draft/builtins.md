@@ -195,23 +195,24 @@ $cfg = { host = "localhost" }
 
 ### @type
 
-Syntax: `@type <type> [: layout]`
+Syntax: `@type <type> [: details] [: contents]`
 
 Returns: `block`
 
-Returns the type data of a type, which describes what a value can be. This directive is defined in [types.md](./types.md#type).
+Returns the type data of a type, which describes what a value can be. With contents but no details, `::` is written between the type and the contents. This directive is defined in [types.md](./types.md#type).
 
 ```bconf
 $Port = @type int : { min = 1; max = 65535 }
 
-$Server = @type block : {
+$Server = @type {
     host = @type string
-    port ?= $Port             // Can be left out
-    mode = ("dev" | "prod")   // One of these two strings
-    tags = [...@type string]  // Any number of strings
+    port ?= $Port                     // Can be left out
+    mode = ("dev" | "prod")           // One of these two strings
+    tags = @type array :: string      // Any number of strings
+    labels ?= @type block :: string   // Any keys, with strings as values
 }
 
-// Expands $Port, so `min` is still 1.
+// Builds on $Port, so `min` is still 1.
 $LowPort = @type $Port : { max = 1024 }
 
 // The result is plain data.
@@ -220,17 +221,17 @@ min_port = $LowPort.min  // 1
 
 ### @schema
 
-Syntax: `@schema <type> [: layout] [options: block]`
+Syntax: `@schema <type> [: details] [: contents]`
 
 Returns: `void`
 
 Requires the block it is written in to match a type. This directive is defined in [types.md](./types.md#schema).
 
 ```bconf
-$Server = @type block : { host = @type string; port ?= @type int }
+$Server = @type { host = @type string; port ?= @type int }
 
 // The whole file must match.
-@schema block : { server = $Server }
+@schema { server = $Server }
 
 server = {
     host = "localhost"
@@ -243,7 +244,7 @@ server.port = "8080"
 
 ### @declare
 
-Syntax: `@declare <kind> : <layout>`
+Syntax: `@declare <kind> <name> [: details] [: contents]`
 
 Returns: `void`
 
@@ -251,18 +252,13 @@ Declares a custom modifier or directive that the application provides, so that t
 
 ```bconf
 // Describes a custom modifier that is called as: secret("db/password")
-@declare modifier : {
-    name = "secret"
+@declare modifier secret : {
     params = [{ name = "path"; type = @type string }]
     returns = @type string
 }
 
 // Describes a custom directive that is called as: @deny ssh ftp
-@declare directive : {
-    name = "deny"
-    rest = { name = "service"; type = @type word }
-    returns = @type void
-}
+@declare directive deny : { returns = @type void } : word
 ```
 
 ---
