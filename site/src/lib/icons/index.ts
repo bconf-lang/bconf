@@ -1,4 +1,5 @@
 export { default as ArrowUpIcon } from "./arrow-up.astro";
+export { default as ArrowUpRightIcon } from "./arrow-up-right.astro";
 export { default as ArrowRightIcon } from "./arrow-right.astro";
 export { default as ChevronDownIcon } from "./chevron-down.astro";
 export { default as ChevronRightIcon } from "./chevron-right.astro";

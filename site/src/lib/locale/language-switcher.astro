@@ -11,10 +11,12 @@ type Props = {
     page?: SpecPage;
     allPages?: SpecPage[];
     surface?: "page" | "accent";
+    // `code` only shows the language code, such as "EN". `name` shows the whole name, and its menu opens to the right.
+    variant?: "code" | "name";
     class?: string;
 };
 
-const { page: spec, allPages, surface = "page", class: className } = Astro.props;
+const { page: spec, allPages, surface = "page", variant = "code", class: className } = Astro.props;
 const specs = allPages ?? (await getAllPages());
 const currLang = spec?.lang ?? Astro.currentLocale ?? DEFAULT_LOCALE;
 const langs = getLanguagesWithSpecs(specs);
@@ -27,12 +29,15 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
     class:list={["group/language relative inline-flex shrink-0", className]}
     data-language-switcher
     data-surface={surface}
+    data-variant={variant}
     data-tooltip-host
 >
     <button
         type="button"
         class:list={[
-            "focus-ring inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-[9px] transition-colors",
+            "focus-ring inline-flex h-9 shrink-0 items-center justify-center rounded-md border-0 bg-transparent transition-colors",
+            // The name lines up with the rows above it in the sidebar.
+            variant === "name" ? "gap-2.5 px-2" : "gap-1.5 px-[9px]",
             surface === "accent"
                 ? "accent-bar-control"
                 : "text-muted hover:bg-fill hover:text-fg aria-expanded:bg-fill aria-expanded:text-fg",
@@ -41,14 +46,22 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
         aria-label={triggerLabel}
         data-language-trigger
     >
-        <LanguagesIcon size={18} aria-hidden="true" />
-        <span class="text-[13px] leading-[18px] font-semibold tracking-[0.02em]" aria-hidden="true">
-            {currLang.toUpperCase()}
-        </span>
+        <LanguagesIcon size={variant === "name" ? 16 : 18} aria-hidden="true" />
+        {variant === "name" ? (
+            <span class="text-sm font-medium" lang={currLang} aria-hidden="true">
+                {LOCALE_LABELS[currLang] ?? currLang}
+            </span>
+        ) : (
+            <span class="text-[13px] leading-[18px] font-semibold tracking-[0.02em]" aria-hidden="true">
+                {currLang.toUpperCase()}
+            </span>
+        )}
     </button>
-    <span class="control-tooltip lang-tooltip" aria-hidden="true" data-language-tooltip>
-        {triggerLabel}
-    </span>
+    {variant === "code" && (
+        <span class="control-tooltip lang-tooltip" aria-hidden="true" data-language-tooltip>
+            {triggerLabel}
+        </span>
+    )}
     <div
         class="lang-menu border-line bg-raised text-fg shadow-overlay rounded-lg border p-1 text-left"
         data-state="closed"
@@ -114,6 +127,11 @@ const triggerLabel = format(messages.language.trigger, { name: LOCALE_LABELS[cur
         z-index: 40;
         width: 228px;
         max-width: calc(100vw - 16px);
+    }
+
+    [data-variant="name"] .lang-menu {
+        right: auto;
+        left: 0;
     }
 
     .lang-menu[data-state="closed"] {

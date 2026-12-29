@@ -1,9 +1,14 @@
 ---
-import SiteControls from "@lib/components/site-controls.astro";
 import { SearchTrigger } from "@lib/components/search";
-import { getMessages } from "@lib/locale";
+import { siteConfig } from "@lib/config";
+import { ArrowUpRightIcon, GithubIcon, PlayIcon } from "@lib/icons";
+import { getMessages, LanguageSwitcher } from "@lib/locale";
+import { REPO_URL } from "@lib/repo";
 import type { SpecPage } from "@lib/specs/pages";
+import { ThemeSwitcher } from "@lib/theme";
+import { playgroundUrl } from "@lib/urls";
 import ActionBar from "./action-bar.astro";
+import ActionRow from "./sidebar/action-row.astro";
 import Pages from "./sidebar/pages.astro";
 import ResourcesPopover from "./sidebar/resources-popover.astro";
 
@@ -22,8 +27,8 @@ const messages = getMessages(spec.lang);
 
 <!--
     Navigation sidebar on desktop; below xl it is the 320px pages sheet that slides in from the left over a scrim. The
-    width is fixed so the page does not shift with long or bold labels. The popover is positioned in the bottom bar so
-    it can open upward over the page list and overhang into the article.
+    width is fixed so the page does not shift with long or bold labels. Links that are not pages of the spec stay at
+    the bottom, above the settings. The resources open upward over the page list and overhang into the article.
 -->
 <aside
     id="sidebar"
@@ -39,8 +44,27 @@ const messages = getMessages(spec.lang);
     <div class="min-h-0 flex-1 overflow-y-auto">
         <Pages current={spec} pages={versionPages} />
     </div>
-    <div class="border-line mt-auto flex shrink-0 items-center justify-between gap-2 border-t px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] xl:pb-2">
-        <ResourcesPopover version={spec.version} lang={spec.lang} pages={versionPages} />
-        <SiteControls page={spec} allPages={allPages} gap="tight" />
+    <ul class="border-line flex shrink-0 flex-col gap-0.5 border-t px-4 py-2">
+        <li>
+            <ActionRow as="a" href={playgroundUrl(Astro.currentLocale ?? spec.lang)}>
+                <PlayIcon slot="icon" size={16} aria-hidden="true" />
+                {messages.header.playground}
+                <Fragment slot="end">{siteConfig.playground.version}</Fragment>
+            </ActionRow>
+        </li>
+        <li>
+            <ResourcesPopover version={spec.version} lang={spec.lang} pages={versionPages} />
+        </li>
+        <li>
+            <ActionRow as="a" href={REPO_URL}>
+                <GithubIcon slot="icon" size={16} aria-hidden="true" />
+                {messages.footer.links.github}
+                <ArrowUpRightIcon slot="end" size={14} aria-hidden="true" />
+            </ActionRow>
+        </li>
+    </ul>
+    <div class="border-line flex shrink-0 items-center justify-between gap-2 border-t px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] xl:pb-2">
+        <LanguageSwitcher page={spec} allPages={allPages} variant="name" />
+        <ThemeSwitcher />
     </div>
 </aside>

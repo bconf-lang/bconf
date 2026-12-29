@@ -1,10 +1,10 @@
 ---
-import IconButton from "@lib/components/icon-button.astro";
 import ResourceRow from "@lib/components/resource-row.astro";
-import { PackageIcon } from "@lib/icons";
+import { ChevronUpIcon, PackageIcon } from "@lib/icons";
 import { format, getMessages } from "@lib/locale";
 import { getSidebarResourceGroups } from "@lib/resources";
 import type { SpecPage } from "@lib/specs/pages";
+import ActionRow from "./action-row.astro";
 
 type Props = {
     version: string;
@@ -18,19 +18,19 @@ const groups = getSidebarResourceGroups(version, lang, pages);
 const subtitle = format(messages.spec.resources.subtitle, { version });
 ---
 
-<div class="relative flex" data-resources-popover>
-    <span class="inline-flex" title={messages.common.resources}>
-        <IconButton label={messages.common.resources} aria-controls="resources-popover" data-resources-trigger>
-            <PackageIcon size={20} aria-hidden="true" />
-        </IconButton>
-    </span>
+<div class="relative" data-resources-popover>
+    <ActionRow as="button" type="button" aria-controls="resources-popover" data-resources-trigger>
+        <PackageIcon slot="icon" size={16} aria-hidden="true" />
+        {messages.common.resources}
+        <ChevronUpIcon slot="end" size={14} aria-hidden="true" />
+    </ActionRow>
     <div
         id="resources-popover"
         data-resources-panel
         data-state="closed"
         role="region"
         aria-labelledby="resources-popover-title"
-        class="border-line bg-raised shadow-overlay absolute bottom-[calc(100%+8px)] -left-2 z-30 max-h-[calc(100dvh-6rem)] w-[308px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-lg border p-1 data-[state=closed]:hidden"
+        class="border-line bg-raised shadow-overlay absolute bottom-[calc(100%+8px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[308px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-lg border p-1 data-[state=closed]:hidden"
     >
         <div class="border-line mb-0.5 border-b px-2 pt-2 pb-[7px]">
             <h3 id="resources-popover-title" class="text-fg text-ui leading-5 font-semibold tracking-[-0.01em]">

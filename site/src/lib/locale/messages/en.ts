@@ -261,8 +261,6 @@ export const en = {
         // `{link}` is the version of bconfjs, such as "bconfjs v0.4.0".
         implementation:
             "It runs on {link}, a JavaScript implementation of bconf that you can use in your own projects.",
-        // Next to the link in the sidebar of the spec.
-        runs: "runs {version}",
         example: "Example",
         chooseExample: "Choose an example",
         examples: {
