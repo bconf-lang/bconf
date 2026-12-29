@@ -1,0 +1,20 @@
+# Checks that every case in the test suites is complete. It does not evaluate any bconf.
+name: Check tests
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: lts/*
+            - run: node scripts/check-tests.mjs
