@@ -4,6 +4,7 @@ import type { HTMLAttributes } from "astro/types";
 import CodeCopy from "./code/code-copy.astro";
 import CodeCopyButton from "./code/code-copy-button.astro";
 import { bconfThemes } from "@lib/code/themes";
+import { siteConfig } from "@lib/config";
 import { DEFAULT_LOCALE } from "@lib/locale/locales";
 import { loadBconfGrammar } from "@lib/specs/source";
 
@@ -15,7 +16,7 @@ type Props = Omit<HTMLAttributes<"pre">, "code"> & {
 
 const { code, class: className, lang: langProp, ...rest } = Astro.props;
 const lang = langProp ?? Astro.currentLocale ?? DEFAULT_LOCALE;
-const bconfLang = loadBconfGrammar();
+const bconfLang = loadBconfGrammar(siteConfig);
 
 const classes = ["overflow-x-auto", className].filter(Boolean).join(" ");
 ---

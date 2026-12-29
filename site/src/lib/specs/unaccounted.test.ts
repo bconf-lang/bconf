@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { siteConfig } from "../config";
 import { describeUnaccountedFiles, findUnaccountedFiles, formatUnaccountedFiles } from "./unaccounted";
 
 const accountedFor = {
@@ -54,12 +55,12 @@ describe("formatUnaccountedFiles", () => {
         const message = formatUnaccountedFiles(findUnaccountedFiles(["draft/new.md"], [], accountedFor));
         expect(message).toContain("1 file is not accounted for.");
         expect(message).toContain("  - versions/draft/new.md\n  Add them to specPages");
-        expect(message).toContain("IGNORED_VERSION_PATHS");
+        expect(message).toContain("`ignored` in site/astro.config.mjs");
     });
 });
 
 describe("describeUnaccountedFiles", () => {
     it("finds nothing in this repository", () => {
-        expect(describeUnaccountedFiles()).toBeUndefined();
+        expect(describeUnaccountedFiles(siteConfig)).toBeUndefined();
     });
 });

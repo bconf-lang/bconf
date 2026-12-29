@@ -9,7 +9,10 @@ import type { HastFile, HastNode } from "./types.ts";
 
 const ABSOLUTE_URL_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 
-type RewriteLinksOptions = SpecFileOptions;
+type RewriteLinksOptions = SpecFileOptions & {
+    // Files and folders in the versions folder that are not part of the site.
+    ignored?: readonly string[];
+};
 
 function isFile(filePath: string): boolean {
     return existsSync(filePath) && statSync(filePath).isFile();
@@ -23,13 +26,15 @@ export function rehypeRewriteLinks({
     versionsDir,
     locales = LOCALES,
     defaultLocale = DEFAULT_LOCALE,
+    ignored = [],
 }: Partial<RewriteLinksOptions> = {}) {
     if (!versionsDir) {
         throw new Error("rehypeRewriteLinks requires a versionsDir option");
     }
 
     const versionsRoot = path.resolve(versionsDir);
-    const servedPaths = new Set(listResources([versionFiles(versionsRoot)]).map((resource) => resource.urlPath));
+    const served = listResources([versionFiles()], { versionsDir: versionsRoot, ignored });
+    const servedPaths = new Set(served.map((resource) => resource.urlPath));
 
     function rewriteHref(href: string, filePath: string): string {
         if (!isRelativeHref(href)) {

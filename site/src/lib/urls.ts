@@ -1,4 +1,3 @@
-import { REPO_URL } from "./config";
 import { ROOT_PAGE, type SpecMeta } from "./specs/paths";
 
 export function absoluteUrl(path: string, site: URL | undefined): string {
@@ -27,12 +26,4 @@ export function resourceUrl(path: string): string {
 
 export function versionFileUrl(version: string, path: string): string {
     return resourceUrl(`${version}/${path}`);
-}
-
-export function repoFileUrl(repoPath: string): string {
-    return `${REPO_URL}/blob/main/${repoPath}`;
-}
-
-export function repoEditUrl(repoPath: string): string {
-    return `${REPO_URL}/edit/main/${repoPath}`;
 }

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { SiteFiles } from "../config";
 import { getRepoRoot, listVersionFiles } from "../specs/source";
 import { resourceUrl } from "../urls";
 
@@ -17,10 +18,13 @@ type ServedFile = {
 
 // Where served files come from. `file` and `folder` sources also say which URL path they serve, so a general
 // resource can list them (see sources.ts).
-export type ResourceSource = { kind: "version-files"; files(): ServedFile[] } | FileSource | FolderSource;
+export type ResourceSource =
+    | { kind: "version-files"; files(site: SiteFiles): ServedFile[] }
+    | FileSource
+    | FolderSource;
 
-export type FileSource = { kind: "file"; urlPath: string; files(): ServedFile[] };
-export type FolderSource = { kind: "folder"; urlPath: string; files(): ServedFile[] };
+export type FileSource = { kind: "file"; urlPath: string; files(site: SiteFiles): ServedFile[] };
+export type FolderSource = { kind: "folder"; urlPath: string; files(site: SiteFiles): ServedFile[] };
 
 // A path segment matching any of these patterns is not served. Extend this list to ignore more files or folders.
 const IGNORE_PATTERNS: readonly RegExp[] = [/^\./];
@@ -36,11 +40,11 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 // Serves every file in every version folder under `versions/`, except the ignored ones, at `/resources/<version>/<path>`.
-export function versionFiles(versionsDir?: string): ResourceSource {
+export function versionFiles(): ResourceSource {
     return {
         kind: "version-files",
-        files: () =>
-            listVersionFiles(versionsDir).map((file) => ({
+        files: (site) =>
+            listVersionFiles(site).map((file) => ({
                 urlPath: `${file.version}/${file.path}`,
                 filePath: file.filePath,
             })),
@@ -53,7 +57,7 @@ export function file(repoPath: string, urlPath = repoPath): FileSource {
     return {
         kind: "file",
         urlPath,
-        files: () => [{ urlPath, filePath: join(getRepoRoot(), repoPath) }],
+        files: (site) => [{ urlPath, filePath: join(getRepoRoot(site), repoPath) }],
     };
 }
 
@@ -62,8 +66,8 @@ export function folder(repoPath: string): FolderSource {
     return {
         kind: "folder",
         urlPath: repoPath,
-        files: () => {
-            const root = join(getRepoRoot(), repoPath);
+        files: (site) => {
+            const root = join(getRepoRoot(site), repoPath);
             const files: ServedFile[] = [];
 
             function walk(dir: string, prefix: string): void {
@@ -101,11 +105,11 @@ function isIgnored(urlPath: string): boolean {
 }
 
 // Every file the given sources serve under `/resources/`. The site's sources are in sources.ts.
-export function listResources(sources: readonly ResourceSource[]): ResourceFile[] {
+export function listResources(sources: readonly ResourceSource[], site: SiteFiles): ResourceFile[] {
     const resources = new Map<string, ResourceFile>();
 
     for (const source of sources) {
-        for (const file of source.files()) {
+        for (const file of source.files(site)) {
             if (isIgnored(file.urlPath)) {
                 continue;
             }

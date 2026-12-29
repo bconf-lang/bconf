@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { siteConfig } from "../config";
 import { getMessages } from "../locale/messages";
 import type { SpecPage } from "./pages";
 import { getRepoRoot, getVersionsRepoPath } from "./source";
@@ -7,7 +8,7 @@ import { isDraftSpecVersion } from "./versions";
 // Dates are ISO 8601 strings with the offset git recorded, such as "2026-12-14T21:03:11-05:00". They are shown as the
 // calendar date in that offset, so a release does not move to another day depending on where the site is built.
 
-const repoRoot = getRepoRoot();
+const repoRoot = getRepoRoot(siteConfig);
 
 const releaseDateCache = new Map<string, string | undefined>();
 const lastUpdatedCache = new Map<string, string | undefined>();
@@ -77,7 +78,7 @@ export function getVersionLastUpdated(version: string): string | undefined {
         return versionLastUpdatedCache.get(version);
     }
 
-    const versionPath = `${getVersionsRepoPath()}/${version}/`;
+    const versionPath = `${getVersionsRepoPath(siteConfig)}/${version}/`;
     const output = git(["log", "-1", "--format=%aI", "--", versionPath]);
     if (output !== undefined && !output) {
         warnOnce(new Error(`no git history for ${versionPath}`));

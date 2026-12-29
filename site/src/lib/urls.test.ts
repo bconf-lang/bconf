@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-    absoluteUrl,
-    homeUrl,
-    repoEditUrl,
-    repoFileUrl,
-    resourceUrl,
-    specUrl,
-    specsIndexUrl,
-    versionFileUrl,
-} from "./urls";
+import { absoluteUrl, homeUrl, resourceUrl, specUrl, specsIndexUrl, versionFileUrl } from "./urls";
 
 describe("urls", () => {
     it("builds absolute URLs from a path and site URL", () => {
@@ -36,14 +27,5 @@ describe("urls", () => {
         expect(resourceUrl("logos/bconf.svg")).toBe("/resources/logos/bconf.svg");
         expect(versionFileUrl("v0.5.2", "bconf.abnf")).toBe("/resources/v0.5.2/bconf.abnf");
         expect(versionFileUrl("draft", "fr/spec.md")).toBe("/resources/draft/fr/spec.md");
-    });
-
-    it("builds GitHub file URLs", () => {
-        expect(repoFileUrl("versions/draft/spec.md")).toBe(
-            "https://github.com/bconf-lang/bconf/blob/main/versions/draft/spec.md"
-        );
-        expect(repoEditUrl("versions/draft/spec.md")).toBe(
-            "https://github.com/bconf-lang/bconf/edit/main/versions/draft/spec.md"
-        );
     });
 });

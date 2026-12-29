@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { siteConfig } from "../config";
 import { listVersionFiles } from "./source";
 
 describe("listVersionFiles", () => {
@@ -23,7 +24,7 @@ describe("listVersionFiles", () => {
         mkdirSync(join(tempDir, "draft"));
         writeFileSync(join(tempDir, "draft", "types.md"), "# types\n");
 
-        expect(listVersionFiles(tempDir)).toEqual([
+        expect(listVersionFiles({ versionsDir: tempDir, ignored: [] })).toEqual([
             {
                 version: "draft",
                 path: "types.md",
@@ -60,7 +61,7 @@ describe("listVersionFiles", () => {
         mkdirSync(join(tempDir, ".git"));
         writeFileSync(join(tempDir, ".git", "HEAD"), "ref: refs/heads/main\n");
 
-        expect(listVersionFiles(tempDir)).toEqual([
+        expect(listVersionFiles({ versionsDir: tempDir, ignored: [] })).toEqual([
             {
                 version: "v0.6.0",
                 path: "spec.md",
@@ -78,20 +79,22 @@ describe("listVersionFiles", () => {
         writeFileSync(join(tempDir, "draft", "notes.md"), "# notes\n");
         writeFileSync(join(tempDir, "draft", "examples", "a.bconf"), "a = 1\n");
 
-        const paths = listVersionFiles(tempDir, ["notes.md", "draft/examples", "drafts"]).map((file) => file.path);
+        const paths = listVersionFiles({ versionsDir: tempDir, ignored: ["notes.md", "draft/examples", "drafts"] }).map(
+            (file) => file.path
+        );
         expect(paths).toEqual(["spec.md"]);
     });
 
     it("throws for a folder whose name is not a version", () => {
         tempDir = mkdtempSync(join(tmpdir(), "bconf-versions-"));
         mkdirSync(join(tempDir, "latest"));
-        expect(() => listVersionFiles(tempDir!)).toThrow(
+        expect(() => listVersionFiles({ versionsDir: tempDir!, ignored: [] })).toThrow(
             'Spec folder "versions/latest" must be named "draft" or "v<major>.<minor>.<patch>"'
         );
     });
 
     it("finds this repository's spec markdown files and assets", () => {
-        const files = listVersionFiles();
+        const files = listVersionFiles(siteConfig);
         expect(files).toContainEqual(expect.objectContaining({ version: "v0.6.0", path: "spec.md", kind: "markdown" }));
         expect(files).toContainEqual(
             expect.objectContaining({ version: "v0.6.0", path: "types.md", kind: "markdown" })

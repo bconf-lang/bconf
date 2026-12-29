@@ -1,10 +1,10 @@
 import { readdirSync } from "node:fs";
-import { SPEC_PAGES } from "../config";
+import type { SiteConfig } from "../config";
 import { getMessages } from "../locale/messages";
-import { hasResourceContentType } from "../resources/catalog";
-import { getResources } from "../resources/sources";
+import { hasResourceContentType, listResources } from "../resources/catalog";
+import { RESOURCE_SOURCES } from "../resources/sources";
 import { isIgnoredVersionPath, parseSpecPath } from "./paths";
-import { getVersionsDir, listVersionFiles } from "./source";
+import { listVersionFiles } from "./source";
 
 // Files that share one problem, and how to solve it.
 export type UnaccountedGroup = {
@@ -19,10 +19,10 @@ export type AccountedFor = {
     fileLabels: Readonly<Record<string, string>>;
 };
 
-function siteAccountsFor(): AccountedFor {
+function accountedForBy({ pages }: SiteConfig): AccountedFor {
     const messages = getMessages(undefined);
     return {
-        pages: SPEC_PAGES.flatMap(({ page, subpages = [] }) => [page, ...subpages]),
+        pages: pages.flatMap(({ page, subpages = [] }) => [page, ...subpages]),
         pageLabels: messages.specPages,
         fileLabels: messages.resources.versionFiles,
     };
@@ -33,7 +33,7 @@ function siteAccountsFor(): AccountedFor {
 export function findUnaccountedFiles(
     versionPaths: readonly string[],
     servedPaths: readonly string[],
-    { pages, pageLabels, fileLabels }: AccountedFor = siteAccountsFor()
+    { pages, pageLabels, fileLabels }: AccountedFor
 ): UnaccountedGroup[] {
     const misplaced: string[] = [];
     const unordered: string[] = [];
@@ -72,7 +72,7 @@ export function findUnaccountedFiles(
         },
         {
             problem: "Pages with no place in the navigation",
-            fix: "Add them to SPEC_PAGES in site/src/lib/config.ts.",
+            fix: "Add them to `pages` in site/astro.config.mjs.",
             files: unordered,
         },
         {
@@ -100,20 +100,23 @@ export function formatUnaccountedFiles(groups: readonly UnaccountedGroup[]): str
         ...groups.map(({ problem, fix, files }) =>
             [`${problem}:`, ...files.map((file) => `  - ${file}`), `  ${fix}`].join("\n")
         ),
-        "To leave a file in versions/ out of the site, add it to IGNORED_VERSION_PATHS in site/src/lib/config.ts.",
+        "To leave a file in versions/ out of the site, add it to `ignored` in site/astro.config.mjs.",
     ].join("\n\n");
 }
 
 // The message for the files in this repository that are not accounted for, or undefined if there are none.
-export function describeUnaccountedFiles(): string | undefined {
+export function describeUnaccountedFiles(site: SiteConfig): string | undefined {
     // Files next to the version folders belong to no version, so `listVersionFiles` leaves them out.
-    const looseFiles = readdirSync(getVersionsDir(), { withFileTypes: true })
-        .filter((entry) => entry.isFile() && !entry.name.startsWith(".") && !isIgnoredVersionPath(entry.name))
+    const looseFiles = readdirSync(site.versionsDir, { withFileTypes: true })
+        .filter(
+            (entry) => entry.isFile() && !entry.name.startsWith(".") && !isIgnoredVersionPath(entry.name, site.ignored)
+        )
         .map((entry) => entry.name);
-    const versionPaths = listVersionFiles().map((file) => `${file.version}/${file.path}`);
+    const versionPaths = listVersionFiles(site).map((file) => `${file.version}/${file.path}`);
     const groups = findUnaccountedFiles(
         [...looseFiles, ...versionPaths],
-        getResources().map((resource) => resource.urlPath)
+        listResources(RESOURCE_SOURCES, site).map((resource) => resource.urlPath),
+        accountedForBy(site)
     );
     return groups.length > 0 ? formatUnaccountedFiles(groups) : undefined;
 }

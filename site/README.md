@@ -16,16 +16,22 @@ pnpm preview     # preview the built site
 
 CI runs `pnpm check` and `pnpm build` from [`check.yaml`](../.github/workflows/check.yaml).
 
+## Site settings
+
+The repository URL, the versions folder, the pages with their order and subpages, and the ignored files are options of the `bconfSite` plugin in [`astro.config.mjs`](./astro.config.mjs). The plugin ([`plugins/astro/bconfSite.ts`](./plugins/astro/bconfSite.ts)) also sets up Markdown and highlighting, because both depend on the spec files, and [checks](#files-that-are-not-accounted-for) that no file is forgotten.
+
+Pages, components, and `src/content.config.ts` read the settings from `siteConfig` in [`src/lib/config.ts`](./src/lib/config.ts), which gets them from the plugin through the virtual module `virtual:bconf-site`. The plugin itself and the code it calls, such as the rehype plugins and `src/lib/specs/source.ts`, run before that module exists. They take the settings as an argument and must not import `siteConfig`.
+
 ## Spec content
 
-The specification Markdown lives outside the site, in the repository's [`versions/`](../versions) directory. [`src/content.config.ts`](./src/content.config.ts) loads it as the `specs` content collection through a glob loader over `SPECS_BASE` (defined in [`src/lib/config.ts`](./src/lib/config.ts)).
+The specification Markdown lives outside the site, in the repository's [`versions/`](../versions) directory. [`src/content.config.ts`](./src/content.config.ts) loads it as the `specs` content collection through a glob loader over the `versions` folder from the [site settings](#site-settings).
 
 - [`src/lib/specs/paths.ts`](./src/lib/specs/paths.ts) parses paths relative to `versions/` into a version, language and page (`parseSpecPath`), maps them back to file paths (`specPagePath`), and defines the reserved names (`spec` root page, `grammar` page, `bconf.abnf` and `bconf.tmLanguage.json`).
-- [`src/lib/specs/source.ts`](./src/lib/specs/source.ts) reads the filesystem: it lists every file in every version folder, skips hidden files and the ones in `IGNORED_VERSION_PATHS`, rejects version folders that are not `draft` or `v<major>.<minor>.<patch>`, and finds the Shiki grammar.
-- [`src/lib/specs/pages.ts`](./src/lib/specs/pages.ts) builds the pages for the site: one Markdown page per `.md` file, plus a grammar page for each version that has `bconf.abnf`. Page labels come from the `specPages` message group and page order and subpages from `SPEC_PAGES` in [`src/lib/config.ts`](./src/lib/config.ts).
+- [`src/lib/specs/source.ts`](./src/lib/specs/source.ts) reads the filesystem: it lists every file in every version folder, skips hidden files and the ones in `ignored`, rejects version folders that are not `draft` or `v<major>.<minor>.<patch>`, and finds the Shiki grammar.
+- [`src/lib/specs/pages.ts`](./src/lib/specs/pages.ts) builds the pages for the site: one Markdown page per `.md` file, plus a grammar page for each version that has `bconf.abnf`. Page labels come from the `specPages` message group and page order and subpages from `pages` in the [site settings](#site-settings).
 - [`src/lib/specs/unaccounted.ts`](./src/lib/specs/unaccounted.ts) finds files that are not accounted for (see [below](#files-that-are-not-accounted-for)).
 - [`src/lib/specs/versions.ts`](./src/lib/specs/versions.ts) and [`src/lib/specs/entries.ts`](./src/lib/specs/entries.ts) derive releases, the latest/main version, notices and language fallbacks from the same collection and folder names.
-- [`src/lib/urls.ts`](./src/lib/urls.ts) holds every URL helper: `homeUrl`, `specsIndexUrl`, `specUrl` (the root page has no trailing `/spec`), `resourceUrl`, `versionFileUrl`, `repoFileUrl`, `repoEditUrl` and `absoluteUrl`.
+- [`src/lib/urls.ts`](./src/lib/urls.ts) holds the URL helpers for the site: `homeUrl`, `specsIndexUrl`, `specUrl` (the root page has no trailing `/spec`), `resourceUrl`, `versionFileUrl` and `absoluteUrl`. [`src/lib/repo.ts`](./src/lib/repo.ts) has the ones for GitHub.
 
 A version is a folder such as `versions/v0.5.2/` or `versions/draft/`. Default-language pages live directly in it (`versions/v0.5.2/spec.md`); translations live under a locale folder (`versions/v0.5.2/fr/spec.md`). `spec.md` is the version's root page. Every file in a version folder that is not hidden or ignored, Markdown included, is also served byte-for-byte at `/resources/<version>/<relative path>`. The grammar page and default-language Markdown pages are listed in `/llms.txt` for the main version, which links to one root Markdown page per other version. Draft pages are marked `noindex`.
 
@@ -37,14 +43,14 @@ The Shiki grammar comes from the newest released version that has a `bconf.tmLan
 
 `pnpm build` fails, and `pnpm dev` warns, when the site would be published without telling readers about a file. The message lists every file at once and says where to add it. A file is not accounted for if it is:
 
-- a page that is missing from `SPEC_PAGES` or has no label in `specPages`;
+- a page that is missing from `pages` or has no label in `specPages`;
 - another file in a version folder that has no label in `resources.versionFiles`;
 - a Markdown file outside a version or language folder, or a loose file directly in `versions/`;
 - a served resource whose extension is not in `CONTENT_TYPES`.
 
 The check only looks for files that the configuration misses. A configured page that a version does not have is fine, because older versions have fewer pages.
 
-To keep a file or folder in `versions/` out of the site, add it to `IGNORED_VERSION_PATHS` in [`src/lib/config.ts`](./src/lib/config.ts): `"notes.md"` or `"examples"` for every version, `"draft/notes.md"` for one. It then has no page and is not served or listed, and a link to it from a spec page fails the build.
+To keep a file or folder in `versions/` out of the site, add it to `ignored` in [`astro.config.mjs`](./astro.config.mjs): `"notes.md"` or `"examples"` for every version, `"draft/notes.md"` for one. It then has no page and is not served or listed, and a link to it from a spec page fails the build.
 
 ## Recipes
 
@@ -57,7 +63,7 @@ To keep a file or folder in `versions/` out of the site, add it to `IGNORED_VERS
 
 1. Add `versions/<version>/<page>.md` (or `versions/<version>/<locale>/<page>.md` for a translation). A new `.md` file automatically gets a page at `/<lang>/specs/<version>/<page>` and is served as a resource; `spec.md` is the version root.
 2. Add its label under `specPages` in [`src/lib/locale/messages/en.ts`](./src/lib/locale/messages/en.ts) (and in any translated message files).
-3. Add the page to `SPEC_PAGES` in [`src/lib/config.ts`](./src/lib/config.ts) to place it in sidebar and previous/next order, or under `subpages` of another page to indent it below that one. Subpages keep their own file and URL (`/<lang>/specs/<version>/<page>`). The build fails without steps 2 and 3.
+3. Add the page to `pages` in [`astro.config.mjs`](./astro.config.mjs) to place it in sidebar and previous/next order, or under `subpages` of another page to indent it below that one. Subpages keep their own file and URL (`/<lang>/specs/<version>/<page>`). The build fails without steps 2 and 3.
 
 ### Add a served resource or folder
 
@@ -98,7 +104,7 @@ To keep a file or folder in `versions/` out of the site, add it to `IGNORED_VERS
     - `surface-accent`: solid accent band such as the footer bar; switches text and focus outlines to `on-accent`.
     - `accent-bar-control`: borderless icon control on an accent band; `on-accent` colour with a faint `on-accent` hover wash.
 - **Prose.** Styles for rendered spec Markdown and the grammar page live only under `.spec-prose` in [`src/styles/specs.css`](./src/styles/specs.css), so prose rules never affect component markup.
-- **Code.** Syntax highlighting uses the two Shiki themes in [`src/lib/code/themes/`](./src/lib/code/themes/) (`bconf-light.json` and `bconf-dark.json`), paired in [`src/lib/code/themes.ts`](./src/lib/code/themes.ts) and configured in [`astro.config.mjs`](./astro.config.mjs). `global.css` picks each theme's variables per `data-theme`.
+- **Code.** Syntax highlighting uses the two Shiki themes in [`src/lib/code/themes/`](./src/lib/code/themes/) (`bconf-light.json` and `bconf-dark.json`), paired in [`src/lib/code/themes.ts`](./src/lib/code/themes.ts) and configured in [`plugins/astro/bconfSite.ts`](./plugins/astro/bconfSite.ts). `global.css` picks each theme's variables per `data-theme`.
 - **Logo.** [`public/logo.svg`](./public/logo.svg) keeps its fixed brand colours on purpose and is not theme-aware; the `--accent` token matches its red in both themes.
 - **Icons.** Icons are Lucide files copied into [`src/lib/icons/`](./src/lib/icons/) as `.astro` components, exported from [`src/lib/icons/index.ts`](./src/lib/icons/index.ts). [`src/lib/icons/utils.ts`](./src/lib/icons/utils.ts) applies shared defaults (`stroke-width` 1.5, `currentColor`, no fill) and the `size` prop.
 

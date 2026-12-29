@@ -4,7 +4,8 @@ import { getMessages, type Messages } from "../locale/messages";
 import { getPageMarkdownUrl, type SpecPage } from "../specs/pages";
 import { resourceUrl, versionFileUrl } from "../urls";
 import type { ResourceFile } from "./catalog";
-import { GENERAL_RESOURCES, getResources } from "./sources";
+import { getResources } from "./served";
+import { GENERAL_RESOURCES } from "./sources";
 
 // The leading file-type icon of a resources popover row.
 export type ResourceIconKind = "file" | "markdown" | "code" | "license" | "image";

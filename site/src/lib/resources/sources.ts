@@ -1,14 +1,5 @@
 import type { Messages } from "../locale/messages";
-import {
-    file,
-    folder,
-    listResources,
-    versionFiles,
-    type FileSource,
-    type FolderSource,
-    type ResourceFile,
-    type ResourceSource,
-} from "./catalog";
+import { file, folder, versionFiles, type FileSource, type FolderSource, type ResourceSource } from "./catalog";
 
 // A file or folder served under `/resources/` and listed in the sidebar's "General" group and the footer. One entry
 // both serves and lists it.
@@ -39,11 +30,3 @@ export const RESOURCE_SOURCES: readonly ResourceSource[] = [
     ...GENERAL_RESOURCES.map((resource) => resource.source),
     ...UNLISTED_SOURCES,
 ];
-
-let cached: ResourceFile[] | undefined;
-
-// The site's served files, read once per build.
-export function getResources(): ResourceFile[] {
-    cached ??= listResources(RESOURCE_SOURCES);
-    return cached;
-}

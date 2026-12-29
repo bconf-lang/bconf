@@ -3,7 +3,7 @@ import { render } from "astro:content";
 import { getAbnfHeadings } from "@lib/abnf";
 import { format } from "@lib/locale/format";
 import { getMessages } from "@lib/locale/messages";
-import { SPEC_PAGES } from "../config";
+import { siteConfig } from "../config";
 import { specUrl, versionFileUrl } from "../urls";
 import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, type Spec } from "./entries";
 import { GRAMMAR_FILE, GRAMMAR_PAGE, ROOT_PAGE, specPagePath } from "./paths";
@@ -44,7 +44,7 @@ function markdownPage(spec: Spec): SpecPage {
         label,
         url: specUrl(spec),
         title: titleOf(spec.lang, spec.version, spec.page, label),
-        sourcePath: `${getVersionsRepoPath()}/${spec.version}/${specPagePath(spec)}`,
+        sourcePath: `${getVersionsRepoPath(siteConfig)}/${spec.version}/${specPagePath(spec)}`,
         spec,
     };
 }
@@ -59,7 +59,7 @@ function grammarPage(lang: string, version: string): SpecPage {
         label,
         url: specUrl({ lang, version, page: GRAMMAR_PAGE }),
         title: titleOf(lang, version, GRAMMAR_PAGE, label),
-        sourcePath: `${getVersionsRepoPath()}/${version}/${GRAMMAR_FILE}`,
+        sourcePath: `${getVersionsRepoPath(siteConfig)}/${version}/${GRAMMAR_FILE}`,
     };
 }
 
@@ -73,7 +73,7 @@ export function getAllPages(): Promise<SpecPage[]> {
         const pages = specs.map(markdownPage);
 
         const grammarVersions = new Set(
-            listVersionFiles()
+            listVersionFiles(siteConfig)
                 .filter((file) => file.kind === "asset" && file.path === GRAMMAR_FILE)
                 .map((file) => file.version)
         );
@@ -90,7 +90,7 @@ export function getAllPages(): Promise<SpecPage[]> {
     return cachedPages;
 }
 
-const PAGE_ORDER = SPEC_PAGES.flatMap(({ page, subpages = [] }) => [page, ...subpages]);
+const PAGE_ORDER = siteConfig.pages.flatMap(({ page, subpages = [] }) => [page, ...subpages]);
 
 function orderOf(page: string): number {
     const index = PAGE_ORDER.indexOf(page);
@@ -115,7 +115,7 @@ export type PageSection = {
 export function getPageSections(versionPages: readonly SpecPage[]): PageSection[] {
     const sections: PageSection[] = [];
     for (const page of versionPages) {
-        const parent = SPEC_PAGES.find(({ subpages }) => subpages?.includes(page.page))?.page;
+        const parent = siteConfig.pages.find(({ subpages }) => subpages?.includes(page.page))?.page;
         const section = sections.find((candidate) => candidate.page.page === parent);
         if (section) {
             section.subpages.push(page);
@@ -159,7 +159,7 @@ export function getPageMarkdownUrl(page: Pick<SpecPage, "kind" | "lang" | "versi
 
 // The text of the version's bconf.abnf file, for a grammar page.
 export function readGrammarSource(version: string): string {
-    const asset = listVersionFiles().find(
+    const asset = listVersionFiles(siteConfig).find(
         (file) => file.kind === "asset" && file.version === version && file.path === GRAMMAR_FILE
     );
     if (!asset) {

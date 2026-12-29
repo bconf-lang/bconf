@@ -1,22 +1,22 @@
-// Shared site configuration for the specification pages.
-// `astro.config.mjs` imports this file too, so keep it free of Node-only imports.
+import settings from "virtual:bconf-site";
 
-export const SPECS_BASE = "../versions";
+// The settings of the site, as given to the `bconfSite` plugin in astro.config.mjs. The versions folder is resolved.
+export type SiteConfig = {
+    // The URL of the repository, without a trailing slash.
+    repo: string;
+    // The absolute path of the folder that has one folder per version.
+    versionsDir: string;
+    // The pages of a version in navigation order, each followed by its subpages.
+    pages: readonly SitePage[];
+    // Paths in the versions folder that are not part of the site.
+    ignored: readonly string[];
+};
 
-export const REPO_URL = "https://github.com/bconf-lang/bconf";
-export const ISSUES_URL = `${REPO_URL}/issues`;
+export type SitePage = { page: string; subpages?: readonly string[] };
 
-// The pages of a version, in the order of the sidebar and previous/next navigation. Subpages come right after their
-// page and are indented under it in the sidebar. The build fails if a page in versions/ is missing from this list.
-// The "grammar" page is built from the version's bconf.abnf file, not from markdown.
-// Page labels live in the `specPages` message group.
-export const SPEC_PAGES: readonly { page: string; subpages?: readonly string[] }[] = [
-    { page: "spec", subpages: ["grammar"] },
-    { page: "builtins" },
-    { page: "types", subpages: ["type-structure"] },
-];
+// The files that the site is built from.
+export type SiteFiles = Pick<SiteConfig, "versionsDir" | "ignored">;
 
-// Files and folders in versions/ that are not part of the site: they get no page, are not served as a resource, and
-// are not listed anywhere. A path such as "notes.md" or "examples" applies to every version, and one that starts with
-// a version folder, such as "draft/notes.md", only to that version. Hidden files are always left out.
-export const IGNORED_VERSION_PATHS: readonly string[] = [];
+// Only pages, components, and what they import can use this. The plugin and the code it calls run before it exists, so
+// that code takes the settings as an argument.
+export const siteConfig: SiteConfig = settings;

@@ -2,7 +2,8 @@
 import Badge from "@lib/components/badge.astro";
 import SiteControls from "@lib/components/site-controls.astro";
 import { getMessages } from "@lib/locale";
-import { ISSUES_URL, REPO_URL } from "@lib/config";
+import { siteConfig } from "@lib/config";
+import { ISSUES_URL, REPO_URL } from "@lib/repo";
 import { DEFAULT_LOCALE } from "@lib/locale/locales";
 import { homeUrl, specUrl, specsIndexUrl, versionFileUrl } from "@lib/urls";
 import { getSpecLanguage, getVersionsForLang } from "@lib/specs/entries";
@@ -34,7 +35,7 @@ const hasGrammarPage =
     );
 const hasTextMateGrammar =
     mainVersion !== undefined &&
-    listVersionFiles().some((file) => file.version === mainVersion && file.path === TEXTMATE_GRAMMAR_FILE);
+    listVersionFiles(siteConfig).some((file) => file.version === mainVersion && file.path === TEXTMATE_GRAMMAR_FILE);
 const general = getGeneralResources(lang);
 
 const columns: { title: string; links: FooterLink[] }[] = [

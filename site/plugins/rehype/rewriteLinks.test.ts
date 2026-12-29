@@ -105,6 +105,8 @@ describe("rehypeRewriteLinks", () => {
 
     it("rejects a link to a markdown file that is left out of the site", () => {
         expect(() => rewrite("./.notes.md")).toThrow(/not part of the site/);
+        const ignoring = { ...options, ignored: ["builtins.md"] };
+        expect(() => rewrite("./builtins.md", releaseSpec, ignoring)).toThrow(/not part of the site/);
     });
 
     it("preserves the hash on both markdown and resource links", () => {

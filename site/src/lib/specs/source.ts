@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join, relative, resolve, sep } from "node:path";
-import { IGNORED_VERSION_PATHS, SPECS_BASE } from "../config";
+import { basename, dirname, join } from "node:path";
+import type { SiteFiles } from "../config";
 import { isIgnoredVersionPath, TEXTMATE_GRAMMAR_FILE } from "./paths";
 import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
 
@@ -16,20 +16,14 @@ function isVersionName(name: string): boolean {
     return isDraftSpecVersion(name) || isReleasedSpecVersion(name);
 }
 
-// The site is normally run from `site/`, with the spec sources in `../versions`.
-export function getVersionsDir(): string {
-    const candidates = [resolve(process.cwd(), SPECS_BASE), resolve(process.cwd(), basename(SPECS_BASE))];
-    return candidates.find(isDirectory) ?? candidates[0];
-}
-
 // The repo root is the parent of the versions folder.
-export function getRepoRoot(): string {
-    return resolve(getVersionsDir(), "..");
+export function getRepoRoot({ versionsDir }: Pick<SiteFiles, "versionsDir">): string {
+    return dirname(versionsDir);
 }
 
-// The versions folder relative to the repo root, in the POSIX form git paths use.
-export function getVersionsRepoPath(): string {
-    return relative(getRepoRoot(), getVersionsDir()).split(sep).join("/");
+// The versions folder relative to the repo root, as git paths use it.
+export function getVersionsRepoPath({ versionsDir }: Pick<SiteFiles, "versionsDir">): string {
+    return basename(versionsDir);
 }
 
 export type VersionFile = {
@@ -40,11 +34,8 @@ export type VersionFile = {
 };
 
 // Every file in every version folder, with its POSIX path relative to that folder, such as "spec.md", "fr/spec.md"
-// or the grammar file. Hidden files and folders and the ones in IGNORED_VERSION_PATHS are skipped.
-export function listVersionFiles(
-    versionsDir = getVersionsDir(),
-    ignoredPaths: readonly string[] = IGNORED_VERSION_PATHS
-): VersionFile[] {
+// or the grammar file. Hidden and ignored files and folders are skipped.
+export function listVersionFiles({ versionsDir, ignored }: SiteFiles): VersionFile[] {
     const files: VersionFile[] = [];
 
     function walk(version: string, dir: string, prefix: string): void {
@@ -55,7 +46,7 @@ export function listVersionFiles(
 
             const filePath = join(dir, entry.name);
             const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
-            if (isIgnoredVersionPath(`${version}/${relativePath}`, ignoredPaths)) {
+            if (isIgnoredVersionPath(`${version}/${relativePath}`, ignored)) {
                 continue;
             }
 
@@ -73,7 +64,7 @@ export function listVersionFiles(
     }
 
     for (const version of readdirSync(versionsDir)) {
-        if (version.startsWith(".") || isIgnoredVersionPath(version, ignoredPaths)) {
+        if (version.startsWith(".") || isIgnoredVersionPath(version, ignored)) {
             continue;
         }
 
@@ -98,8 +89,10 @@ export function readVersionAsset(filePath: string): Buffer {
 
 // Returns the grammar from the newest released version that has one, falling
 // back to `draft`. Used by both astro.config.mjs (Shiki) and the home page.
-export function findBconfGrammarPath(): string | undefined {
-    const assets = listVersionFiles().filter((file) => file.kind === "asset" && file.path === TEXTMATE_GRAMMAR_FILE);
+export function findBconfGrammarPath(site: SiteFiles): string | undefined {
+    const assets = listVersionFiles(site).filter(
+        (file) => file.kind === "asset" && file.path === TEXTMATE_GRAMMAR_FILE
+    );
     const summary = summarizeSpecVersions(assets.map((file) => file.version));
     const selectedVersion = summary.released[0] ?? (summary.draft ? "draft" : undefined);
     if (!selectedVersion) {
@@ -109,8 +102,8 @@ export function findBconfGrammarPath(): string | undefined {
     return assets.find((file) => file.version === selectedVersion)?.filePath;
 }
 
-export function loadBconfGrammar() {
-    const grammarPath = findBconfGrammarPath();
+export function loadBconfGrammar(site: SiteFiles) {
+    const grammarPath = findBconfGrammarPath(site);
     if (!grammarPath || !existsSync(grammarPath)) {
         throw new Error("Could not find a bconf.tmLanguage.json file in versions/");
     }
