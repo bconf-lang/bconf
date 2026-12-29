@@ -60,7 +60,7 @@ Documents are evaluated strictly top to bottom. No values are hoisted. The order
 
 The whole document MUST have valid syntax, but only expressions that are evaluated can fail evaluation. For example, an unrecognized modifier or an undeclared variable in a [resolver](#resolvers) branch that is never reached is not an error.
 
-What a [number](#numbers), [string](#strings), or [quoted key](#keys) can contain is part of the syntax. For example, a number that is out of [range](#range-and-precision) or a quoted key written as `""` is an error even in a branch that is never reached. A number written as a [word](#words) has its own rule.
+An invalid value in a literal that is never evaluated, such as a number that is out of [range](#range-and-precision), does not have to be reported.
 
 The root of every document is implicitly a [block](#blocks).
 
