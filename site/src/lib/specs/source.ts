@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, resolve, sep } from "node:path";
-import { SPECS_BASE } from "../config";
-import { TEXTMATE_GRAMMAR_FILE } from "./paths";
+import { IGNORED_VERSION_PATHS, SPECS_BASE } from "../config";
+import { isIgnoredVersionPath, TEXTMATE_GRAMMAR_FILE } from "./paths";
 import { isDraftSpecVersion, isReleasedSpecVersion, summarizeSpecVersions } from "./versions";
 
 function isDirectory(path: string): boolean {
@@ -40,8 +40,11 @@ export type VersionFile = {
 };
 
 // Every file in every version folder, with its POSIX path relative to that folder, such as "spec.md", "fr/spec.md"
-// or the grammar file. Hidden files and folders are skipped.
-export function listVersionFiles(versionsDir = getVersionsDir()): VersionFile[] {
+// or the grammar file. Hidden files and folders and the ones in IGNORED_VERSION_PATHS are skipped.
+export function listVersionFiles(
+    versionsDir = getVersionsDir(),
+    ignoredPaths: readonly string[] = IGNORED_VERSION_PATHS
+): VersionFile[] {
     const files: VersionFile[] = [];
 
     function walk(version: string, dir: string, prefix: string): void {
@@ -52,6 +55,10 @@ export function listVersionFiles(versionsDir = getVersionsDir()): VersionFile[] 
 
             const filePath = join(dir, entry.name);
             const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
+            if (isIgnoredVersionPath(`${version}/${relativePath}`, ignoredPaths)) {
+                continue;
+            }
+
             if (entry.isDirectory()) {
                 walk(version, filePath, relativePath);
             } else if (entry.isFile()) {
@@ -66,7 +73,7 @@ export function listVersionFiles(versionsDir = getVersionsDir()): VersionFile[] 
     }
 
     for (const version of readdirSync(versionsDir)) {
-        if (version.startsWith(".")) {
+        if (version.startsWith(".") || isIgnoredVersionPath(version, ignoredPaths)) {
             continue;
         }
 

@@ -27,6 +27,7 @@ const IGNORE_PATTERNS: readonly RegExp[] = [/^\./];
 
 const CONTENT_TYPES: Record<string, string> = {
     abnf: "text/plain; charset=utf-8",
+    bconf: "text/plain; charset=utf-8",
     json: "application/json; charset=utf-8",
     md: "text/markdown; charset=utf-8",
     png: "image/png",
@@ -34,7 +35,7 @@ const CONTENT_TYPES: Record<string, string> = {
     txt: "text/plain; charset=utf-8",
 };
 
-// Serves every file under `versions/` in every version folder at `/resources/<version>/<path>`.
+// Serves every file in every version folder under `versions/`, except the ignored ones, at `/resources/<version>/<path>`.
 export function versionFiles(versionsDir?: string): ResourceSource {
     return {
         kind: "version-files",
@@ -83,9 +84,16 @@ export function folder(repoPath: string): FolderSource {
     };
 }
 
+function extensionOf(file: string): string {
+    return file.split(".").pop()?.toLowerCase() ?? "";
+}
+
+export function hasResourceContentType(file: string): boolean {
+    return Object.hasOwn(CONTENT_TYPES, extensionOf(file));
+}
+
 export function getResourceContentType(file: string): string {
-    const extension = file.split(".").pop()?.toLowerCase() ?? "";
-    return CONTENT_TYPES[extension] ?? "application/octet-stream";
+    return hasResourceContentType(file) ? CONTENT_TYPES[extensionOf(file)] : "application/octet-stream";
 }
 
 function isIgnored(urlPath: string): boolean {

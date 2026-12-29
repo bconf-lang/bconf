@@ -26,6 +26,7 @@ write("v0.5.2/bconf.abnf", "spec = 1*WSP\n");
 write("v0.5.2/fr/spec.md", "# bconf v0.5.2 (fr)\n");
 write("v0.5.2/fr/types.md", "# Types (fr)\n");
 write("v0.5.2/.secret.txt", "hidden\n");
+write("v0.5.2/.notes.md", "# Hidden\n");
 write("v1.0.0/spec.md", "# bconf v1.0.0\n");
 write("v1.0.0/img/fig.png", "png\n");
 write("draft/spec.md", "# bconf draft\n");
@@ -100,6 +101,10 @@ describe("rehypeRewriteLinks", () => {
 
     it("rejects a link to a hidden file the catalog does not serve", () => {
         expect(() => rewrite(".secret.txt")).toThrow(/not served by the resource catalog/);
+    });
+
+    it("rejects a link to a markdown file that is left out of the site", () => {
+        expect(() => rewrite("./.notes.md")).toThrow(/not part of the site/);
     });
 
     it("preserves the hash on both markdown and resource links", () => {

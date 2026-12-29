@@ -70,6 +70,18 @@ describe("listVersionFiles", () => {
         ]);
     });
 
+    it("skips ignored files and folders", () => {
+        tempDir = mkdtempSync(join(tmpdir(), "bconf-versions-"));
+        mkdirSync(join(tempDir, "draft", "examples"), { recursive: true });
+        mkdirSync(join(tempDir, "drafts"));
+        writeFileSync(join(tempDir, "draft", "spec.md"), "# spec\n");
+        writeFileSync(join(tempDir, "draft", "notes.md"), "# notes\n");
+        writeFileSync(join(tempDir, "draft", "examples", "a.bconf"), "a = 1\n");
+
+        const paths = listVersionFiles(tempDir, ["notes.md", "draft/examples", "drafts"]).map((file) => file.path);
+        expect(paths).toEqual(["spec.md"]);
+    });
+
     it("throws for a folder whose name is not a version", () => {
         tempDir = mkdtempSync(join(tmpdir(), "bconf-versions-"));
         mkdirSync(join(tempDir, "latest"));

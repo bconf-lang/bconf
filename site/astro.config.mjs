@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
 import tailwindcss from "@tailwindcss/vite";
+import { checkFiles } from "./plugins/astro/checkFiles.ts";
 import { rehypeSelfLinkHeadings } from "./plugins/rehype/selfLinkHeadings.ts";
 import { rehypeRewriteLinks } from "./plugins/rehype/rewriteLinks.ts";
 import { rehypeCodeCopy } from "./plugins/rehype/codeCopy.ts";
@@ -22,6 +23,7 @@ export default defineConfig({
     site: "https://bconf-lang.org",
     output: "static",
     trailingSlash: "never",
+    integrations: [checkFiles()],
     markdown: {
         processor: unified({
             rehypePlugins: [

@@ -1,3 +1,4 @@
+import { IGNORED_VERSION_PATHS } from "../config";
 import { DEFAULT_LOCALE, LOCALES } from "../locale/locales";
 import { isDraftSpecVersion, isReleasedSpecVersion } from "./versions";
 
@@ -45,4 +46,23 @@ export function parseSpecPath(
 /** The page's Markdown file path relative to its version folder, such as `spec.md` or `fr/spec.md`. */
 export function specPagePath(spec: Pick<SpecMeta, "lang" | "page">): string {
     return spec.lang === DEFAULT_LOCALE ? `${spec.page}.md` : `${spec.lang}/${spec.page}.md`;
+}
+
+/**
+ * Whether a path relative to the versions folder, such as `draft/notes.md`, is left out of the site. An ignored path
+ * without a version, such as `notes.md`, applies to every version, and an ignored folder to everything in it.
+ */
+export function isIgnoredVersionPath(
+    relativePath: string,
+    ignoredPaths: readonly string[] = IGNORED_VERSION_PATHS
+): boolean {
+    const pathInVersion = relativePath.split("/").slice(1).join("/");
+    return ignoredPaths.some((ignored) =>
+        [relativePath, pathInVersion].some((path) => path === ignored || path.startsWith(`${ignored}/`))
+    );
+}
+
+/** The same rule as `isIgnoredVersionPath`, as negated glob patterns for the content collection. */
+export function ignoredVersionGlobs(ignoredPaths: readonly string[] = IGNORED_VERSION_PATHS): string[] {
+    return ignoredPaths.flatMap((ignored) => [ignored, `*/${ignored}`].flatMap((path) => [`!${path}`, `!${path}/**`]));
 }

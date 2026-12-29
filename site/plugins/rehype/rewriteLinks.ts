@@ -65,6 +65,12 @@ export function rehypeRewriteLinks({
                 throw new Error(`Cannot map relative Markdown link "${href}" in ${filePath} to a spec page`);
             }
 
+            if (!servedPaths.has(relativeTarget)) {
+                throw new Error(
+                    `Relative Markdown link "${href}" in ${filePath} points to "${targetPath}", which is not part of the site`
+                );
+            }
+
             return `${specUrl(meta)}${hash}`;
         }
 

@@ -1,6 +1,7 @@
+import { matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LOCALE, LOCALES } from "../locale/locales";
-import { parseSpecPath, specPagePath } from "./paths";
+import { ignoredVersionGlobs, isIgnoredVersionPath, parseSpecPath, specPagePath } from "./paths";
 
 describe("parseSpecPath", () => {
     it("parses paths with or without .md", () => {
@@ -40,5 +41,39 @@ describe("specPagePath", () => {
     it("omits the default language folder and keeps other languages", () => {
         expect(specPagePath({ lang: DEFAULT_LOCALE, page: "spec" })).toBe("spec.md");
         expect(specPagePath({ lang: "fr", page: "spec" })).toBe("fr/spec.md");
+    });
+});
+
+describe("ignored version paths", () => {
+    const ignored = ["notes.md", "examples", "v1.0.0/types.md"];
+
+    it("ignores a path in every version, or in the one version it names", () => {
+        expect(isIgnoredVersionPath("draft/notes.md", ignored)).toBe(true);
+        expect(isIgnoredVersionPath("v1.0.0/notes.md", ignored)).toBe(true);
+        expect(isIgnoredVersionPath("v1.0.0/types.md", ignored)).toBe(true);
+        expect(isIgnoredVersionPath("draft/types.md", ignored)).toBe(false);
+    });
+
+    it("ignores everything in a folder, but not paths that only start with the same text", () => {
+        expect(isIgnoredVersionPath("draft/examples/a/b.md", ignored)).toBe(true);
+        expect(isIgnoredVersionPath("draft/examples.md", ignored)).toBe(false);
+        expect(isIgnoredVersionPath("draft/fr/notes.md", ignored)).toBe(false);
+    });
+
+    it("gives the content collection globs with the same meaning", () => {
+        const paths = [
+            "draft/notes.md",
+            "draft/fr/notes.md",
+            "draft/examples/a/b.md",
+            "draft/examples.md",
+            "v1.0.0/types.md",
+            "draft/types.md",
+            "notes.md",
+        ];
+        const globs = ignoredVersionGlobs(ignored).map((glob) => glob.slice(1));
+        for (const path of paths) {
+            const matches = globs.some((glob) => matchesGlob(path, glob));
+            expect([path, matches]).toEqual([path, isIgnoredVersionPath(path, ignored)]);
+        }
     });
 });

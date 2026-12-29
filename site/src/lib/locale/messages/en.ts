@@ -26,6 +26,7 @@ export const en = {
         versionFiles: {
             "bconf.abnf": "ABNF grammar",
             "bconf.tmLanguage.json": "TextMate grammar",
+            "meta-schema.bconf": "Meta-schema",
         },
     },
     home: {
@@ -177,6 +178,7 @@ export const en = {
         spec: "Language",
         builtins: "Built-ins",
         types: "Types",
+        "type-structure": "Type structure",
         grammar: "Grammar",
     },
     spec: {
