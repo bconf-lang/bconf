@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, LOCALES } from "./locale/locales";
-import { absoluteUrl, homeUrl, specUrl, specsIndexUrl } from "./urls";
+import { absoluteUrl, homeUrl, playgroundUrl, specUrl, specsIndexUrl } from "./urls";
 import { getLanguagesWithSpecs, hasSpecPage } from "./specs/entries";
 import { getAllPages, type SpecPage } from "./specs/pages";
 
@@ -47,6 +47,14 @@ export function getVersionsSeoForLocale(lang: string, site: URL | undefined): Se
 
 export async function getVersionsSeo(lang: string, site: URL | undefined): Promise<Seo> {
     return getVersionsSeoForLocale(lang, site);
+}
+
+export function getPlaygroundSeo(lang: string, site: URL | undefined): Seo {
+    return buildSeo(
+        lang,
+        LOCALES.map((code) => ({ lang: code, path: playgroundUrl(code) })),
+        site
+    );
 }
 
 export function getSpecSeoForPages(

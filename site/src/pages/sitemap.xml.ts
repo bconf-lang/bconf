@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getHomeSeo, getSpecSeo, getVersionsSeo, getXDefault, type Seo } from "@lib/seo";
+import { getHomeSeo, getPlaygroundSeo, getSpecSeo, getVersionsSeo, getXDefault, type Seo } from "@lib/seo";
 import { LOCALES } from "@lib/locale/locales";
 import { getAllPages } from "@lib/specs/pages";
 import { isDraftSpecVersion } from "@lib/specs/versions";
@@ -40,6 +40,7 @@ export const GET: APIRoute = async ({ site }) => {
     for (const lang of LOCALES) {
         entries.push(await getHomeSeo(lang, site));
         entries.push(await getVersionsSeo(lang, site));
+        entries.push(getPlaygroundSeo(lang, site));
     }
 
     for (const page of indexablePages) {

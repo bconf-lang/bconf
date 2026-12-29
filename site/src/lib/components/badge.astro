@@ -7,9 +7,10 @@ type Props = {
     class?: string;
     title?: string;
     "aria-label"?: string;
+    [data: `data-${string}`]: string | boolean | undefined;
 };
 
-const { tone = "neutral", href, class: className, title, "aria-label": ariaLabel } = Astro.props;
+const { tone = "neutral", href, class: className, title, "aria-label": ariaLabel, ...data } = Astro.props;
 const classes = [
     "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
     tone === "accent" && "bg-accent text-on-accent",
@@ -20,11 +21,11 @@ const classes = [
 ---
 
 {href !== undefined ? (
-    <a href={href} class:list={classes} title={title} aria-label={ariaLabel}>
+    <a href={href} class:list={classes} title={title} aria-label={ariaLabel} {...data}>
         <slot />
     </a>
 ) : (
-    <span class:list={classes} title={title} aria-label={ariaLabel}>
+    <span class:list={classes} title={title} aria-label={ariaLabel} {...data}>
         <slot />
     </span>
 )}

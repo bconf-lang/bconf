@@ -29,6 +29,12 @@ export type BconfSiteOptions = {
      * not listed. `"notes.md"` applies to every version, and `"draft/notes.md"` to one. Hidden files are always left out.
      */
     ignored?: readonly string[];
+    playground: {
+        /** The version of the spec that the installed bconfjs implements, such as `"v0.7.1"`. */
+        version: string;
+        /** The version of the installed bconfjs, such as `"v0.4.0"`. */
+        bconfjs: string;
+    };
 };
 
 /** The languages of the site, from Astro's `i18n` option. */
@@ -51,7 +57,7 @@ const RESOLVED_MODULE_ID = `\0${MODULE_ID}`;
  * Everything about the site that depends on the spec files: gives its settings to the pages (see src/lib/config.ts),
  * sets up Markdown and highlighting, and checks that every file has a place on the site.
  */
-export function bconfSite({ repo, versions, pages, ignored = [] }: BconfSiteOptions): AstroIntegration {
+export function bconfSite({ repo, versions, pages, ignored = [], playground }: BconfSiteOptions): AstroIntegration {
     return {
         name: "bconf-site",
         hooks: {
@@ -61,7 +67,7 @@ export function bconfSite({ repo, versions, pages, ignored = [] }: BconfSiteOpti
                     throw new Error(`The versions folder "${versions}" does not exist (${versionsDir})`);
                 }
 
-                const site: SiteConfig = { repo, versionsDir, pages, ignored, ...readLocales(config) };
+                const site: SiteConfig = { repo, versionsDir, pages, ignored, playground, ...readLocales(config) };
                 checkFiles(site, command, logger);
                 updateConfig({ markdown: markdownConfig(site), vite: { plugins: [settingsModule(site)] } });
             },

@@ -54,6 +54,19 @@ The check only looks for files that the configuration misses. A configured page 
 
 To keep a file or folder in `versions/` out of the site, add it to `ignored` in [`astro.config.mjs`](./astro.config.mjs): `"notes.md"` or `"examples"` for every version, `"draft/notes.md"` for one. It then has no page and is not served or listed, and a link to it from a spec page fails the build.
 
+## Playground
+
+`/<lang>/playground` evaluates bconf in the browser with the installed [bconfjs](https://github.com/bconf-lang/bconfjs). Its code is in [`src/layouts/playground/`](./src/layouts/playground/):
+
+- [`engine.ts`](./src/layouts/playground/engine.ts) evaluates a document and describes the result. It only has the built-in functions, and only reads the files, variables and remote files it is given.
+- [`runner.ts`](./src/layouts/playground/runner.ts) runs the engine in a web worker, and stops it when a document takes too long. [`print.ts`](./src/layouts/playground/print.ts) limits how long a result can be.
+- [`remote-files.ts`](./src/layouts/playground/remote-files.ts) loads the remote files that the reader allowed, and [`remote-panel.ts`](./src/layouts/playground/remote-panel.ts) asks for that. Shared links open documents by other people, so nothing is requested before that, and custom modifiers and directives are not supported.
+- [`trace.ts`](./src/layouts/playground/trace.ts) finds the statements that a value comes from. It reads the documents like the evaluator would, because bconfjs does not keep track of this, so a change to how bconf resolves values may need one here too. [`explorer.ts`](./src/layouts/playground/explorer.ts) shows them, with the variables and types.
+- [`project.ts`](./src/layouts/playground/project.ts) has what people write, which is saved in the browser and put in the `#code=` part of shared links. Neither is sent to a server. Longer projects are shared as a file, by [`share-panel.ts`](./src/layouts/playground/share-panel.ts).
+- [`playground.ts`](./src/layouts/playground/playground.ts) and [`editor.ts`](./src/layouts/playground/editor.ts) are the page. The editor is [CodeMirror](https://codemirror.net), and highlights with the lexer of bconfjs.
+
+To update bconfjs, change its version in `package.json` and `playground.bconfjs` in [`astro.config.mjs`](./astro.config.mjs). If it supports a newer spec version, also change `playground.version` there, the [examples](./src/layouts/playground/examples.ts), which the tests evaluate, and `trace.ts` if values are resolved differently. The page says so while that version is not the latest one. The "Remote files" example imports the deployed copies of the files in [`public/playground/`](./public/playground/).
+
 ## Recipes
 
 ### Add a spec version

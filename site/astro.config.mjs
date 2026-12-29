@@ -19,6 +19,8 @@ export default defineConfig({
             ],
             // Files and folders in `versions` to leave out of the site, such as "notes.md" or "draft/examples".
             ignored: [],
+            // Change these together with the version of bconfjs in package.json.
+            playground: { version: "v0.7.1", bconfjs: "v0.4.0" },
         }),
     ],
     // Each language needs a messages file in src/lib/locale/messages, such as en.ts.

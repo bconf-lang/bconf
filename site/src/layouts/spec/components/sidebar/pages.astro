@@ -1,6 +1,9 @@
 ---
-import { getMessages } from "@lib/locale";
+import Badge from "@lib/components/badge.astro";
+import { siteConfig } from "@lib/config";
+import { format, getMessages } from "@lib/locale";
 import { getPageSections, type SpecPage } from "@lib/specs/pages";
+import { playgroundUrl } from "@lib/urls";
 import PageLink from "./page-link.astro";
 
 type Props = {
@@ -30,4 +33,13 @@ const messages = getMessages(current.lang);
             </li>
         ))}
     </ul>
+    <div class="border-line mt-2 border-t pt-2">
+        <a
+            href={playgroundUrl(Astro.currentLocale ?? current.lang)}
+            class="row focus-ring text-fg hover:bg-fill flex items-center justify-between gap-2 font-medium"
+        >
+            {messages.header.playground}
+            <Badge>{format(messages.playground.runs, { version: siteConfig.playground.version })}</Badge>
+        </a>
+    </div>
 </nav>

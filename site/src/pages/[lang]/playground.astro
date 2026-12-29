@@ -1,0 +1,50 @@
+---
+import Playground from "@layouts/playground/components/playground.astro";
+import SiteShell from "@layouts/site/shell.astro";
+import Badge from "@lib/components/badge.astro";
+import { siteConfig } from "@lib/config";
+import { format, getMessages } from "@lib/locale";
+import { LOCALES } from "@lib/locale/locales";
+import { getPlaygroundSeo } from "@lib/seo";
+import { getLatestSpec, getSpecLanguage } from "@lib/specs/entries";
+import { getAllPages } from "@lib/specs/pages";
+import { ROOT_PAGE } from "@lib/specs/paths";
+import { specUrl } from "@lib/urls";
+
+export function getStaticPaths() {
+    return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params;
+const messages = getMessages(lang).playground;
+const { version, bconfjs } = siteConfig.playground;
+const { version: latest } = await getLatestSpec(lang);
+const versionUrl = specUrl({ lang: getSpecLanguage(await getAllPages(), lang), version, page: ROOT_PAGE });
+const [beforeLink, afterLink] = messages.implementation.split("{link}");
+---
+
+<SiteShell
+    lang={lang}
+    title={messages.title}
+    description={messages.description}
+    seo={getPlaygroundSeo(lang, Astro.site)}
+>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="text-4xl font-semibold tracking-[-0.015em]">{messages.heading}</h1>
+        <Badge tone="accent" href={versionUrl} class="hover:text-on-accent hover:bg-accent-hover">
+            {format(messages.version, { version })}
+        </Badge>
+    </div>
+    <p class="text-muted mt-2">
+        {messages.description}
+        {latest && latest !== version && ` ${format(messages.outdated, { latest })}`}
+    </p>
+    <p class="text-muted mt-1">
+        {beforeLink}
+        <a href="https://github.com/bconf-lang/bconfjs#readme" class="link-accent focus-ring rounded-sm">
+            bconfjs {bconfjs}
+        </a>
+        {afterLink}
+    </p>
+    <Playground lang={lang} />
+</SiteShell>

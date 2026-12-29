@@ -1,0 +1,3 @@
+// Imported by service.bconf, to show that remote files can import others.
+level = "info"
+format = "json"

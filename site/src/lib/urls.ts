@@ -15,6 +15,10 @@ export function specsIndexUrl(lang: string): string {
     return `/${lang}/specs`;
 }
 
+export function playgroundUrl(lang: string): string {
+    return `/${lang}/playground`;
+}
+
 export function specUrl(spec: Pick<SpecMeta, "lang" | "version" | "page">): string {
     const root = `/${spec.lang}/specs/${spec.version}`;
     return spec.page === ROOT_PAGE ? root : `${root}/${spec.page}`;

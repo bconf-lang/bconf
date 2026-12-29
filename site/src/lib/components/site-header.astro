@@ -3,7 +3,7 @@ import GithubLink from "@lib/components/github-link.astro";
 import { getMessages } from "@lib/locale";
 import { DEFAULT_LOCALE } from "@lib/locale/locales";
 import { getLatestSpec } from "@lib/specs/entries";
-import { homeUrl, specsIndexUrl } from "@lib/urls";
+import { homeUrl, playgroundUrl, specsIndexUrl } from "@lib/urls";
 import { ThemeSwitcher } from "@lib/theme";
 import BconfIcon from "../../../public/logo.svg";
 
@@ -19,6 +19,7 @@ const currentPath = normalizePath(Astro.url.pathname);
 const links = [
     { label: messages.header.spec, href: latestSpec.url },
     { label: messages.header.versions, href: specsIndexUrl(lang) },
+    { label: messages.header.playground, href: playgroundUrl(lang) },
 ];
 ---
 

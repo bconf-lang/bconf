@@ -1,0 +1,4 @@
+// Imported by the "Remote files" example of the playground.
+host = "0.0.0.0"
+port = 8080
+logging = @import "./logging.bconf"
