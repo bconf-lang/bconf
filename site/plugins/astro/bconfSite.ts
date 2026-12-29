@@ -32,8 +32,6 @@ export type BconfSiteOptions = {
     playground: {
         /** The version of the spec that the installed bconfjs implements, such as `"v0.7.1"`. */
         version: string;
-        /** The version of the installed bconfjs, such as `"v0.4.0"`. */
-        bconfjs: string;
     };
 };
 

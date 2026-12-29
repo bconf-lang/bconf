@@ -10,6 +10,7 @@ import { getLatestSpec, getSpecLanguage } from "@lib/specs/entries";
 import { getAllPages } from "@lib/specs/pages";
 import { ROOT_PAGE } from "@lib/specs/paths";
 import { specUrl } from "@lib/urls";
+import { version as bconfjsVersion } from "bconfjs";
 
 export function getStaticPaths() {
     return LOCALES.map((lang) => ({ params: { lang } }));
@@ -17,7 +18,7 @@ export function getStaticPaths() {
 
 const { lang } = Astro.params;
 const messages = getMessages(lang).playground;
-const { version, bconfjs } = siteConfig.playground;
+const { version } = siteConfig.playground;
 const { version: latest } = await getLatestSpec(lang);
 const versionUrl = specUrl({ lang: getSpecLanguage(await getAllPages(), lang), version, page: ROOT_PAGE });
 const [beforeLink, afterLink] = messages.implementation.split("{link}");
@@ -42,7 +43,7 @@ const [beforeLink, afterLink] = messages.implementation.split("{link}");
     <p class="text-muted mt-1">
         {beforeLink}
         <a href="https://github.com/bconf-lang/bconfjs#readme" class="link-accent focus-ring rounded-sm">
-            bconfjs {bconfjs}
+            bconfjs v{bconfjsVersion}
         </a>
         {afterLink}
     </p>

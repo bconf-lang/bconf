@@ -26,7 +26,7 @@
         "@codemirror/view": "^6.44.5",
         "@tailwindcss/vite": "^4.3.2",
         "astro": "^7.5.1",
-        "bconfjs": "^0.4.0",
+        "bconfjs": "^0.4.1",
         "tailwindcss": "^4.3.2",
         "typescript": "^6.0.3"
     },

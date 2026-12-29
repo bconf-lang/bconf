@@ -65,7 +65,7 @@ To keep a file or folder in `versions/` out of the site, add it to `ignored` in 
 - [`project.ts`](./src/layouts/playground/project.ts) has what people write, which is saved in the browser and put in the `#code=` part of shared links. Neither is sent to a server. Longer projects are shared as a file, by [`share-panel.ts`](./src/layouts/playground/share-panel.ts).
 - [`playground.ts`](./src/layouts/playground/playground.ts) and [`editor.ts`](./src/layouts/playground/editor.ts) are the page. The editor is [CodeMirror](https://codemirror.net), and highlights with the lexer of bconfjs.
 
-To update bconfjs, change its version in `package.json` and `playground.bconfjs` in [`astro.config.mjs`](./astro.config.mjs). If it supports a newer spec version, also change `playground.version` there, the [examples](./src/layouts/playground/examples.ts), which the tests evaluate, and `trace.ts` if values are resolved differently. The page says so while that version is not the latest one. The "Remote files" example imports the deployed copies of the files in [`public/playground/`](./public/playground/).
+To update bconfjs, change its version in `package.json`. If it supports a newer spec version, also change `playground.version` in [`astro.config.mjs`](./astro.config.mjs), the [examples](./src/layouts/playground/examples.ts), which the tests evaluate, and `trace.ts` if values are resolved differently. The page says so while that version is not the latest one. The "Remote files" example imports the deployed copies of the files in [`public/playground/`](./public/playground/).
 
 ## Recipes
 

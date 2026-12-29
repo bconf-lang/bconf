@@ -191,8 +191,8 @@ importers:
         specifier: ^7.5.1
         version: 7.5.1(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(@typescript-eslint/types@8.63.0)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)
       bconfjs:
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.4.1
+        version: 0.4.1
       tailwindcss:
         specifier: ^4.3.2
         version: 4.3.2
@@ -1555,8 +1555,8 @@ packages:
   bail@2.0.2:
     resolution: {integrity: sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw==}
 
-  bconfjs@0.4.0:
-    resolution: {integrity: sha512-tpKkHdAtui4fhCHTAsCJbvIwYiLRaAsIiymaMILLuV2vFGxLNfY+JPvjQjv0AVWA89pDL1cawReo3VoOgWpoKw==}
+  bconfjs@0.4.1:
+    resolution: {integrity: sha512-Kq/uPVuWyWSRohKKnuifBpKRU7ELIfPApbiOyv1mStdqtgfLuvDY5sgoRElCZmGfCPqzYl6n6LhBl2rxKVaHmg==}
     engines: {node: '>=22.18'}
 
   boolbase@1.0.0:
@@ -4217,7 +4217,7 @@ snapshots:
 
   bail@2.0.2: {}
 
-  bconfjs@0.4.0: {}
+  bconfjs@0.4.1: {}
 
   boolbase@1.0.0: {}
 
