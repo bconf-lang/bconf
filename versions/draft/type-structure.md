@@ -104,7 +104,7 @@ $Server = {
 
 ### Default entries
 
-An entry that is equal to its default means the same as one that is left out. `@type` MUST leave out every entry that is equal to its default, including in the types inside the type, so that the same type is always the same block.
+An entry that is equal to its default means the same as one that is left out. `@type` MUST leave out every entry that is equal to its default, including in the types inside the type, so that the same type is always the same block. An entry is equal to its default if the two are [the same value](#same-types), so an empty array is equal to `[]`.
 
 `default` has no default, so `@type` only leaves it out if it was not written. `default = null` means that the application uses `null`.
 
@@ -163,7 +163,13 @@ port = 8080
 
 ### Same types
 
-Two types are **the same** if they are equal without their [default entries](#default-entries): every entry has the same value, the items of an array are in the same order, and the order of the keys in a block does not matter. An integer and a float are never the same value, so `@type 1` and `@type 1.0` are different types.
+Two types are **the same** if they have the same entries with the same values, without their [default entries](#default-entries). Values are the same in the following cases:
+
+- Two blocks are the same if they have the same keys, and the value of each key is the same. The order of the keys does not matter.
+- Two arrays are the same if they have the same items in the same order.
+- Two primitives are the same if they have the same type and value. An integer and a float are never the same, so `@type 1` and `@type 1.0` are different types.
+
+Two [declarations](#structure-of-a-declaration) are compared in the same way.
 
 ---
 

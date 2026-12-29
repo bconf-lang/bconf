@@ -8,7 +8,7 @@ This specification is split into the following files:
 
 - **spec.md** (this file) defines the core language: its syntax, its values, and how a document is evaluated.
 - **[builtins.md](./builtins.md)** defines the directives and modifiers that every implementation provides.
-- **[types.md](./types.md)** defines `@type`, `@schema`, and `@declare`, the built-in directives that describe and check the structure of a document, and describe the custom modifiers and directives it can use.
+- **[types.md](./types.md)** defines `@type`, `@schema`, and `@declare`, the built-in directives for describing the structure of a document, checking it, and describing the custom modifiers and directives that the document can use.
 - **[type-structure.md](./type-structure.md)** defines the structure of types and declarations as plain data.
 - **[meta-schema.bconf](./meta-schema.bconf)** is a supporting description of that structure, written with bconf types. If it conflicts with the other files, the other files take precedence.
 - **[bconf.abnf](./bconf.abnf)** is a supporting description of the syntax in ABNF. If it conflicts with the other files, the other files take precedence.
@@ -38,8 +38,8 @@ The following terms have the same meaning in every file of this specification:
 - **Statement**: one entry of a [block](#blocks), such as a key-value pair or a spread.
 - **Expression**: anything that can be written where a [value](#values) is expected.
 - **Literal**: a primitive, block, or array that is written out directly, instead of coming from a [dynamic value](#values).
-- **Evaluate**: to determine the value of an expression, or to carry out a statement. This is the only term used for this, and says nothing about when or how an implementation does it.
-- **Resolve to**: an expression resolves to the value that evaluating it gives.
+- **Evaluate**: to determine the value of an expression, or to carry out a statement. This says nothing about when or how an implementation does it.
+- **Resolve**: to evaluate an expression to its value. An expression **resolves to** the value that evaluating it gives.
 - **Call**: one use of a [modifier](#modifiers) or [directive](#directives) in a document.
 - **Declare**: to create a [variable](#variables) by assigning to it for the first time in a block.
 - **Copy**: a value that is independent of the original at every depth, so a later change to one has no effect on the other.
@@ -59,6 +59,8 @@ bconf is case-sensitive: `key` and `Key` are distinct identifiers.
 Documents are evaluated strictly top to bottom. No values are hoisted. The order of the keys in a block is up to the implementation.
 
 The whole document MUST have valid syntax, but only expressions that are evaluated can fail evaluation. For example, an unrecognized modifier or an undeclared variable in a [resolver](#resolvers) branch that is never reached is not an error.
+
+What a [number](#numbers), [string](#strings), or [quoted key](#keys) can contain is part of the syntax. For example, a number that is out of [range](#range-and-precision) or a quoted key written as `""` is an error even in a branch that is never reached. A number written as a [word](#words) has its own rule.
 
 The root of every document is implicitly a [block](#blocks).
 
@@ -120,7 +122,7 @@ bare-key = "value"       // The key is the string "bare-key"
 
 ## Key-Value Pairs
 
-A key-value pair consists of a [key](#keys) on the left, an [operator](#assignment-operators) in the middle, and a [value](#values) on the right. Everything in the output comes from a key-value pair, whether it is written directly or merged in by a [spread](#spreads). Pairs whose key path includes a variable key set [variables](#variables) and never appear in the output.
+A key-value pair consists of a [key](#keys) on the left, an [operator](#assignment-operators) in the middle, and a [value](#values) on the right. Everything in the output comes from a key-value pair, whether it is written directly or merged in by a [spread](#spreads). Pairs whose key path includes a variable key set [variables](#variables), which never appear in the output.
 
 A standalone key with no operator and no value is shorthand for assigning `true` to that key. Every other value requires an operator.
 
@@ -584,7 +586,7 @@ A path used as a value MUST begin with a variable, so `config.$subkey` is invali
 
 After the leading variable, a path used as a value MAY use any key type at any position, including variable keys. A variable key refers to a variable declared in the block the path leads to, not in the scope that contains it. For example, `$cfg.$host` reads `$host` from the block that `$cfg` holds (such as an imported block), and `$c.a.$b` reads `$b` from the block `a` inside `$c`. If the block does not declare that variable, it is an error. A bare key in the same position reads from the block's output instead.
 
-A path that is assigned to MAY also contain variable keys at any position. A variable key after the first segment assigns the variable of that name in the block before it, and declares it there if that block does not declare it yet.
+A path that is assigned to MAY also contain variable keys at any position. A variable key after the first segment assigns the variable of that name in the block before it, and declares it there if that block does not declare it yet. As with any [dotted key](#dotted-keys), the blocks before it are created if they do not exist, and a block created for a bare or quoted key is part of the output even if it only has variables.
 
 Reading a key or index that does not exist, such as `$cfg.missing` or `$arr[10]`, is an error. A path that is assigned to follows the same rules as [dotted keys](#dotted-keys) and [array indexes](#array-indexes).
 
@@ -604,11 +606,14 @@ port = $config.port
 // VALID: Variable keys and regular keys can both be written through the path.
 $config.$subkey = 456
 $config.port = 8080
+
+// Creates `server`, which is an empty block in the output: server = {}
+server.$name = "api"
 ```
 
 ### Modifiers
 
-A **modifier** is an expression that calls a named function with arguments and produces a value. Modifiers MUST resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), [null](#null), [block](#blocks), or [array](#arrays). If a modifier is unrecognized or fails to resolve, the call is invalid. Implementations SHOULD allow applications to register custom modifiers.
+A **modifier** is an expression that calls a named function with arguments and produces a value. Modifiers MUST resolve to a [string](#strings), [number](#numbers), [boolean](#booleans), [null](#null), [block](#blocks), or [array](#arrays). A block that a modifier returns is used as it is and not as a copy, so variables declared in it are kept. If a modifier is unrecognized or fails to resolve, the call is invalid. Implementations SHOULD allow applications to register custom modifiers.
 
 The syntax is a modifier name (an [identifier](#identifiers) other than `true`, `false`, or `null`) followed immediately by parentheses enclosing zero or more comma-separated arguments. Parentheses without a name directly before them are a [resolver](#resolvers). Trailing commas are allowed. An argument can be any [value](#values) or a [spread expression](#spreads). Every argument is resolved before the modifier is evaluated, so if any argument fails, the call fails.
 
@@ -721,7 +726,7 @@ Whether a directive is discardable is part of its definition, so it is the same 
 
 ### Resolvers
 
-A **resolver** is an expression containing one or more alternative **branches**. Branches are evaluated strictly left to right. The resolver produces the value of the first branch whose condition is met, and later branches are not evaluated. It fails if no branch produces a value. Resolvers are enclosed in parentheses (`()`), with branches separated by a pipe (`|`). A leading pipe is allowed, and branches can span lines with or without one.
+A **resolver** is an expression containing one or more alternative **branches**. Branches are evaluated strictly left to right. The resolver produces the value of the first branch whose condition is met, and later branches are not evaluated. It fails if no branch produces a value. Resolvers are enclosed in parentheses (`()`), with branches separated by a pipe (`|`). A pipe before the first branch is also allowed. Branches can be on the same line or on separate lines.
 
 ```bconf
 // A resolver with a single branch, which always resolves to "value".
@@ -743,7 +748,7 @@ result = ("branch_a"
 
 #### Conditional Branches
 
-A branch can be made conditional by prefixing it with a **condition** followed by `=>`. The condition MUST be an expression that produces a boolean: a [boolean literal](#booleans), a [variable](#variables) holding a boolean, or a [modifier](#modifiers), [directive](#directives), or another [resolver](#resolvers) that produces a boolean. Conditions that resolve to any other type (string, number, null, etc.) are invalid. Conditions are never truthy or falsy.
+A branch can be made conditional by prefixing it with a **condition** followed by `=>`. The condition MUST be an expression that produces a boolean: a [boolean literal](#booleans), a [variable](#variables) or [variable path](#variable-paths) holding a boolean, or a [modifier](#modifiers), [directive](#directives), or another [resolver](#resolvers) that produces a boolean. Conditions that resolve to any other type (string, number, null, etc.) are invalid. Conditions are never truthy or falsy.
 
 A branch with no condition is evaluated as if its condition had been met, so it can be used as a fallback.
 
@@ -757,7 +762,7 @@ port = ($is_prod => 443 | 8080)
 // An unconditional branch, which always resolves to 80.
 port = (80)
 
-// eq($env, "staging") => 3000 is unreachable because 8080 above always wins.
+// eq($env, "staging") => 3000 is unreachable, because the branch before it has no condition.
 port = ($is_prod => 443 | 8080 | eq($env, "staging") => 3000)
 
 // INVALID: $env contains a string, not a boolean.

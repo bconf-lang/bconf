@@ -33,12 +33,12 @@ The following keys are valid in `options`. Any other key is an error.
 
 The version of this specification that the file is written for. If the implementation does not support that version, it MUST report an error. Implementations SHOULD document which versions they support.
 
-The version MUST be a string in the form `major.minor` or `major.minor.patch`. Leaving out the patch number is the same as writing `0`, so `"0.6"` and `"0.6.0"` are the same version.
+The version MUST be a string in the form `major.minor` or `major.minor.patch`. Leaving out the patch number is the same as writing `0`, so `"0.7"` and `"0.7.0"` are the same version.
 
 Like any other directive, `@bconf` is evaluated where it is written, so everything before it has already been evaluated when the version is checked.
 
 ```bconf
-@bconf { version = "0.6.1" }
+@bconf { version = "0.7.0" }
 
 // INVALID: Assuming the implementation does not support version 99.0.
 @bconf { version = "99.0" }
@@ -545,7 +545,7 @@ Syntax: `coalesce(...args: any)`
 
 Returns: `any`
 
-Returns the first argument that does not resolve to `null`. Fails if all arguments resolve to `null`.
+Returns the first argument that does not resolve to `null`. The argument is returned unchanged, including any variables declared in it if it is a block. Fails if all arguments resolve to `null`.
 
 ```bconf
 a = coalesce(null, "first", "second")  // "first"
@@ -590,7 +590,7 @@ Syntax: `keys(arg: block)`
 
 Returns: `string []`
 
-Returns the top-level keys of the block, sorted in ascending order by Unicode code point. Keys of nested blocks are not included. Returns an empty array if the block has no keys.
+Returns the top-level keys of the block, sorted in ascending order by Unicode code point. Keys of nested blocks and variables declared in the block are not included. Returns an empty array if the block has no keys.
 
 ```bconf
 $cfg = { host = "localhost"; port = 8080; tls = { enabled = true } }

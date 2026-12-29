@@ -158,7 +158,7 @@ $Invalid = @type string :: int
 
 When the first argument is an expression that resolves to a type, such as a variable, the result is a copy of that type with these changes:
 
-- The details that are given replace the ones of the same name. All others are kept. Setting a detail to its default removes it, so only a `default` cannot be removed.
+- The details that are given replace the ones of the same name. All others are kept. Setting a detail to its default removes it. A `default` cannot be removed, because it has no default of its own.
 - The contents that are given replace the existing contents as a whole. Without them, the existing contents are kept.
 - Everything the type lists itself, such as the keys of a block, is kept.
 
@@ -197,7 +197,7 @@ The keys of a block type and the items of an array type are added to with a spre
 | [word](#word) | A word, as an argument of a [declared](#declare) directive | | |
 | [void](#void) | Nothing | | |
 
-`min` and `max` are numbers or `null`, are inclusive, and are `null` by default, which means no limit. A `min` that is greater than `max` is an error. Except for the numeric types, they limit the length of the value, which is counted in the same way as [len()](./builtins.md#len), so they MUST be integers and MUST NOT be negative.
+`min` and `max` are numbers or `null`, are inclusive, and are `null` by default, which means no limit. A `min` that is greater than `max` is an error. For the numeric types, they limit the value itself. For the other types, they limit its number of characters, items, or keys, so they MUST be integers and MUST NOT be negative. Characters are counted in the same way as [len()](./builtins.md#len).
 
 `values` is an array of allowed values, or `null` for no such list, which is the default. Each one MUST be a primitive that matches the type, including its other details. Values are compared in the same way as [eq()](./builtins.md#eq).
 
@@ -433,7 +433,7 @@ Matches nothing. It is meant for describing a [declared](#declare) directive tha
 
 A primitive used as a type is a **literal type**, which only matches that value. Values are compared in the same way as [eq()](./builtins.md#eq). A literal type only has the [details](#details) of every type.
 
-A literal type is never a default. It only says what matches.
+A literal type does not set a `default`, so an optional key with a literal type can be left out like any other.
 
 ```bconf
 $Version = @type 2 : { desc = "The version of the format" }
@@ -638,6 +638,6 @@ Like `@schema`, `@declare` does nothing and its arguments are not evaluated unle
 
 - its arguments are evaluated where the `@declare` is written, so the variables it uses MUST already be declared;
 - a declaration that does not follow the rules above is an error;
-- two declarations of the same kind with the same name MUST be equal without their [default entries](./type-structure.md#default-entries).
+- two declarations of the same kind with the same name MUST be [the same](./type-structure.md#same-types).
 
 Implementations SHOULD let an application supply a declaration together with each custom modifier and directive it provides. The built-in modifiers and directives are defined by this specification and are not declared.
