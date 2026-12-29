@@ -248,7 +248,7 @@ Syntax: `@declare <kind> <name> [: details] [: contents]`
 
 Returns: `void`
 
-Declares a custom modifier or directive that the application provides, so that tools know about it. This directive is defined in [types.md](./types.md#declare).
+Declares a custom modifier or directive that the application provides, so that tools know about it. It never changes how the document is evaluated, and does not need to be checked. This directive is defined in [types.md](./types.md#declare).
 
 ```bconf
 // Describes a custom modifier that is called as: secret("db/password")

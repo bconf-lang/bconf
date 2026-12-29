@@ -208,4 +208,4 @@ $deny = {
 }
 ```
 
-A declaration is valid if it has every required entry, has no entries that are not listed above, and follows the rules for [declarations](./types.md#declare). Using a block that is not a valid declaration as a declaration is an error. An entry that is left out has its default.
+A declaration is valid if it has every required entry, has no entries that are not listed above, and follows the rules for [declarations](./types.md#declare). An invalid declaration [does not have to be an error](./types.md#ambient-declarations). An entry that is left out has its default.

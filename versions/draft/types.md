@@ -634,10 +634,11 @@ Declarations are **ambient**: they describe the environment that the whole docum
 
 A declaration never changes how a document is evaluated. It does not create the modifier or directive, so a call to a declared one that the application does not provide is still an error, and a call to one that the application provides but nothing declares is not.
 
-Like `@schema`, `@declare` does nothing and its arguments are not evaluated unless the application turns [checking](#when-schemas-are-checked) on, and it is skipped in the same files as `@schema`. When it is checked:
+For this reason, declarations do not need to be checked to resolve a document, even when [checking](#when-schemas-are-checked) is on for schemas. When a document is resolved, `@declare` SHOULD do nothing: its arguments are not evaluated, and breaking the rules for declarations is not an error.
 
-- its arguments are evaluated where the `@declare` is written, so the variables it uses MUST already be declared;
-- a declaration that does not follow the rules above is an error;
-- two declarations of the same kind with the same name MUST be [the same](./type-structure.md#same-types).
+The rules still define which declarations are valid, for anything that reads them, such as an editor. Besides the rules above:
+
+- The arguments of an `@declare` are evaluated where it is written, so the variables it uses MUST already be declared.
+- Two declarations of the same kind with the same name MUST be [the same](./type-structure.md#same-types).
 
 Implementations SHOULD let an application supply a declaration together with each custom modifier and directive it provides. The built-in modifiers and directives are defined by this specification and are not declared.
