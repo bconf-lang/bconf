@@ -108,7 +108,8 @@ export const en = {
         },
         explore: {
             heading: "Explore the specification",
-            description: "The language, its built-ins and types, and the ABNF grammar.",
+            description:
+                "The language, its built-ins and types, the ABNF grammar, and a test suite for implementations.",
         },
     },
     common: {
