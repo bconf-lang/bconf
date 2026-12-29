@@ -58,9 +58,7 @@ bconf is case-sensitive: `key` and `Key` are distinct identifiers.
 
 Documents are evaluated strictly top to bottom. No values are hoisted. The order of the keys in a block is up to the implementation.
 
-The whole document MUST have valid syntax, but only expressions that are evaluated can fail evaluation. For example, an unrecognized modifier or an undeclared variable in a [resolver](#resolvers) branch that is never reached is not an error.
-
-An invalid value in a literal that is never evaluated, such as a number that is out of [range](#range-and-precision), does not have to be reported.
+The whole document MUST have valid syntax, but evaluation is lazy: an expression that is never evaluated cannot fail. For example, an unrecognized modifier, an undeclared variable, or a number that is out of [range](#range-and-precision) is an error when it is evaluated, but not in a [resolver](#resolvers) branch that is never reached.
 
 The root of every document is implicitly a [block](#blocks).
 
@@ -726,7 +724,7 @@ Whether a directive is discardable is part of its definition, so it is the same 
 
 ### Resolvers
 
-A **resolver** is an expression containing one or more alternative **branches**. Branches are evaluated strictly left to right. The resolver produces the value of the first branch whose condition is met, and later branches are not evaluated. It fails if no branch produces a value. Resolvers are enclosed in parentheses (`()`), with branches separated by a pipe (`|`). A pipe before the first branch is also allowed. Branches can be on the same line or on separate lines.
+A **resolver** is an expression containing one or more alternative **branches**. Branches are evaluated lazily, strictly left to right. The resolver produces the value of the first branch whose condition is met, and later branches are not evaluated. It fails if no branch produces a value. Resolvers are enclosed in parentheses (`()`), with branches separated by a pipe (`|`). A pipe before the first branch is also allowed. Branches can be on the same line or on separate lines.
 
 ```bconf
 // A resolver with a single branch, which always resolves to "value".
