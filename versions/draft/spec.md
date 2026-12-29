@@ -58,7 +58,9 @@ bconf is case-sensitive: `key` and `Key` are distinct identifiers.
 
 Documents are evaluated strictly top to bottom. No values are hoisted. The order of the keys in a block is up to the implementation.
 
-The whole document MUST have valid syntax, but evaluation is lazy: an expression that is never evaluated cannot fail. For example, an unrecognized modifier, an undeclared variable, or a number that is out of [range](#range-and-precision) is an error when it is evaluated, but not in a [resolver](#resolvers) branch that is never reached.
+The whole document MUST have valid syntax, including the parts that are never evaluated. What a [number](#numbers), [string](#strings), or [quoted key](#keys) can contain is part of the syntax, so a number literal that is out of [range](#range-and-precision) is always an error. A number written as a [word](#words) has its own rule.
+
+Evaluation is lazy: an expression that is never evaluated cannot fail. For example, an unrecognized modifier or an undeclared variable in a [resolver](#resolvers) branch that is never reached is not an error.
 
 The root of every document is implicitly a [block](#blocks).
 
