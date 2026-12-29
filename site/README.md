@@ -63,10 +63,19 @@ A version can have a [test suite](../versions/draft/tests/README.md) in its `tes
 - `/<lang>/specs/<version>/tests/<folder>` shows the cases of a folder. These pages are left out of the search, because they would hide the sections of the specification. A new folder needs an entry in `pages` and `specPages`, like any other page.
 - `/resources/<version>/bconf-<version>-tests.zip` has the files of the suite and the license.
 - `/test-suite/...` has the files that the cases import over HTTP from `https://bconf-lang.org/test-suite/`. All versions share them, and the build fails if two cases need different content at the same URL.
+- `/test-suite/responses.json` has the responses of the [second server](#the-second-server), by URL.
 
 A case links to the playground if it has the same result there. It has no link if it depends on schemas not being checked, or on responses that the site cannot give. If the version that the playground runs has a test suite, cases that are not in it have no link either.
 
 The cases are not translated, so these pages only exist in the default language, and other languages link to them.
+
+#### The second server
+
+Some cases need a response that a static site cannot give, such as a redirect, a server error, or a file on another server. These come from `https://tests.bconf-lang.org`, a Cloudflare Worker with the code in [`worker/tests.js`](./worker/tests.js). It looks up the requested URL in `/test-suite/responses.json`, which the site creates from the cases.
+
+The site does not need the Worker, and can be built and deployed without it. The Worker is deployed separately, by pasting the code into its editor in the Cloudflare dashboard. That is only needed when the code changes, and not for new cases.
+
+`node scripts/check-tests.mjs --live`, from the root of the repository, requests every remote file in the cases and checks that both servers respond like the cases say.
 
 ## Playground
 

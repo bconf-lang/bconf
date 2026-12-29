@@ -2,6 +2,7 @@
 // that the section it names exists. It does not evaluate any bconf.
 //
 // Run `node scripts/check-tests.mjs`, or pass the folders to check. The format is described in the README.md of a suite.
+// With `--live`, it also requests every remote file, and checks that the servers respond like the cases say.
 
 import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
@@ -18,13 +19,17 @@ const VALUES = {
     null: (value) => value === null,
 };
 
-// The website creates the files under this URL from the cases, so that a test can request them. A static site has no other
-// status for them, and only one response for each path.
-const REAL_FILES = /^https?:\/\/bconf-lang\.org(\/test-suite\/[^?#]+)/;
-const realFiles = new Map();
+// Both servers get their responses from the cases, so that a test can request them. The files of the website can have no
+// other status than 200 and 404, and only one response for each path. The other server is site/worker/tests.js,
+// which only gets the requests for .bconf files.
+const SITE_FILE = /^https?:\/\/(bconf-lang\.org\/test-suite\/[^?#]+)/;
+const TEST_SERVER = /^https:\/\/tests\.bconf-lang\.org\/[^?#]+\.bconf(\?|$)/;
+const responses = new Map();
+const liveResponses = new Map();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const folders = process.argv.slice(2);
+const isLive = process.argv.includes("--live");
+const folders = process.argv.slice(2).filter((argument) => argument !== "--live");
 const suites = folders.length > 0 ? folders : globSync("versions/*/tests", { cwd: root }).map((dir) => join(root, dir));
 
 let problems = 0;
@@ -37,6 +42,10 @@ for (const suite of suites) {
 }
 if (suites.length === 0) {
     console.error("There is no test suite to check.");
+}
+if (isLive) {
+    await Promise.all([...liveResponses].map(([url, response]) => checkLiveResponse(url, response)));
+    console.log(`${liveResponses.size} remote files requested`);
 }
 if (problems > 0) {
     console.error(`${problems} ${problems === 1 ? "problem" : "problems"} found.`);
@@ -172,8 +181,9 @@ function checkSetup(setup, report) {
 }
 
 function checkResponse(url, response, remote, report) {
-    if (!/^https?:\/\//.test(url)) {
-        report(`\`remote\` has a key that is not a URL: ${url}`);
+    const path = SITE_FILE.exec(url)?.[1];
+    if (path === undefined && !TEST_SERVER.test(url)) {
+        report(`must be under https://bconf-lang.org/test-suite/, or a .bconf file on https://tests.bconf-lang.org/: ${url}`);
     }
 
     const status = isObject(response) ? response.status : undefined;
@@ -189,19 +199,39 @@ function checkResponse(url, response, remote, report) {
         report(`${url} is redirected to a URL that is not in \`remote\`: ${response.location}`);
     }
 
-    const path = REAL_FILES.exec(url)?.[1];
-    if (path === undefined) {
-        return;
+    if (path !== undefined && status !== 200 && status !== 404) {
+        report(`the status for ${url} must be 200 or 404. Use https://tests.bconf-lang.org/ for another one`);
     }
-    if (status !== 200 && status !== 404) {
-        report(`the status for ${url} must be 200 or 404. Use https://example.com/ for another one`);
-        return;
-    }
-    const content = status === 200 ? response.body : undefined;
-    if (realFiles.has(path) && realFiles.get(path) !== content) {
+    const content = JSON.stringify([status, response.body, response.location]);
+    const address = path ?? url;
+    if (responses.has(address) && responses.get(address) !== content) {
         report(`${url} has another response in an earlier case. Use another path`);
     }
-    realFiles.set(path, content);
+    responses.set(address, content);
+    liveResponses.set(url, response);
+}
+
+async function checkLiveResponse(url, { status, body, location }) {
+    const report = (problem) => {
+        problems += 1;
+        console.error(`${url}: ${problem}`);
+    };
+    try {
+        // The site redirects HTTP to HTTPS, which the cases leave out.
+        const response = await fetch(url, { redirect: url.startsWith("http:") ? "follow" : "manual" });
+        const text = await response.text();
+        if (response.status !== status) {
+            report(`has the status ${response.status} instead of ${status}`);
+        } else if (body !== undefined && text !== body) {
+            report("has another body than in the cases");
+        } else if (location !== undefined && response.headers.get("location") !== location) {
+            report(`is redirected to ${response.headers.get("location")} instead of ${location}`);
+        } else if (response.headers.get("access-control-allow-origin") !== "*") {
+            report("cannot be read by other websites, such as a playground (CORS)");
+        }
+    } catch (error) {
+        report(`cannot be requested: ${error.cause?.message ?? error.message}`);
+    }
 }
 
 // A document that must fail would also fail because of a file that is missing by mistake.

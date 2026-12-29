@@ -76,16 +76,16 @@ The names of environment variables start with `BCONF_TEST_`. One that is not in 
 Each response in `remote` has a `status`, which decides what else it has:
 
 - `{ "status": 200, "body": "port = 8080" }` is a file with this content.
-- `{ "status": 302, "location": "https://example.com/new.bconf" }` is a redirect to another URL in `remote`.
+- `{ "status": 302, "location": "https://bconf-lang.org/test-suite/new/main.bconf" }` is a redirect to another URL in `remote`.
 - `{ "status": 404 }`, or any other error status, is a request that fails.
 
-The test can answer every request itself, so that it needs no network. The files under `https://bconf-lang.org/test-suite/` also exist, so that a test can request them. Any other URL does not respond like this, and only works if the test answers it.
+The test can answer every request itself, so that it needs no network. The URLs also exist and respond like this, so that a test can request them instead.
 
 ## Adding cases
 
 - Only check what the specification requires. If two careful readers could disagree about the result, the specification has to be clarified first.
 - A document that must fail breaks exactly one rule, so that it cannot fail for another reason. A file that is missing on purpose is named `does-not-exist.bconf`.
-- Put a remote file under `https://bconf-lang.org/test-suite/` if its status is 200 or 404. The website creates these files from the cases, so a URL has the same response in every case and every version. Use `https://example.com/` for any other status.
+- Put a remote file under `https://bconf-lang.org/test-suite/`, or under `https://tests.bconf-lang.org/` if it needs another status than 200 or 404, or a second server. Both get their responses from the cases, so a URL has the same response in every case and every version.
 - Write invisible characters as escape sequences, such as `\u200b`.
 
 Run `node scripts/check-tests.mjs` from the root of the repository to check the structure of every case.

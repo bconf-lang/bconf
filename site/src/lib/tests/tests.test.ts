@@ -1,12 +1,21 @@
 import { inflateRawSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeProject } from "@layouts/playground/project";
 import { siteConfig } from "../config";
 import { createTestArchive } from "./archive";
 import { readFormat } from "./format";
 import { getPlaygroundLink } from "./playground-link";
-import { collectRemoteFiles } from "./remote-files";
-import { getCaseIds, listTestVersions, parseTestPath, readTestSuite, toPlainJson, type TestCase } from "./suite";
+import worker from "../../../worker/tests.js";
+import { collectRemoteFiles, collectServerResponses } from "./remote-files";
+import {
+    getCaseIds,
+    listTestVersions,
+    parseTestPath,
+    readTestSuite,
+    toPlainJson,
+    type TestCase,
+    type TestResponse,
+} from "./suite";
 import { createZip } from "./zip";
 
 const site = new URL("https://bconf-lang.org");
@@ -87,6 +96,38 @@ describe("collectRemoteFiles", () => {
     });
 });
 
+describe("the second server", () => {
+    const base = "https://tests.bconf-lang.org";
+    const suite = (remote: Record<string, TestResponse>) => suiteOf("draft", [createCase({ setup: { remote } })]);
+    const responses = {
+        [`${base}/a.bconf`]: { status: 200, body: "a = 1" },
+        [`${base}/moved.bconf`]: { status: 302, location: `${base}/a.bconf` },
+        [`${base}/failing.bconf`]: { status: 503 },
+    };
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("has its own responses, which are the same in every case", () => {
+        const elsewhere = { "https://bconf-lang.org/test-suite/a.bconf": { status: 404 } };
+        const suites = [suite({ ...responses, ...elsewhere }), suite(responses)];
+        expect(collectServerResponses(suites, site)).toEqual(responses);
+
+        const other = suite({ [`${base}/a.bconf`]: { status: 404 } });
+        expect(() => collectServerResponses([...suites, other], site)).toThrow(`${base}/a.bconf`);
+    });
+
+    it("responds like the cases say, and allows other websites to read it", async () => {
+        vi.stubGlobal("fetch", async () => Response.json(responses));
+        const missing = { [`${base}/missing.bconf`]: { status: 404 }, [`${base}/toString`]: { status: 404 } };
+        for (const [url, { status, body, location }] of Object.entries<TestResponse>({ ...responses, ...missing })) {
+            const response = await worker.fetch(new Request(url));
+            expect([response.status, await response.text()]).toEqual([status, body ?? ""]);
+            expect(response.headers.get("Location")).toBe(location ?? null);
+            expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+        }
+    });
+});
+
 describe("getPlaygroundLink", () => {
     it("has every file and variable, with the document first", async () => {
         const test = createCase({ setup: { files: { "a.bconf": "a = 1" }, env: { BCONF_TEST_A: "x" } } });
@@ -112,6 +153,7 @@ describe("getPlaygroundLink", () => {
         expect(await isLinked(remote("https://example.com/a.bconf"))).toBe(false);
         expect(await isLinked(remote("http://bconf-lang.org/test-suite/a.bconf"))).toBe(false);
         expect(await isLinked(remote("https://bconf-lang.org/test-suite/a.bconf"))).toBe(true);
+        expect(await isLinked(remote("https://tests.bconf-lang.org/a.bconf"))).toBe(true);
     });
 });
 

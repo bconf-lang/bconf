@@ -38,8 +38,8 @@
     {
         "name": "An optional remote file with a server error is an empty block",
         "spec": "builtins.md#import-options",
-        "setup": { "remote": { "https://example.com/failing.bconf": { "status": 503 } } },
-        "input": "failing = @import \"https://example.com/failing.bconf\" { optional }",
+        "setup": { "remote": { "https://tests.bconf-lang.org/failing.bconf": { "status": 503 } } },
+        "input": "failing = @import \"https://tests.bconf-lang.org/failing.bconf\" { optional }",
         "expected": { "output": { "type": "block", "value": { "failing": { "type": "block", "value": {} } } } }
     },
     {
@@ -65,18 +65,21 @@
         "spec": "builtins.md#remote-files",
         "setup": {
             "remote": {
-                "https://example.com/old/main.bconf": {
+                "https://tests.bconf-lang.org/old/main.bconf": {
                     "status": 302,
-                    "location": "https://example.org/new/main.bconf"
+                    "location": "https://bconf-lang.org/test-suite/new/main.bconf"
                 },
-                "https://example.org/new/main.bconf": { "status": 200, "body": "...@import \"./app.bconf\"" },
-                "https://example.org/new/app.bconf": {
+                "https://bconf-lang.org/test-suite/new/main.bconf": {
+                    "status": 200,
+                    "body": "...@import \"./app.bconf\""
+                },
+                "https://bconf-lang.org/test-suite/new/app.bconf": {
                     "status": 200,
                     "body": "$name = \"app\"\nport = 8080\n@export { $name }"
                 }
             }
         },
-        "input": "...@import \"https://example.com/old/main.bconf\"",
+        "input": "...@import \"https://tests.bconf-lang.org/old/main.bconf\"",
         "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "8080" } } } }
     },
     {
@@ -114,17 +117,17 @@
         "spec": "builtins.md#import-paths",
         "setup": {
             "remote": {
-                "https://example.com/main.bconf": {
+                "https://tests.bconf-lang.org/main.bconf": {
                     "status": 200,
-                    "body": "...@import \"https://example.org/value.bconf\""
+                    "body": "...@import \"https://bconf-lang.org/test-suite/value.bconf\""
                 },
-                "https://example.com/value.bconf": { "status": 200, "body": "from = \"example.com\"" },
-                "https://example.org/value.bconf": { "status": 200, "body": "from = \"example.org\"" }
+                "https://tests.bconf-lang.org/value.bconf": { "status": 200, "body": "from = \"tests\"" },
+                "https://bconf-lang.org/test-suite/value.bconf": { "status": 200, "body": "from = \"root\"" }
             }
         },
-        "input": "...@import \"https://example.com/main.bconf\"",
+        "input": "...@import \"https://tests.bconf-lang.org/main.bconf\"",
         "expected": {
-            "output": { "type": "block", "value": { "from": { "type": "string", "value": "example.org" } } }
+            "output": { "type": "block", "value": { "from": { "type": "string", "value": "root" } } }
         }
     },
     {
@@ -191,14 +194,17 @@
         "spec": "builtins.md#remote-files",
         "setup": {
             "remote": {
-                "https://example.com/config/app.bconf": {
+                "https://tests.bconf-lang.org/config/app.bconf": {
                     "status": 302,
-                    "location": "https://example.com/config/main.bconf"
+                    "location": "https://tests.bconf-lang.org/config/main.bconf"
                 },
-                "https://example.com/config/main.bconf": { "status": 200, "body": "...@import \"./main.bconf\"" }
+                "https://tests.bconf-lang.org/config/main.bconf": {
+                    "status": 200,
+                    "body": "...@import \"./main.bconf\""
+                }
             }
         },
-        "input": "...@import \"https://example.com/config/app.bconf\"",
+        "input": "...@import \"https://tests.bconf-lang.org/config/app.bconf\"",
         "expected": { "error": "After the redirect, the file is the same one that it imports" }
     }
 ]
