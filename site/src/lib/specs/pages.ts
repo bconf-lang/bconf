@@ -3,7 +3,7 @@ import { render } from "astro:content";
 import { getAbnfHeadings } from "@lib/abnf";
 import { format } from "@lib/locale/format";
 import { getMessages } from "@lib/locale/messages";
-import { SPEC_PAGE_ORDER } from "../config";
+import { SPEC_PAGES } from "../config";
 import { specUrl, versionFileUrl } from "../urls";
 import { getConfiguredPageLabel, getSpecPageLabel, getSpecs, type Spec } from "./entries";
 import { GRAMMAR_FILE, GRAMMAR_PAGE, ROOT_PAGE, specPagePath } from "./paths";
@@ -90,16 +90,61 @@ export function getAllPages(): Promise<SpecPage[]> {
     return cachedPages;
 }
 
+const PAGE_ORDER = SPEC_PAGES.flatMap(({ page, subpages = [] }) => [page, ...subpages]);
+
 function orderOf(page: string): number {
-    const index = SPEC_PAGE_ORDER.indexOf(page);
-    return index === -1 ? SPEC_PAGE_ORDER.length : index;
+    const index = PAGE_ORDER.indexOf(page);
+    return index === -1 ? PAGE_ORDER.length : index;
 }
 
-// The pages of one version in one language, in navigation order.
+// The pages of one version in one language, in navigation order: each page is followed by its subpages.
 export function getVersionPages(pages: readonly SpecPage[], lang: string, version: string): SpecPage[] {
     return pages
         .filter((page) => page.lang === lang && page.version === version)
         .toSorted((a, b) => orderOf(a.page) - orderOf(b.page) || a.page.localeCompare(b.page));
+}
+
+// A top-level page and the pages under it.
+export type PageSection = {
+    page: SpecPage;
+    subpages: SpecPage[];
+};
+
+// Groups the pages of one version, in navigation order, into sections. A subpage is a section of its own in a version
+// that does not have the page it belongs to.
+export function getPageSections(versionPages: readonly SpecPage[]): PageSection[] {
+    const sections: PageSection[] = [];
+    for (const page of versionPages) {
+        const parent = SPEC_PAGES.find(({ subpages }) => subpages?.includes(page.page))?.page;
+        const section = sections.find((candidate) => candidate.page.page === parent);
+        if (section) {
+            section.subpages.push(page);
+        } else {
+            sections.push({ page, subpages: [] });
+        }
+    }
+    return sections;
+}
+
+// The pages to link to at the end of a page. `nextSection` skips the remaining subpages of the page's section, and is
+// only set when `next` is one of them.
+export function getAdjacentPages(
+    versionPages: readonly SpecPage[],
+    current: string
+): { previous?: SpecPage; next?: SpecPage; nextSection?: SpecPage } {
+    const index = versionPages.findIndex((page) => page.page === current);
+    if (index === -1) {
+        return {};
+    }
+
+    const next = versionPages[index + 1];
+    const topLevel = new Set(getPageSections(versionPages).map((section) => section.page));
+    const nextSection = versionPages.slice(index + 1).find((page) => topLevel.has(page));
+    return {
+        previous: versionPages[index - 1],
+        next,
+        nextSection: nextSection === next ? undefined : nextSection,
+    };
 }
 
 // The URL of a markdown page's raw source file, mirroring its path under the resource route. Grammar pages have no

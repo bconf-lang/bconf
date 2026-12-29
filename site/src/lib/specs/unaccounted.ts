@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { SPEC_PAGE_ORDER } from "../config";
+import { SPEC_PAGES } from "../config";
 import { getMessages } from "../locale/messages";
 import { hasResourceContentType } from "../resources/catalog";
 import { getResources } from "../resources/sources";
@@ -22,7 +22,7 @@ export type AccountedFor = {
 function siteAccountsFor(): AccountedFor {
     const messages = getMessages(undefined);
     return {
-        pages: SPEC_PAGE_ORDER,
+        pages: SPEC_PAGES.flatMap(({ page, subpages = [] }) => [page, ...subpages]),
         pageLabels: messages.specPages,
         fileLabels: messages.resources.versionFiles,
     };
@@ -72,7 +72,7 @@ export function findUnaccountedFiles(
         },
         {
             problem: "Pages with no place in the navigation",
-            fix: "Add them to SPEC_PAGE_ORDER in site/src/lib/config.ts.",
+            fix: "Add them to SPEC_PAGES in site/src/lib/config.ts.",
             files: unordered,
         },
         {

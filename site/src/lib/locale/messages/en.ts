@@ -193,6 +193,8 @@ export const en = {
         markdown: "Markdown",
         viewMarkdown: "View this page as Markdown",
         pagesLabel: "Spec pages",
+        // Links past the subpages of a page to the next main page.
+        skipTo: "Skip to {label}",
         linkTo: "Link to {title}",
         backToTop: "Back to top",
         pageTitle: "bconf {version}",

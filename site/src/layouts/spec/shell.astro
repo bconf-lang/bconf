@@ -16,7 +16,7 @@ import SheetController from "./components/sheet-controller.astro";
 import Sidebar from "./components/sidebar.astro";
 import TocSheet from "./components/toc-sheet.astro";
 import { getSpecNotice } from "@lib/specs/notices";
-import { getAllPages, getPageMarkdownUrl, getVersionPages, type SpecPage } from "@lib/specs/pages";
+import { getAdjacentPages, getAllPages, getPageMarkdownUrl, getVersionPages, type SpecPage } from "@lib/specs/pages";
 import { isDraftSpecVersion, summarizeSpecVersions } from "@lib/specs/versions";
 
 type Props = {
@@ -38,9 +38,6 @@ const messages = getMessages(page.lang);
 const description = format(messages.spec.description, { title: page.label, version: page.version });
 const allPages = await getAllPages();
 const versionPages = getVersionPages(allPages, page.lang, page.version);
-const currentIndex = versionPages.findIndex((entry) => entry.page === page.page);
-const previous = currentIndex > 0 ? versionPages[currentIndex - 1] : undefined;
-const next = currentIndex >= 0 ? versionPages[currentIndex + 1] : undefined;
 
 const notice = getSpecNotice(page, allPages);
 const isDraft = isDraftSpecVersion(page.version);
@@ -90,7 +87,7 @@ const mainWidthClass = width === "wide" ? "max-w-6xl" : "max-w-[calc(72ch+4rem)]
                 {title && <h1>{title}</h1>}
                 <slot />
             </div>
-            <PageFooter page={page} previous={previous} next={next} />
+            <PageFooter page={page} {...getAdjacentPages(versionPages, page.page)} />
         </main>
         <PageRail headings={headings} lang={page.lang} />
         <BackToTop lang={page.lang} />

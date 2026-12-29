@@ -1,6 +1,6 @@
 ---
 import { GithubIcon } from "@lib/icons";
-import { getMessages } from "@lib/locale";
+import { format, getMessages } from "@lib/locale";
 import type { SpecPage } from "@lib/specs/pages";
 import { getPageDate } from "@lib/specs/history";
 import { isDraftSpecVersion } from "@lib/specs/versions";
@@ -10,9 +10,11 @@ type Props = {
     page: SpecPage;
     previous?: SpecPage;
     next?: SpecPage;
+    // The next top-level page, when `next` is a subpage.
+    nextSection?: SpecPage;
 };
 
-const { page, previous, next } = Astro.props;
+const { page, previous, next, nextSection } = Astro.props;
 const messages = getMessages(page.lang);
 const isDraft = isDraftSpecVersion(page.version);
 const pageUrl = isDraft ? repoEditUrl(page.sourcePath) : repoFileUrl(page.sourcePath);
@@ -42,6 +44,11 @@ const date = getPageDate(page);
                 {next && (
                     <a href={next.url} class="link-muted focus-ring rounded-sm">
                         {next.label} →
+                    </a>
+                )}
+                {nextSection && (
+                    <a href={nextSection.url} class="link-muted focus-ring rounded-sm">
+                        {format(messages.spec.skipTo, { label: nextSection.label })} ⇥
                     </a>
                 )}
             </nav>

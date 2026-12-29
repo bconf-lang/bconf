@@ -1,6 +1,7 @@
 ---
 import { getMessages } from "@lib/locale";
-import type { SpecPage } from "@lib/specs/pages";
+import { getPageSections, type SpecPage } from "@lib/specs/pages";
+import PageLink from "./page-link.astro";
 
 type Props = {
     current: SpecPage;
@@ -14,23 +15,19 @@ const messages = getMessages(current.lang);
 <nav class="px-4 pt-2" aria-label={messages.spec.pagesLabel}>
     <p class="section-label px-2 pb-1">{messages.spec.specification}</p>
     <ul class="flex flex-col gap-0.5">
-        {pages.map((page) => {
-            const isCurrent = page.url === current.url;
-            return (
-                <li>
-                    <a
-                        href={page.url}
-                        title={page.label}
-                        aria-current={isCurrent ? "page" : undefined}
-                        class:list={[
-                            "row focus-ring text-fg flex min-w-0 items-center truncate font-medium",
-                            isCurrent ? "active-bar bg-fill font-bold" : "hover:bg-fill",
-                        ]}
-                    >
-                        {page.label}
-                    </a>
-                </li>
-            );
-        })}
+        {getPageSections(pages).map(({ page, subpages }) => (
+            <li>
+                <PageLink page={page} isCurrent={page.url === current.url} />
+                {subpages.length > 0 && (
+                    <ul class="mt-0.5 flex flex-col gap-0.5">
+                        {subpages.map((subpage) => (
+                            <li>
+                                <PageLink page={subpage} isCurrent={subpage.url === current.url} nested />
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </li>
+        ))}
     </ul>
 </nav>

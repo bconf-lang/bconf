@@ -6,11 +6,15 @@ export const SPECS_BASE = "../versions";
 export const REPO_URL = "https://github.com/bconf-lang/bconf";
 export const ISSUES_URL = `${REPO_URL}/issues`;
 
-// The order of this list controls the order of pages in the sidebar and
-// previous/next navigation. The build fails if a page in versions/ is missing from it.
+// The pages of a version, in the order of the sidebar and previous/next navigation. Subpages come right after their
+// page and are indented under it in the sidebar. The build fails if a page in versions/ is missing from this list.
 // The "grammar" page is built from the version's bconf.abnf file, not from markdown.
 // Page labels live in the `specPages` message group.
-export const SPEC_PAGE_ORDER: readonly string[] = ["spec", "builtins", "types", "type-structure", "grammar"];
+export const SPEC_PAGES: readonly { page: string; subpages?: readonly string[] }[] = [
+    { page: "spec", subpages: ["grammar"] },
+    { page: "builtins" },
+    { page: "types", subpages: ["type-structure"] },
+];
 
 // Files and folders in versions/ that are not part of the site: they get no page, are not served as a resource, and
 // are not listed anywhere. A path such as "notes.md" or "examples" applies to every version, and one that starts with

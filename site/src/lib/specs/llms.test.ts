@@ -50,9 +50,9 @@ Latest release: v0.6.0
 
 ## Specification (v0.6.0)
 - [Specification](https://bconf-lang.org/resources/v0.6.0/spec.md)
+- [Grammar (ABNF)](https://bconf-lang.org/resources/v0.6.0/bconf.abnf)
 - [Built-ins](https://bconf-lang.org/resources/v0.6.0/builtins.md)
 - [Types](https://bconf-lang.org/resources/v0.6.0/types.md)
-- [Grammar (ABNF)](https://bconf-lang.org/resources/v0.6.0/bconf.abnf)
 
 ## Other versions
 - [draft](https://bconf-lang.org/resources/draft/spec.md): unreleased, may change

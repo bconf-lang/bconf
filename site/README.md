@@ -22,7 +22,7 @@ The specification Markdown lives outside the site, in the repository's [`version
 
 - [`src/lib/specs/paths.ts`](./src/lib/specs/paths.ts) parses paths relative to `versions/` into a version, language and page (`parseSpecPath`), maps them back to file paths (`specPagePath`), and defines the reserved names (`spec` root page, `grammar` page, `bconf.abnf` and `bconf.tmLanguage.json`).
 - [`src/lib/specs/source.ts`](./src/lib/specs/source.ts) reads the filesystem: it lists every file in every version folder, skips hidden files and the ones in `IGNORED_VERSION_PATHS`, rejects version folders that are not `draft` or `v<major>.<minor>.<patch>`, and finds the Shiki grammar.
-- [`src/lib/specs/pages.ts`](./src/lib/specs/pages.ts) builds the pages for the site: one Markdown page per `.md` file, plus a grammar page for each version that has `bconf.abnf`. Page labels come from the `specPages` message group and page order from `SPEC_PAGE_ORDER` in [`src/lib/config.ts`](./src/lib/config.ts).
+- [`src/lib/specs/pages.ts`](./src/lib/specs/pages.ts) builds the pages for the site: one Markdown page per `.md` file, plus a grammar page for each version that has `bconf.abnf`. Page labels come from the `specPages` message group and page order and subpages from `SPEC_PAGES` in [`src/lib/config.ts`](./src/lib/config.ts).
 - [`src/lib/specs/unaccounted.ts`](./src/lib/specs/unaccounted.ts) finds files that are not accounted for (see [below](#files-that-are-not-accounted-for)).
 - [`src/lib/specs/versions.ts`](./src/lib/specs/versions.ts) and [`src/lib/specs/entries.ts`](./src/lib/specs/entries.ts) derive releases, the latest/main version, notices and language fallbacks from the same collection and folder names.
 - [`src/lib/urls.ts`](./src/lib/urls.ts) holds every URL helper: `homeUrl`, `specsIndexUrl`, `specUrl` (the root page has no trailing `/spec`), `resourceUrl`, `versionFileUrl`, `repoFileUrl`, `repoEditUrl` and `absoluteUrl`.
@@ -37,7 +37,7 @@ The Shiki grammar comes from the newest released version that has a `bconf.tmLan
 
 `pnpm build` fails, and `pnpm dev` warns, when the site would be published without telling readers about a file. The message lists every file at once and says where to add it. A file is not accounted for if it is:
 
-- a page that is missing from `SPEC_PAGE_ORDER` or has no label in `specPages`;
+- a page that is missing from `SPEC_PAGES` or has no label in `specPages`;
 - another file in a version folder that has no label in `resources.versionFiles`;
 - a Markdown file outside a version or language folder, or a loose file directly in `versions/`;
 - a served resource whose extension is not in `CONTENT_TYPES`.
@@ -57,7 +57,7 @@ To keep a file or folder in `versions/` out of the site, add it to `IGNORED_VERS
 
 1. Add `versions/<version>/<page>.md` (or `versions/<version>/<locale>/<page>.md` for a translation). A new `.md` file automatically gets a page at `/<lang>/specs/<version>/<page>` and is served as a resource; `spec.md` is the version root.
 2. Add its label under `specPages` in [`src/lib/locale/messages/en.ts`](./src/lib/locale/messages/en.ts) (and in any translated message files).
-3. Add the page name to `SPEC_PAGE_ORDER` in [`src/lib/config.ts`](./src/lib/config.ts) to place it in sidebar and previous/next order. The build fails without steps 2 and 3.
+3. Add the page to `SPEC_PAGES` in [`src/lib/config.ts`](./src/lib/config.ts) to place it in sidebar and previous/next order, or under `subpages` of another page to indent it below that one. Subpages keep their own file and URL (`/<lang>/specs/<version>/<page>`). The build fails without steps 2 and 3.
 
 ### Add a served resource or folder
 

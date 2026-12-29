@@ -1,0 +1,25 @@
+---
+import type { SpecPage } from "@lib/specs/pages";
+
+type Props = {
+    page: SpecPage;
+    isCurrent: boolean;
+    // Indents the page under the one before it, like a nested heading in the table of contents.
+    nested?: boolean;
+};
+
+const { page, isCurrent, nested = false } = Astro.props;
+---
+
+<a
+    href={page.url}
+    title={page.label}
+    aria-current={isCurrent ? "page" : undefined}
+    class:list={[
+        "row focus-ring text-fg flex min-w-0 items-center truncate",
+        nested && "pl-5",
+        isCurrent ? "active-bar bg-fill font-bold" : "hover:bg-fill font-medium",
+    ]}
+>
+    {page.label}
+</a>
