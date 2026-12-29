@@ -88,7 +88,7 @@ With formats like JSON, YAML and TOML, splitting a config across files, extendin
 | [`site`](site)         | The website, [bconf-lang.org](https://bconf-lang.org) |
 | [`logos`](logos)       | The bconf logo                                        |
 
-Each version folder holds the spec files, an ABNF grammar and a TextMate grammar for syntax highlighting
+Each version folder holds the spec files, an ABNF grammar and a TextMate grammar for syntax highlighting. The draft also has a [test suite](versions/draft/tests) that implementations can check themselves against
 
 ## Contributing
 
