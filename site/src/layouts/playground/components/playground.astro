@@ -2,12 +2,13 @@
 import Button from "@lib/components/button.astro";
 import IconButton from "@lib/components/icon-button.astro";
 import * as Panels from "@lib/components/panels";
-import { ClipboardIcon, PlusIcon, XIcon } from "@lib/icons";
+import { ClipboardIcon, PlusIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
 import { examples } from "../examples";
 import type { ResultView } from "../playground";
 import CursorPanel from "./cursor-panel.astro";
 import EnvironmentPanel from "./environment-panel.astro";
+import OriginPanel from "./origin-panel.astro";
 import ProblemsPanel from "./problems-panel.astro";
 import SharePanel from "./share-panel.astro";
 import Templates from "./templates.astro";
@@ -100,31 +101,14 @@ const views: ResultView[] = ["output", "types", "variables", "tree"];
                     >
                         <ClipboardIcon size={16} />
                     </IconButton>
-                    <p class="border-line text-muted text-label border-t px-3 py-1.5" data-playground-origin-hint>
-                        {messages.origin.hint}
-                    </p>
-                    <section
-                        class="border-line bg-raised max-h-[55%] shrink-0 overflow-y-auto border-t px-3 py-2"
-                        aria-label={messages.origin.label}
-                        data-playground-origin
-                        hidden
-                    >
-                        <div class="flex items-center justify-between gap-3">
-                            <h2 class="min-w-0 font-mono text-xs font-semibold break-all" data-playground-origin-path />
-                            <IconButton label={messages.origin.close} size="sm" data-playground-origin-close>
-                                <XIcon size={16} />
-                            </IconButton>
-                        </div>
-                        <ol class="playground-steps mt-1" data-playground-origin-steps></ol>
-                        <p class="text-muted text-sm" data-playground-origin-unknown>
-                            {messages.origin.unknown}
-                        </p>
-                    </section>
                 </div>
                 <div class="h-full overflow-y-auto" data-playground-explorer hidden></div>
                 <ul class="divide-line h-full divide-y overflow-y-auto" data-playground-permission hidden></ul>
             </div>
-            <ProblemsPanel slot="panels" messages={messages} />
+            <Fragment slot="panels">
+                <OriginPanel messages={messages} />
+                <ProblemsPanel messages={messages} />
+            </Fragment>
         </Panels.Pane>
     </Panels.Root>
 
@@ -348,13 +332,14 @@ const views: ResultView[] = ["output", "types", "variables", "tree"];
             order: 2;
         }
 
-        .playground-panes > .panels-pane:last-of-type > :not([data-panel]) {
+        .playground-panes > .panels-pane:last-of-type > :not([data-panel]),
+        .playground-panes [data-panel="origin"] {
             order: 3;
         }
     }
 
     /* The results of the last valid document stay while something is typed. */
-    [data-playground-pane][data-outdated] :is(.cm-content, [data-playground-explorer], [data-playground-origin]) {
+    [data-playground-pane][data-outdated] :is(.cm-content, [data-playground-explorer]) {
         opacity: 0.5;
     }
 

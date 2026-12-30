@@ -10,19 +10,21 @@ export function renderDescription(
     description: Description,
     file: string,
     messages: Dynamic,
-    explorer: Explorer
+    explorer: Explorer,
+    /** Whether the summary is already shown next to it. */
+    hasSummary = false
 ): HTMLElement {
-    const { code, text, types, origin, isUnknown, isUncertain } = description;
+    const { code, summary, text, types, origin, isUnknown, isUncertain } = description;
     const { describe } = messages;
     const notes = [isUnknown ? describe.unknown : "", isUncertain ? describe.uncertain : ""];
     const card = create("div", "playground-card");
     card.append(
-        createCode(code),
+        ...(hasSummary && code === summary ? [] : [createCode(code)]),
         ...(text === undefined ? [] : [createText(text)]),
         ...notes.filter((note) => note !== "").map((note) => create("p", "text-muted mt-1", note))
     );
     if (types.length > 0) {
-        card.append(create("p", "text-muted text-label mt-2", describe.hasToMatch));
+        card.append(create("p", "text-muted text-label mt-2 first:mt-0", describe.hasToMatch));
         for (const type of types) {
             card.append(createCode(type.code));
             if (type.description !== undefined) {
@@ -31,7 +33,10 @@ export function renderDescription(
         }
     }
     if (origin !== undefined && origin.steps.length > 0) {
-        const steps = create("ol", "playground-steps border-line mt-2 border-t pt-2");
+        const steps = create(
+            "ol",
+            "playground-steps border-line mt-2 border-t pt-2 first:mt-0 first:border-t-0 first:pt-0"
+        );
         steps.append(...explorer.createSteps(origin.steps, file));
         card.append(steps);
     }

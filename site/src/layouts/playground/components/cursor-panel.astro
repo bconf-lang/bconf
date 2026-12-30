@@ -10,11 +10,10 @@ type Props = {
 const { messages } = Astro.props;
 ---
 
-<Panels.Panel id="cursor" title={messages.cursor.title} resizeLabel={messages.resize.cursor} closed>
-    <span slot="summary" class="font-mono font-normal" data-playground-cursor-name></span>
+<Panels.Panel id="cursor" resizeLabel={messages.resize.cursor} closed>
+    <span slot="title" class="text-label font-normal" data-playground-cursor-name>
+        {messages.dynamic.cursorHint}
+    </span>
     <TextButton slot="actions" data-playground-definition hidden />
-    <p class="text-muted text-sm" data-playground-cursor-hint>
-        {messages.cursor.hint}
-    </p>
     <div data-playground-cursor></div>
 </Panels.Panel>

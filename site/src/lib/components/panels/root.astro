@@ -30,8 +30,7 @@ const { storageKey, resizeLabel, class: className } = Astro.props;
 </script>
 
 <style is:global>
-    .panels-panel[data-closed] > [data-content],
-    .panels-panel:not([data-closed]) [data-summary] {
+    .panels-panel[data-closed] > [data-content] {
         display: none;
     }
 
@@ -68,7 +67,7 @@ const { storageKey, resizeLabel, class: className } = Astro.props;
         }
 
         .panels-panel:not([data-closed]) {
-            flex: 0 1 var(--height, 8.5rem);
+            flex: 0 1 var(--height, 10rem);
             min-height: 5.25rem;
         }
 

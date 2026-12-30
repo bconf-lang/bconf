@@ -6,7 +6,8 @@ import Divider from "./divider.astro";
 type Props = {
     /** Has to be unique on the page. */
     id: string;
-    title: string;
+    /** The `title` slot can be used instead, for a heading that changes. */
+    title?: string;
     /** What the line above it changes. */
     resizeLabel: string;
     /** Whether it is closed until somebody opens it. */
@@ -29,10 +30,8 @@ const contentId = `panel-${id}`;
                 data-toggle
             >
                 <ChevronRightIcon size={14} class="shrink-0" />
-                <span class="shrink-0">{title}</span>
-                {/* Only shown while the panel is closed. */}
-                <span class="ml-1.5 min-w-0 truncate" data-summary>
-                    <slot name="summary" />
+                <span class="min-w-0 truncate">
+                    <slot name="title">{title}</slot>
                 </span>
             </button>
         </h2>

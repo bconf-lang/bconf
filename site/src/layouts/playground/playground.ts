@@ -242,10 +242,6 @@ class Playground {
             this.#renderEnvironment();
             this.#get("variables").querySelector<HTMLElement>("li:last-child input")?.focus();
         });
-        this.#get("origin-close").addEventListener("click", () => {
-            this.#selected = undefined;
-            void this.#renderOrigin();
-        });
         this.#get("definition").addEventListener("click", () => this.#goToDefinition(this.#cursor));
         for (const button of this.#root.querySelectorAll<HTMLElement>("[data-filter]")) {
             const filter = button.dataset.filter as ProblemFilter;
@@ -414,7 +410,22 @@ class Playground {
     #selectOutput(line: number): void {
         if (this.#view === "output" && this.#shown !== undefined) {
             this.#selected = findPath((index) => this.#viewer.getLine(index), line);
+            if (this.#selected.length > 0) {
+                togglePanel(this.#panel("origin"), true);
+            }
             void this.#renderOrigin();
+        }
+    }
+
+    /** Shows code as the title of a panel, or a hint if there is none. */
+    #showTitle(name: string, code: string | undefined, hint: string): void {
+        const title = this.#get(name);
+        title.classList.toggle("font-mono", code !== undefined);
+        title.classList.toggle("text-fg", code !== undefined);
+        if (code === undefined) {
+            title.textContent = hint;
+        } else {
+            showCode(title, code, "bconf");
         }
     }
 
@@ -656,10 +667,12 @@ class Playground {
                 : findLine((index) => this.#viewer.getLine(index), this.#viewer.lineCount, path);
         // The output as a whole has no origin, and a selected value can be gone after a change.
         const isShown = line !== undefined;
-        this.#get("origin").hidden = !isShown;
-        this.#get("origin-hint").hidden = !canSelect || isShown;
+        this.#panel("origin").hidden = !canSelect;
+        this.#showTitle("origin-path", isShown ? writeKeyPath(path) : undefined, this.#messages.originHint);
         this.#viewer.mark(line);
         if (!isShown || shown === undefined) {
+            this.#get("origin-steps").replaceChildren();
+            this.#get("origin-unknown").hidden = true;
             return;
         }
 
@@ -669,7 +682,6 @@ class Playground {
             return;
         }
         const steps = origin?.steps ?? [];
-        this.#get("origin-path").textContent = writeKeyPath(path);
         this.#get("origin-steps").replaceChildren(...this.#explorer.createSteps(steps, shown.main));
         this.#get("origin-unknown").hidden = steps.length > 0;
     }
@@ -744,11 +756,11 @@ class Playground {
     #renderCursor(): void {
         const description = this.#cursor;
         const { describe } = this.#messages;
-        const hasName = description !== undefined;
-        showCode(this.#get("cursor-name"), description?.summary ?? "", "bconf");
-        this.#get("cursor-hint").hidden = hasName;
+        this.#showTitle("cursor-name", description?.summary, this.#messages.cursorHint);
         this.#get("cursor").replaceChildren(
-            ...(hasName ? [renderDescription(description, this.#open, this.#messages, this.#explorer)] : [])
+            ...(description === undefined
+                ? []
+                : [renderDescription(description, this.#open, this.#messages, this.#explorer, true)])
         );
 
         const place = description?.definition;
