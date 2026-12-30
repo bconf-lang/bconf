@@ -2,7 +2,7 @@
 import Button from "@lib/components/button.astro";
 import IconButton from "@lib/components/icon-button.astro";
 import Radio from "@lib/components/radio.astro";
-import { XIcon } from "@lib/icons";
+import { ShareIcon, XIcon } from "@lib/icons";
 import type { Messages } from "@lib/locale/messages";
 import { DEFAULT_SHARED_ENVIRONMENT, SHARED_ENVIRONMENTS } from "../project";
 
@@ -15,6 +15,7 @@ const { messages } = Astro.props;
 
 <div class="sm:relative">
     <Button variant="secondary" aria-controls="playground-share" data-playground-share>
+        <ShareIcon size={16} />
         {messages.button}
     </Button>
     <div

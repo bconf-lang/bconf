@@ -2,7 +2,7 @@
 import Button from "@lib/components/button.astro";
 import IconButton from "@lib/components/icon-button.astro";
 import * as Panels from "@lib/components/panels";
-import { ClipboardIcon, PlusIcon } from "@lib/icons";
+import { ClipboardIcon, FolderOpenIcon, PlusIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
 import { examples } from "../examples";
 import type { ResultView } from "../playground";
@@ -40,6 +40,7 @@ const views: ResultView[] = ["output", "types", "variables", "tree"];
             {messages.startEmpty}
         </Button>
         <Button variant="secondary" data-playground-open-file>
+            <FolderOpenIcon size={16} />
             {messages.openFile}
         </Button>
         <input type="file" accept=".bconf,.json" multiple hidden data-playground-upload />
