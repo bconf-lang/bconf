@@ -2,6 +2,7 @@
 import Badge from "@lib/components/badge.astro";
 import Button from "@lib/components/button.astro";
 import IconButton from "@lib/components/icon-button.astro";
+import Radio from "@lib/components/radio.astro";
 import TextButton from "@lib/components/text-button.astro";
 import { ChevronRightIcon, LinkIcon, PencilIcon, XIcon } from "@lib/icons";
 import type { Messages } from "@lib/locale/messages";
@@ -73,17 +74,9 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
             <fieldset>
                 <legend class="text-sm font-semibold">{messages.permission.question}</legend>
                 {scopes.map((scope) => (
-                    <label class="mt-2 flex cursor-pointer gap-2.5 text-sm">
-                        <input
-                            type="radio"
-                            value={scope}
-                            class="focus-ring accent-accent-line mt-1 shrink-0 self-start"
-                        />
-                        <span class="min-w-0">
-                            {scope === "server" ? <span data-server /> : messages.permission.scopes[scope]}
-                            <span class="text-muted block">{messages.permission.details[scope]}</span>
-                        </span>
-                    </label>
+                    <Radio value={scope} detail={messages.permission.details[scope]}>
+                        {scope === "server" ? <span data-server /> : messages.permission.scopes[scope]}
+                    </Radio>
                 ))}
             </fieldset>
             <div class="mt-4 flex flex-wrap items-center gap-2">

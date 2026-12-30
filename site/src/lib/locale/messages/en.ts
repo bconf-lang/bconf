@@ -274,15 +274,28 @@ export const en = {
         openFile: "Open file",
         share: {
             button: "Share",
+            title: "Share this playground",
+            close: "Close",
             copy: "Copy link",
             download: "Download",
             tooLong: "Too long for a link",
+            environment: "Environment variables",
+            environmentOptions: {
+                none: "Leave out",
+                names: "Names only",
+                values: "Names and values",
+            },
+            environmentDetails: {
+                none: undefined,
+                names: "The values are left empty.",
+                values: "Anyone you share this with can see them.",
+            },
         },
         files: "Files",
         addFile: "Add file",
         environment: "Environment",
         environmentVariables: "Environment variables to mock env()",
-        environmentHint: "Included when you share.",
+        environmentHint: "Only shared if you choose to.",
         addVariable: "Add variable",
         results: "Results",
         views: {
@@ -334,7 +347,7 @@ export const en = {
             linkCopied: "Link copied",
             linkInUrl: "The link is in the address bar",
             // `{length}` and `{limit}` are numbers of characters, such as "30,000".
-            linkLength: "Link of {length} characters. Anyone with it sees your files and environment.",
+            linkLength: "Link of {length} characters. Anyone with it can see your files.",
             linkTooLong: "{length} of {limit} characters. Send the downloaded file, which can be opened here.",
             copied: "Copied",
             copyFailed: "The browser did not allow copying",

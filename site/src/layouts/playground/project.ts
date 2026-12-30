@@ -6,6 +6,13 @@ export type ProjectVariable = { name: string; value: string };
 /** What someone writes in the playground. The first file is the one that is evaluated. */
 export type Project = { files: ProjectFile[]; env: ProjectVariable[] };
 
+/** What a shared project has of the environment variables. */
+export const SHARED_ENVIRONMENTS = ["none", "names", "values"] as const;
+export type SharedEnvironment = (typeof SHARED_ENVIRONMENTS)[number];
+
+/** Values can be secret, so they are only shared if somebody chooses that. */
+export const DEFAULT_SHARED_ENVIRONMENT: SharedEnvironment = "names";
+
 export const DEFAULT_FILE_NAME = "app.bconf";
 
 /** What the part of a link after the page starts with. An encoded project follows. */
@@ -36,6 +43,18 @@ export function createFileName(files: readonly ProjectFile[]): string {
         if (!files.some((file) => file.name === name)) {
             return name;
         }
+    }
+}
+
+/** The project as it is shared, with only the chosen part of the environment variables. */
+export function toSharedProject({ files, env }: Project, environment: SharedEnvironment): Project {
+    switch (environment) {
+        case "none":
+            return { files, env: [] };
+        case "names":
+            return { files, env: env.map(({ name }) => ({ name, value: "" })) };
+        case "values":
+            return { files, env };
     }
 }
 
