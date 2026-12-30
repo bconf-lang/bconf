@@ -65,7 +65,7 @@ A version can have a [test suite](../versions/draft/tests/README.md) in its `tes
 - `/test-suite/...` has the files that the cases import over HTTP from `https://bconf-lang.org/test-suite/`. All versions share them, and the build fails if two cases need different content at the same URL.
 - `/test-suite/responses.json` has the responses of the [second server](#the-second-server), by URL.
 
-A case links to the playground if it has the same result there. It has no link if it depends on schemas not being checked, or on responses that the site cannot give. If the version that the playground runs has a test suite, cases that are not in it have no link either.
+A case links to the playground if it has the same result there. It has no link if it depends on schemas not being checked, on responses that the site cannot give, or on a declared function being an error. If the version that the playground runs has a test suite, cases that are not in it have no link either.
 
 The cases are not translated, so these pages only exist in the default language, and other languages link to them.
 
@@ -79,16 +79,18 @@ The site does not need the Worker, and can be built and deployed without it. The
 
 ## Playground
 
-`/<lang>/playground` evaluates bconf in the browser with the installed [bconfjs](https://github.com/bconf-lang/bconfjs). Its code is in [`src/layouts/playground/`](./src/layouts/playground/):
+`/<lang>/playground` evaluates bconf in the browser with the installed [bconfjs](https://github.com/bconf-lang/bconfjs). What it says about a document comes from [`@bconf/language-service`](https://www.npmjs.com/package/@bconf/language-service) and [`@bconf/linter`](https://www.npmjs.com/package/@bconf/linter), which never run it. Its code is in [`src/layouts/playground/`](./src/layouts/playground/):
 
-- [`engine.ts`](./src/layouts/playground/engine.ts) evaluates a document and describes the result. It only has the built-in functions, and only reads the files, variables and remote files it is given.
+- [`engine.ts`](./src/layouts/playground/engine.ts) evaluates a document and describes the result, and adds the problems that the service and the linter find. It only has the built-in functions, and only reads the files, variables and remote files it is given.
 - [`runner.ts`](./src/layouts/playground/runner.ts) runs the engine in a web worker, and stops it when a document takes too long. [`print.ts`](./src/layouts/playground/print.ts) limits how long a result can be.
 - [`remote-files.ts`](./src/layouts/playground/remote-files.ts) loads the remote files that the reader allowed, and [`remote-panel.ts`](./src/layouts/playground/remote-panel.ts) asks for that. Shared links open documents by other people, so nothing is requested before that, and custom modifiers and directives are not supported.
-- [`trace.ts`](./src/layouts/playground/trace.ts) finds the statements that a value comes from. It reads the documents like the evaluator would, because bconfjs does not keep track of this, so a change to how bconf resolves values may need one here too. [`explorer.ts`](./src/layouts/playground/explorer.ts) shows them, with the variables and types.
+- [`documents.ts`](./src/layouts/playground/documents.ts) gives the files to the language service, and turns what it finds into rows and file names. [`language.ts`](./src/layouts/playground/language.ts) answers what the editor asks while somebody types, in a second web worker that [`language-client.ts`](./src/layouts/playground/language-client.ts) starts.
+- [`preview.ts`](./src/layouts/playground/preview.ts) is for documents that use a function which is only declared with `@declare`. They cannot run, so the output has what the service knows, and types for the rest. The service never gets the values of environment variables: they are written into a copy of the files that only the preview uses.
+- [`assist.ts`](./src/layouts/playground/assist.ts) has completion, hovers and the help for arguments, and [`description.ts`](./src/layouts/playground/description.ts) and [`explorer.ts`](./src/layouts/playground/explorer.ts) show what a name is, where its value comes from, and the variables and types.
 - [`project.ts`](./src/layouts/playground/project.ts) has what people write, which is saved in the browser and put in the `#code=` part of shared links. Neither is sent to a server. Longer projects are shared as a file, by [`share-panel.ts`](./src/layouts/playground/share-panel.ts).
 - [`playground.ts`](./src/layouts/playground/playground.ts) and [`editor.ts`](./src/layouts/playground/editor.ts) are the page. The editor is [CodeMirror](https://codemirror.net), and highlights with the lexer of bconfjs.
 
-To update bconfjs, change its version in `package.json`. If it supports a newer spec version, also change `playground.version` in [`astro.config.mjs`](./astro.config.mjs), the [examples](./src/layouts/playground/examples.ts), which the tests evaluate, and `trace.ts` if values are resolved differently. The page says so while that version is not the latest one. The "Remote files" example imports the deployed copies of the files in [`public/playground/`](./public/playground/).
+To update bconfjs, change its version in `package.json`. If it supports a newer spec version, also change `playground.version` in [`astro.config.mjs`](./astro.config.mjs), the [examples](./src/layouts/playground/examples.ts), which the tests evaluate, and update the language service and the linter to versions that support it. The page says so while that version is not the latest one. The "Remote files" example imports the deployed copies of the files in [`public/playground/`](./public/playground/).
 
 ## Recipes
 

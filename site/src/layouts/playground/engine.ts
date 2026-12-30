@@ -1,16 +1,11 @@
 import bconf, { BconfError, BlockValue, typeOf, type LoadedFile, type SourceLocation, type Value } from "bconfjs";
 import { importDirective, typeDirective } from "bconfjs/core";
 import { Lexer, parseTokens } from "bconfjs/tooling";
-import { MAX_OUTPUT_LENGTH, OutputTooLargeError, printValue } from "./print";
-import {
-    formatPath,
-    importKey,
-    Tracer,
-    type Declaration,
-    type ImportTargets,
-    type Segment,
-    type TraceStep,
-} from "./trace";
+import type { Analysis, Segment } from "@bconf/language-service";
+import { writeKeyPath, writeKinds } from "@bconf/language-service/utils";
+import { MAX_OUTPUT_LENGTH, OutputTooLargeError, printKnownValue, printValue } from "./print";
+import { isDeclared, Previewer, type FoundType, type Preview } from "./preview";
+import { DocumentAnalyzer, isRemote, type Documents, type Origin, type Problem } from "./documents";
 
 export type EvaluationRequest = {
     /** The source of every file, by its name, such as `lib/base.bconf`. */
@@ -21,16 +16,6 @@ export type EvaluationRequest = {
     env: Record<string, string>;
     /** The name or URL of the file to show the syntax tree of. */
     tree: string;
-};
-
-export type Problem = {
-    reason: string;
-    /** The name or URL of the file that has the problem. */
-    file: string;
-    /** Missing for problems that are not about one place in the file. */
-    position?: { row: number; column: number; from: number; to: number };
-    /** The document is still valid. */
-    isWarning?: boolean;
 };
 
 /** An import of a remote file. */
@@ -59,22 +44,26 @@ export type ExplorerItem = {
     /** Missing if it is too large, or if it is a variable that only files which import this one can see. */
     value?: string;
     /** How a variable got its value. */
-    steps?: TraceStep[];
+    origin?: Origin;
 };
 
 export type ExplorerGroup = { file: string; items: ExplorerItem[] };
 
 export type EvaluationResult = {
     problems: Problem[];
+    /** Whether the document is valid, whatever the other files have. */
+    isValid: boolean;
     /** Every remote file that was imported. While one is `blocked`, there are no other results. */
     remoteImports: RemoteImport[];
     remoteFiles: RemoteFile[];
     /** `null` when the document has no result. */
     output: string | null;
+    /** Only if the document cannot run, because it uses these. The results are what is known without running it. */
+    preview?: Pick<Preview, "declared" | "unset">;
     types: ExplorerGroup[];
     variables: ExplorerGroup[];
-    /** Which files were imported where, to follow values with a `Tracer`. */
-    imports: ImportTargets;
+    /** What the document read, to find out more about it. */
+    documents: Documents;
     tree: string;
 };
 
@@ -88,7 +77,15 @@ export type RemoteLoader = (url: string, from: string) => Promise<RemoteResponse
 
 /** How many variables and types are shown in total, and how long each value can be. */
 export const MAX_ITEMS = 1000;
-const MAX_ITEM_LENGTH = 20_000;
+const ITEM_OPTIONS = { variables: true, maxLength: 20_000 };
+
+type PreviewContext = {
+    main: string;
+    previewer: Previewer;
+    /** Has the files as they are written, like `analyses`. */
+    analyzer: DocumentAnalyzer;
+    analyses: ReadonlyMap<string, Analysis>;
+};
 
 const FILE_ORIGIN = "file://";
 const CAPTURE_DIRECTIVE = "playground_capture";
@@ -110,10 +107,6 @@ function withoutPrelude({ row, col, offset }: SourceLocation): SourceLocation {
     return { row: row - 1, col, offset: offset - PRELUDE.length };
 }
 
-function isRemote(specifier: string): boolean {
-    return /^https?:/i.test(specifier);
-}
-
 /**
  * Evaluates a document with the built-in functions of bconfjs and nothing else. It can only read the files, variables
  * and remote files that it is given.
@@ -123,7 +116,7 @@ export async function evaluate(request: EvaluationRequest, loadRemote: RemoteLoa
     const sources = new Map(Object.entries(files));
     const remoteFiles = new Map<string, string>();
     const remoteImports = new Map<string, RemoteImport>();
-    const imports: ImportTargets = {};
+    const remote: Documents["remote"] = {};
     const skipped: Problem[] = [];
     const roots = new Map<string, BlockValue>();
     const types = new Map<string, { file: string; loc: SourceLocation; type: BlockValue }>();
@@ -137,30 +130,37 @@ export async function evaluate(request: EvaluationRequest, loadRemote: RemoteLoa
     function skip(specifier: string, reason: string): never {
         const { file, loc } = current;
         const problem = describeProblem(`Skipped ${specifier}: ${reason}`, loc, file, sources.get(file));
-        skipped.push({ ...problem, isWarning: true });
+        skipped.push({ ...problem, severity: "warning" });
         throw new Error(reason);
+    }
+
+    async function requestRemote(url: string, file: string, row: number, from: number): Promise<RemoteResponse> {
+        const response = await loadRemote(url, file);
+        const { status } = response;
+        // Another import of the same file can already be allowed by the file that it is in.
+        if (!remoteImports.has(url) || status === "blocked") {
+            remoteImports.set(url, { url, status, file, row, from, line: readLine(sources.get(file), row) });
+        }
+        if (status === "loaded") {
+            remote[url] = { url: response.url, source: response.source };
+            remoteFiles.set(response.url, response.source);
+            sources.set(response.url, response.source);
+        }
+        return response;
     }
 
     async function loadFile(specifier: string, from: string | undefined): Promise<LoadedFile> {
         const { file, loc } = current;
-        const key = importKey(file, loc.offset);
         if (!isRemote(specifier)) {
             const { pathname } = new URL(specifier, FILE_ORIGIN + (from ?? "/"));
             const name = fileName(pathname);
             if (!Object.hasOwn(files, name)) {
                 return skip(specifier, "the playground has no file with that name");
             }
-            imports[key] = name;
             return { id: pathname, source: PRELUDE + (files[name] ?? "") };
         }
 
-        const response = await loadRemote(specifier, file);
-        const line = readLine(sources.get(file), loc.row);
-        // Another import of the same file can already be allowed by the file that it is in.
-        if (!remoteImports.has(specifier) || response.status === "blocked") {
-            const { status } = response;
-            remoteImports.set(specifier, { url: specifier, status, file, row: loc.row, from: loc.offset, line });
-        }
+        const response = await requestRemote(specifier, file, loc.row, loc.offset);
         switch (response.status) {
             case "failed":
                 return skip(specifier, response.reason);
@@ -170,9 +170,6 @@ export async function evaluate(request: EvaluationRequest, loadRemote: RemoteLoa
                 // Continues with an empty file, to also find the other files that need an answer.
                 return { id: specifier, source: "" };
             case "loaded":
-                imports[key] = response.url;
-                remoteFiles.set(response.url, response.source);
-                sources.set(response.url, response.source);
                 return { id: response.url, source: PRELUDE + response.source };
         }
     }
@@ -204,7 +201,7 @@ export async function evaluate(request: EvaluationRequest, loadRemote: RemoteLoa
                         const file = fileName(ctx.filename);
                         const loc = withoutPrelude(ctx.loc);
                         // A file that is imported twice is also evaluated twice.
-                        types.set(importKey(file, loc.offset), { file, loc, type });
+                        types.set(`${file}:${loc.offset}`, { file, loc, type });
                     }
                     return type;
                 },
@@ -214,87 +211,246 @@ export async function evaluate(request: EvaluationRequest, loadRemote: RemoteLoa
         error = caught;
     }
 
+    const analyzer = new DocumentAnalyzer();
+    analyzer.update({ files, remote: { ...remote } });
+    let previewer: Previewer | undefined;
+    if (await isAboutDeclared(error, main, analyzer)) {
+        previewer = new Previewer(analyzer, env);
+        await previewer.update({ files, remote });
+        // The evaluation stopped before it got to every import.
+        for (;;) {
+            // oxlint-disable-next-line no-await-in-loop -- the files that are loaded can have more imports
+            const missing = await previewer.findMissingImports(main);
+            const [next] = missing.filter(({ url }) => !remoteImports.has(url));
+            if (next === undefined) {
+                break;
+            }
+            const { url, file, range, isOptional } = next;
+            const position = analyzer.toPosition(file, range);
+            // oxlint-disable-next-line no-await-in-loop -- as above
+            const response = await requestRemote(url, file, position.row, position.from);
+            if (response.status === "denied" || response.status === "failed") {
+                const reason = response.status === "failed" ? response.reason : "you denied it";
+                skipped.push(
+                    isOptional
+                        ? { severity: "warning", reason: `Skipped ${url}: ${reason}`, file, position }
+                        : { severity: "error", reason: `Could not load ${url}: ${reason}`, file, position }
+                );
+            }
+            analyzer.update({ files, remote: { ...remote } });
+            // oxlint-disable-next-line no-await-in-loop -- as above
+            await previewer.update({ files, remote: { ...remote } });
+        }
+    }
+
+    const found = await analyzer.findProblems();
     const result: EvaluationResult = {
-        // Without an error, every import that was skipped is optional.
-        problems: error === undefined ? skipped : describeError(error, main, sources),
+        isValid: error === undefined,
+        problems: found,
         remoteImports: [...remoteImports.values()],
         remoteFiles: [...remoteFiles].map(([url, source]) => ({ url, source })),
         output: null,
         types: [],
         variables: [],
-        imports,
+        documents: { files, remote },
         tree: printTree(sources.get(request.tree) ?? ""),
     };
 
     if (result.remoteImports.some(({ status }) => status === "blocked")) {
         // The rest is about a document in which those files are empty.
-        return { ...result, problems: [] };
+        return result;
     }
 
-    const tracer = new Tracer(sources, imports);
-    result.types = groupByFile(
-        [...types.values()].slice(0, MAX_ITEMS).map(({ file, loc, type }) => ({
-            file,
-            item: {
-                name: tracer.nameDirective(file, loc.offset) ?? "@type",
-                kind: String(type.get("kind")),
-                row: loc.row,
-                from: loc.offset,
-                value: tryPrint(type),
-            },
-        }))
+    const analyses = new Map<string, Analysis>();
+    for (const file of analyzer.files) {
+        // oxlint-disable-next-line no-await-in-loop -- they are analyzed already
+        const analysis = await analyzer.analyze(file);
+        if (analysis !== undefined) {
+            analyses.set(file, analysis);
+        }
+    }
+    if (previewer !== undefined) {
+        return preview(result, skipped, { main, previewer, analyzer, analyses });
+    }
+
+    result.problems = mergeProblems(
+        // What is wrong in a document that is valid is something that it never got to.
+        error === undefined ? found.map((problem) => (roots.has(problem.file) ? toWarning(problem) : problem)) : found,
+        // Without an error, every import that was skipped is optional.
+        error === undefined ? skipped : describeError(error, main, sources)
+    );
+    result.types = describeTypes(
+        [...types.values()].map(({ file, loc, type }) => ({ file, from: loc.offset, type })),
+        analyses,
+        analyzer
     );
 
     const root = roots.get(main);
     if (root !== undefined) {
         try {
             result.output = printValue(root);
-            result.variables = describeVariables([main, ...sources.keys()], roots, typeValues, tracer);
+            const evaluated = [...new Set([main, ...sources.keys()])].filter((file) => roots.has(file));
+            result.variables = describeVariables(evaluated, analyses, analyzer, (file, path) => {
+                const value = findValue(roots.get(file), path);
+                return (
+                    value !== undefined && {
+                        kind: value instanceof BlockValue && typeValues.has(value) ? "type" : typeOf(value),
+                        value: tryPrint(() => printValue(value, ITEM_OPTIONS)),
+                    }
+                );
+            });
         } catch (caught) {
             result.problems.push(...describeError(caught, main, sources));
+            result.isValid = false;
         }
     }
 
     return result;
 }
 
-/** Lists the variables that are declared in the files, which includes the ones in blocks. */
+/** Whether the evaluation only stopped because it got to a function that an application would have. */
+async function isAboutDeclared(error: unknown, main: string, analyzer: DocumentAnalyzer): Promise<boolean> {
+    if (!(error instanceof BconfError) || !/^eval\.unknown-(?:modifier|directive)$/.test(error.code ?? "")) {
+        return false;
+    }
+    const offset = error.loc && withoutPrelude(error.loc).offset;
+    const analysis = await analyzer.analyze(fileName(error.filename) || main);
+    const call = analysis?.calls.find(({ node }) => node.start === offset);
+    return analysis !== undefined && call !== undefined && isDeclared(analysis, call.node);
+}
+
+/** Describes a document that cannot run, with what is known about its values. */
+async function preview(
+    result: EvaluationResult,
+    skipped: readonly Problem[],
+    { main, previewer, analyzer, analyses }: PreviewContext
+): Promise<EvaluationResult> {
+    const { problems, declared, unset, files } = await previewer.describe(main);
+    const added = problems.filter(
+        (problem) =>
+            !result.problems.some(
+                ({ file, code, position }) =>
+                    file === problem.file && code === problem.code && position?.from === problem.position?.from
+            )
+    );
+    const all = [...result.problems, ...added, ...skipped];
+    const errors = all.filter(({ file, severity }) => severity === "error" && files.includes(file));
+    if (errors.some(({ isConditional }) => !isConditional)) {
+        return { ...result, problems: all };
+    }
+
+    const known = new Map<string, Analysis>();
+    for (const file of files) {
+        // oxlint-disable-next-line no-await-in-loop -- they are analyzed already
+        const analysis = await previewer.analyze(file);
+        if (analysis !== undefined) {
+            known.set(file, analysis);
+        }
+    }
+    const root = known.get(main)?.root;
+    try {
+        return {
+            ...result,
+            isValid: errors.length === 0,
+            problems: all,
+            output: root === undefined ? null : printKnownValue(root),
+            preview: { declared, unset },
+            types: describeTypes(await previewer.findTypes(files), analyses, analyzer),
+            variables: describeVariables(files, analyses, analyzer, (file, path) => {
+                const { exists, value } = known.get(file)?.get(path) ?? { exists: "no" };
+                return (
+                    exists !== "no" &&
+                    value !== undefined && {
+                        kind:
+                            value.kind === "unknown"
+                                ? writeKinds(value.kinds)
+                                : value.kind === "block" && value.type !== undefined
+                                  ? "type"
+                                  : value.kind,
+                        value: tryPrint(() =>
+                            value.kind === "block" && value.type !== undefined
+                                ? printValue(value.type.data, ITEM_OPTIONS)
+                                : printKnownValue(value, ITEM_OPTIONS)
+                        ),
+                    }
+                );
+            }),
+        };
+    } catch (caught) {
+        return { ...result, problems: [...all, ...describeError(caught, main, new Map())] };
+    }
+}
+
+function describeTypes(
+    types: readonly FoundType[],
+    analyses: ReadonlyMap<string, Analysis>,
+    analyzer: DocumentAnalyzer
+): ExplorerGroup[] {
+    return groupByFile(
+        types.slice(0, MAX_ITEMS).map(({ file, from, type }) => ({
+            file,
+            item: {
+                name: analyses.get(file)?.calls.find(({ node }) => node.start === from)?.name ?? "@type",
+                kind: String(type.get("kind")),
+                row: analyzer.locate(file, from).row,
+                from,
+                value: tryPrint(() => printValue(type, { ...ITEM_OPTIONS, variables: false })),
+            },
+        }))
+    );
+}
+
+/**
+ * Lists the variables that are declared in the files, which includes the ones in blocks.
+ *
+ * @param read Gives the value of a variable, or `false` if it has none
+ */
 function describeVariables(
     files: readonly string[],
-    roots: ReadonlyMap<string, BlockValue>,
-    typeValues: WeakSet<object>,
-    tracer: Tracer
+    analyses: ReadonlyMap<string, Analysis>,
+    analyzer: DocumentAnalyzer,
+    read: (file: string, path: readonly Segment[]) => { kind: string; value: string | undefined } | false
 ): ExplorerGroup[] {
-    const entries = [...new Set(files)].flatMap((file) => {
-        const root = roots.get(file);
-        // A file without values was never imported.
-        return root === undefined
-            ? []
-            : tracer.findDeclarations(file).map((declaration) => ({ file, root, declaration }));
+    const entries = files.flatMap((file) => {
+        const analysis = analyses.get(file);
+        return (analysis?.variables ?? []).flatMap(({ name, path, isExported, range }) =>
+            analysis === undefined || path === undefined ? [] : [{ file, analysis, name, path, isExported, range }]
+        );
     });
-
     return groupByFile(
-        entries.slice(0, MAX_ITEMS).map(({ file, root, declaration: { name, path, isExported } }) => {
-            const value = findValue(root, path);
-            const steps = tracer.trace(file, path);
-            const isType = value instanceof BlockValue && typeValues.has(value);
-            // Steps can be in other files, such as when it is the value of another variable.
-            const first = steps.map((step) => step.through.at(-1) ?? step).find((step) => step.file === file);
-            return {
-                file,
-                item: {
-                    name,
-                    within: path.length > 1 ? formatPath(path.slice(0, -1)) : undefined,
-                    kind: value === undefined ? "" : isType ? "type" : typeOf(value),
-                    isExported,
-                    row: first?.row ?? 1,
-                    from: first?.from ?? 0,
-                    value: value === undefined ? undefined : tryPrint(value, true),
-                    steps,
-                },
-            };
-        })
+        entries.slice(0, MAX_ITEMS).map(({ file, analysis, name, path, isExported, range }) => ({
+            file,
+            item: {
+                name,
+                within: path.length > 1 ? writeKeyPath(path.slice(0, -1)) : undefined,
+                isExported,
+                row: analyzer.locate(file, range.from).row,
+                from: range.from,
+                origin: analyzer.toOrigin(analysis.trace(path)),
+                ...(read(file, path) || { kind: "" }),
+            },
+        }))
     );
+}
+
+function toWarning(problem: Problem): Problem {
+    return problem.severity === "error" ? { ...problem, severity: "warning" } : problem;
+}
+
+/**
+ * Adds what only the evaluation found. It stops at its first error, which the service usually has as well, but
+ * sometimes at a more exact place.
+ */
+export function mergeProblems(found: readonly Problem[], evaluated: readonly Problem[]): Problem[] {
+    const isSame = (left: Problem, right: Problem): boolean => left.file === right.file && left.code === right.code;
+    const added = evaluated.filter(
+        (problem) => !found.some((other) => other.severity === "error" && isSame(other, problem))
+    );
+    // The evaluation got to something that the service was not sure about.
+    const kept = found.filter(
+        (problem) => !added.some((other) => isSame(other, problem) && other.position?.from === problem.position?.from)
+    );
+    return [...kept, ...added];
 }
 
 function groupByFile(entries: readonly { file: string; item: ExplorerItem }[]): ExplorerGroup[] {
@@ -307,8 +463,8 @@ function groupByFile(entries: readonly { file: string; item: ExplorerItem }[]): 
     return [...groups].map(([file, items]) => ({ file, items: items.sort((left, right) => left.from - right.from) }));
 }
 
-function findValue(root: BlockValue, path: Declaration["path"]): Value | undefined {
-    return path.reduce<Value | undefined>((value, segment: Segment) => {
+function findValue(root: BlockValue | undefined, path: readonly Segment[]): Value | undefined {
+    return path.reduce<Value | undefined>((value, segment) => {
         if (segment.type === "index") {
             return Array.isArray(value) ? value[segment.index] : undefined;
         }
@@ -319,9 +475,10 @@ function findValue(root: BlockValue, path: Declaration["path"]): Value | undefin
     }, root);
 }
 
-function tryPrint(value: Value, variables = false): string | undefined {
+/** @returns `undefined` if it is too long */
+function tryPrint(print: () => string): string | undefined {
     try {
-        return printValue(value, { variables, maxLength: MAX_ITEM_LENGTH });
+        return print();
     } catch (error) {
         if (error instanceof OutputTooLargeError) {
             return undefined;
@@ -337,30 +494,21 @@ function readLine(source = "", row: number): string {
 function describeError(error: unknown, main: string, sources: ReadonlyMap<string, string>): Problem[] {
     if (error instanceof OutputTooLargeError) {
         const limit = MAX_OUTPUT_LENGTH.toLocaleString("en");
-        return [{ reason: `The result is too large to show here (over ${limit} characters)`, file: main }];
+        return [
+            {
+                severity: "error",
+                reason: `The result is too large to show here (over ${limit} characters)`,
+                file: main,
+            },
+        ];
     }
     if (!(error instanceof BconfError)) {
-        return [{ reason: error instanceof Error ? error.message : String(error), file: main }];
+        return [{ severity: "error", reason: error instanceof Error ? error.message : String(error), file: main }];
     }
 
     const file = fileName(error.filename) || main;
-    const source = sources.get(file);
-    if (source !== undefined && error.code.startsWith("syntax.")) {
-        // Evaluation stops at the first mistake, but the parser can find all of them in the file.
-        const problems = findSyntaxProblems(file, source);
-        if (problems.length > 0) {
-            return problems;
-        }
-    }
-
-    return [describeProblem(error.reason, error.loc && withoutPrelude(error.loc), file, source)];
-}
-
-function findSyntaxProblems(file: string, source: string): Problem[] {
-    const { diagnostics, tokens } = new Lexer(source, { recover: true }).tokenize();
-    return [...diagnostics, ...parseTokens(tokens, source, { recover: true }).diagnostics]
-        .sort((left, right) => (left.loc?.offset ?? 0) - (right.loc?.offset ?? 0))
-        .map(({ reason, loc }) => describeProblem(reason, loc, file, source));
+    const problem = describeProblem(error.reason, error.loc && withoutPrelude(error.loc), file, sources.get(file));
+    return [{ ...problem, code: error.code }];
 }
 
 function describeProblem(
@@ -370,12 +518,12 @@ function describeProblem(
     source: string | undefined
 ): Problem {
     if (loc === undefined || source === undefined) {
-        return { reason, file };
+        return { reason, file, severity: "error" };
     }
 
     const token = new Lexer(source, { recover: true }).tokenize().tokens.find(({ offset }) => offset === loc.offset);
     const to = Math.min(source.length, loc.offset + Math.max(1, token?.literal.length ?? 1));
-    return { reason, file, position: { row: loc.row, column: loc.col, from: loc.offset, to } };
+    return { reason, file, severity: "error", position: { row: loc.row, column: loc.col, from: loc.offset, to } };
 }
 
 function printTree(source: string): string {

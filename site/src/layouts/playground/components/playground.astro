@@ -76,7 +76,7 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
         <p class="text-muted text-sm" role="status" data-playground-status></p>
     </div>
 
-    <div class="border-line bg-raised shadow-raised mt-3 grid overflow-hidden rounded-lg border lg:grid-cols-2 lg:grid-rows-[auto_minmax(0,1fr)_auto]">
+    <div class="border-line bg-raised shadow-raised playground-panes mt-3 grid overflow-hidden rounded-lg border lg:grid-cols-2 lg:grid-rows-[auto_minmax(0,1fr)_auto]">
         <section class="playground-pane border-line border-b lg:border-r lg:border-b-0" aria-label={messages.files}>
             <div class="playground-tabs">
                 <ul class="flex" data-playground-files></ul>
@@ -93,8 +93,30 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                     <span class="min-w-0 flex-1 truncate font-mono text-xs" data-playground-remote-url></span>
                 </div>
                 <div class="min-h-0 flex-1" data-playground-editor></div>
+                <div
+                    class="border-line bg-raised text-label max-h-[55%] shrink-0 overflow-y-auto border-t px-3 py-1.5"
+                    data-playground-cursor
+                >
+                    <div class="flex items-center gap-3">
+                        <span class="min-w-0 flex-1 truncate" data-playground-cursor-name></span>
+                        <button
+                            type="button"
+                            class="playground-link focus-ring"
+                            data-playground-definition
+                            hidden
+                        ></button>
+                        <button
+                            type="button"
+                            class="playground-link focus-ring"
+                            aria-expanded="false"
+                            data-playground-details-toggle
+                            hidden
+                        ></button>
+                    </div>
+                    <div class="mt-1" tabindex="-1" data-playground-details hidden></div>
+                </div>
             </div>
-            <div class="playground-footer">
+            <div class="playground-footer" data-playground-footer="files">
                 <div class="mb-3" data-playground-remote hidden>
                     <h2 class="section-label">{messages.remoteFiles}</h2>
                     <ul class="mt-1 grid gap-1 empty:hidden" data-playground-remote-list></ul>
@@ -126,6 +148,11 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
             </div>
             <div class="playground-body bg-code" data-playground-pane>
                 <div class="relative flex h-full flex-col" data-playground-text>
+                    <div
+                        class="playground-note border-line bg-raised text-muted text-label max-h-[40%] shrink-0 overflow-y-auto border-b px-3 py-2"
+                        data-playground-preview-note
+                        hidden
+                    ></div>
                     <div class="min-h-0 flex-1" data-playground-viewer data-label={messages.results}></div>
                     <IconButton
                         label={messages.copy}
@@ -160,9 +187,10 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                 <div class="h-full overflow-y-auto" data-playground-explorer hidden></div>
                 <ul class="divide-line h-full divide-y overflow-y-auto" data-playground-permission hidden></ul>
             </div>
-            <div class="playground-footer">
-                <h2 class="section-label" role="status" data-playground-problems-heading></h2>
-                <ul class="mt-1 max-h-32 overflow-y-auto" data-playground-problems></ul>
+            <div class="playground-footer" data-playground-footer="problems">
+                <p class="text-muted text-sm empty:hidden" role="status" data-playground-problems-status></p>
+                <ul class="max-h-40 overflow-y-auto empty:hidden" data-playground-problems></ul>
+                <button type="button" class="playground-link focus-ring mt-1" data-playground-hints hidden></button>
             </div>
         </section>
     </div>
@@ -174,6 +202,7 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                     <LinkIcon size={14} />
                 </span>
                 <span data-name></span>
+                <span class="text-accent-fg text-xs font-semibold empty:hidden" data-errors></span>
             </button>
             <button type="button" class="playground-tab-action focus-ring" data-rename hidden>
                 <PencilIcon size={13} />
@@ -313,8 +342,9 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                 type="button"
                 class="row enabled:hover:bg-fill-raised focus-ring -ml-2 min-w-0 flex-1 text-left disabled:cursor-default"
             >
+                <span class="playground-severity" data-severity aria-hidden="true"></span>
                 <span data-reason></span>
-                <span class="text-muted ml-2 font-mono text-xs break-all" data-place></span>
+                <span class="text-muted ml-2 font-mono text-xs whitespace-nowrap" data-place></span>
             </button>
             <button type="button" class="playground-link focus-ring" data-change>
                 {messages.change}
@@ -500,6 +530,81 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
         opacity: 0.6;
     }
 
+    .playground-severity {
+        display: inline-block;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-right: 0.375rem;
+        border-radius: 50%;
+        background-color: var(--accent-line);
+    }
+
+    .playground-severity[data-severity="warning"] {
+        border-radius: 1px;
+        background-color: var(--syntax-operator);
+        rotate: 45deg;
+    }
+
+    .playground-severity[data-severity="hint"] {
+        background-color: transparent;
+        border: 1px solid var(--muted);
+    }
+
+    .playground-required {
+        align-self: center;
+        padding: 0 0.375rem;
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        color: var(--muted);
+        font: 0.6875rem / 1rem var(--font-sans);
+    }
+
+    .cm-tooltip.playground-card,
+    .cm-tooltip .playground-card {
+        max-width: 26rem;
+        max-height: 16rem;
+        overflow-y: auto;
+        padding: 0.5rem 0.75rem;
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+    }
+
+    .playground-note code {
+        color: var(--fg);
+        font-family: var(--font-mono);
+    }
+
+    .playground-code {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    /* On small screens the problems are right below the editor. */
+    @media (width < 64rem) {
+        .playground-panes > .playground-pane,
+        .playground-panes > .playground-pane {
+            display: contents;
+        }
+
+        .playground-panes [data-playground-footer="problems"] {
+            order: 1;
+            min-height: 0;
+        }
+
+        .playground-panes [data-playground-footer="files"] {
+            order: 2;
+        }
+
+        .playground-panes > .playground-pane:last-of-type > :not([data-playground-footer]) {
+            order: 3;
+        }
+    }
+
     /* The results of the last valid document stay while something is typed. */
     [data-playground-pane][data-outdated] :is(.cm-content, [data-playground-explorer], [data-playground-origin]) {
         opacity: 0.5;
@@ -520,6 +625,15 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
 
     .syntax-operator {
         color: var(--syntax-operator);
+    }
+
+    /* The type of a value that is not known. */
+    .syntax-unknown {
+        padding: 0 0.25rem;
+        border: 1px dashed var(--muted);
+        border-radius: var(--radius-sm);
+        color: var(--muted);
+        font-style: italic;
     }
 
     .syntax-directive {

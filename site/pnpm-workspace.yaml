@@ -1,5 +1,6 @@
 allowBuilds:
     esbuild: true
-# It is from the same project, so a new release does not have to wait like other packages.
+# They are from the same project, so a new release does not have to wait like other packages.
 minimumReleaseAgeExclude:
     - bconfjs
+    - "@bconf/*"

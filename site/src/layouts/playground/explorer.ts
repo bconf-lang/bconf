@@ -1,9 +1,9 @@
 import type { Messages } from "@lib/locale/messages";
 import { format } from "@lib/locale/format";
 import { clone, find, shortName } from "./elements";
+import type { OriginStep, Place } from "./documents";
 import type { ExplorerGroup, ExplorerItem } from "./engine";
 import { showCode } from "./highlight";
-import { countChanges, listStatements, type Location, type TraceStep } from "./trace";
 
 /** The start of a long statement is enough to recognize it. */
 const MAX_SOURCE_LENGTH = 2000;
@@ -41,9 +41,10 @@ export class Explorer {
         this.#open.clear();
     }
 
-    createSteps(steps: readonly TraceStep[], file: string): HTMLElement[] {
+    createSteps(steps: readonly OriginStep[], file: string): HTMLElement[] {
         const { templates, messages } = this.#options;
-        return listStatements(steps).map(({ location, status }) => {
+        return steps.map((location) => {
+            const { status } = location;
             const step = clone(templates.step);
             step.dataset.status = status;
             this.#showLocation(find(step, "[data-place]"), location, file);
@@ -66,12 +67,12 @@ export class Explorer {
 
     #createItem(item: ExplorerItem, file: string, view: string): HTMLElement {
         const { templates, messages } = this.#options;
-        const { name, within, kind, value, steps } = item;
+        const { name, within, kind, value, origin } = item;
         const row = clone(templates.item);
         find(row, "[data-name]").textContent = name;
         find(row, "[data-kind]").textContent = kind;
         find(row, "[data-exported]").hidden = item.isExported !== true;
-        const changes = steps === undefined ? 0 : countChanges(steps);
+        const changes = origin?.changes ?? 0;
         find(row, "[data-changes]").textContent =
             changes === 0
                 ? ""
@@ -85,8 +86,8 @@ export class Explorer {
         const details = find<HTMLDetailsElement>(row, "details");
         const key = [view, file, within, name].join("\n");
         const renderBody = (): void => {
-            find(row, "[data-written]").hidden = steps === undefined;
-            find(row, "[data-steps]").replaceChildren(...this.createSteps(steps ?? [], file));
+            find(row, "[data-written]").hidden = origin === undefined;
+            find(row, "[data-steps]").replaceChildren(...this.createSteps(origin?.steps ?? [], file));
             const code = find(row, "[data-value]");
             if (value === undefined) {
                 code.textContent = kind === "" ? messages.unknownValue : messages.largeValue;
@@ -110,7 +111,7 @@ export class Explorer {
     }
 
     /** Only names the file if it is not the one that the reader is already looking at. */
-    #showLocation(button: HTMLElement, { file, row, from }: Omit<Location, "source">, current: string): void {
+    #showLocation(button: HTMLElement, { file, row, from }: Place, current: string): void {
         const { messages, onOpen } = this.#options;
         button.textContent =
             file === current ? format(messages.line, { row: String(row) }) : `${shortName(file)}:${row}`;
