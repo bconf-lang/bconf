@@ -1,5 +1,6 @@
 import type { Segment } from "@bconf/language-service";
 import { writeKeyPath } from "@bconf/language-service/utils";
+import { togglePanel } from "@lib/components/panels/panels";
 import { format } from "@lib/locale/format";
 import { readMessages } from "@lib/locale/client";
 import type { Messages } from "@lib/locale/messages";
@@ -14,7 +15,6 @@ import { Explorer } from "./explorer";
 import { showCode } from "./highlight";
 import type { Description } from "./language";
 import { LanguageClient } from "./language-client";
-import { PaneLayout } from "./layout";
 import { findLine, findPath } from "./output-path";
 import {
     createEmptyProject,
@@ -97,8 +97,6 @@ class Playground {
     #loaded: Documents["remote"] = {};
     readonly #language: LanguageClient;
     #cursor: Description | undefined;
-    #hasDetails = false;
-    readonly #layout: PaneLayout;
     readonly #filters = readFilters();
     #cursorTimer: ReturnType<typeof setTimeout> | undefined;
     /** The value in the output whose origin is shown. */
@@ -128,8 +126,10 @@ class Playground {
                 onCursor: () => this.#describeCursor(),
                 onOpenDefinition: async (offset) => this.#goToDefinition(await this.#ask("describe", offset)),
                 onOpenDetails: () => {
-                    this.#toggleDetails(true);
-                    return this.#cursor !== undefined;
+                    const panel = this.#panel("cursor");
+                    togglePanel(panel, true);
+                    find(panel, "[data-content]").focus();
+                    return true;
                 },
             },
         });
@@ -167,7 +167,6 @@ class Playground {
             getProject: () => this.#project,
             onStatus: (text) => this.#setStatus(text),
         });
-        this.#layout = new PaneLayout(this.#get("panes"));
         this.#addListeners();
     }
 
@@ -247,14 +246,13 @@ class Playground {
             this.#selected = undefined;
             void this.#renderOrigin();
         });
-        this.#get("details-toggle").addEventListener("click", () => this.#toggleDetails(!this.#hasDetails));
         this.#get("definition").addEventListener("click", () => this.#goToDefinition(this.#cursor));
         for (const button of this.#root.querySelectorAll<HTMLElement>("[data-filter]")) {
             const filter = button.dataset.filter as ProblemFilter;
             button.addEventListener("click", () => {
                 if (!this.#filters.delete(filter)) {
                     this.#filters.add(filter);
-                    this.#layout.setClosed("problems", false);
+                    togglePanel(this.#panel("problems"), true);
                 }
                 writeStorage(FILTERS_KEY, JSON.stringify([...this.#filters]));
                 this.#renderProblems();
@@ -746,14 +744,12 @@ class Playground {
     #renderCursor(): void {
         const description = this.#cursor;
         const { describe } = this.#messages;
-        const name = this.#get("cursor-name");
-        name.className = `min-w-0 flex-1 truncate ${description === undefined ? "text-muted" : "font-mono"}`;
-        if (description === undefined) {
-            name.textContent = describe.hint;
-        } else {
-            showCode(name, description.summary, "bconf");
-            name.title = description.isUnknown ? describe.unknown : "";
-        }
+        const hasName = description !== undefined;
+        showCode(this.#get("cursor-name"), description?.summary ?? "", "bconf");
+        this.#get("cursor-hint").hidden = hasName;
+        this.#get("cursor").replaceChildren(
+            ...(hasName ? [renderDescription(description, this.#open, this.#messages, this.#explorer)] : [])
+        );
 
         const place = description?.definition;
         const definition = this.#get("definition");
@@ -762,25 +758,6 @@ class Playground {
         if (place !== undefined) {
             const label = place.file === this.#open ? this.#messages.line : `${shortName(place.file)}:{row}`;
             definition.textContent = format(describe.definition, { place: format(label, { row: String(place.row) }) });
-        }
-
-        const toggle = this.#get("details-toggle");
-        const details = this.#get("details");
-        const isOpen = this.#hasDetails && description !== undefined;
-        toggle.hidden = description === undefined;
-        toggle.textContent = isOpen ? describe.close : describe.details;
-        toggle.ariaExpanded = String(isOpen);
-        details.hidden = !isOpen;
-        details.replaceChildren(
-            ...(isOpen ? [renderDescription(description, this.#open, this.#messages, this.#explorer)] : [])
-        );
-    }
-
-    #toggleDetails(isOpen: boolean): void {
-        this.#hasDetails = isOpen;
-        this.#renderCursor();
-        if (isOpen) {
-            this.#get("details").focus();
         }
     }
 
@@ -798,6 +775,10 @@ class Playground {
         return find<T>(this.#root, `[data-playground-${name}]`);
     }
 
+    #panel(id: string): HTMLElement {
+        return find(this.#root, `[data-panel="${id}"]`);
+    }
+
     #clone(template: string): HTMLElement {
         return clone(this.#get<HTMLTemplateElement>(template));
     }
@@ -807,7 +788,7 @@ function toFilter({ severity }: Pick<Problem, "severity">): ProblemFilter {
     return severity === "hint" ? "info" : severity;
 }
 
-/** The filters that were on the last time. The linter's remarks are hidden at first. */
+/** The filters that were on the last time, or all of them. */
 function readFilters(): Set<ProblemFilter> {
     try {
         const saved: unknown = JSON.parse(readStorage(FILTERS_KEY) ?? "");
@@ -817,7 +798,7 @@ function readFilters(): Set<ProblemFilter> {
     } catch {
         // Nothing was saved.
     }
-    return new Set(["error", "warning"]);
+    return new Set(FILTERS);
 }
 
 function isSameProject(left: Project, right: Project): boolean {

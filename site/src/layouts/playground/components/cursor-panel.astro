@@ -1,0 +1,20 @@
+---
+import * as Panels from "@lib/components/panels";
+import TextButton from "@lib/components/text-button.astro";
+import type { Messages } from "@lib/locale/messages";
+
+type Props = {
+    messages: Messages["playground"];
+};
+
+const { messages } = Astro.props;
+---
+
+<Panels.Panel id="cursor" title={messages.cursor.title} resizeLabel={messages.resize.cursor} closed>
+    <span slot="summary" class="font-mono font-normal" data-playground-cursor-name></span>
+    <TextButton slot="actions" data-playground-definition hidden />
+    <p class="text-muted text-sm" data-playground-cursor-hint>
+        {messages.cursor.hint}
+    </p>
+    <div data-playground-cursor></div>
+</Panels.Panel>

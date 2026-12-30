@@ -1,13 +1,16 @@
 ---
-import Badge from "@lib/components/badge.astro";
 import Button from "@lib/components/button.astro";
 import IconButton from "@lib/components/icon-button.astro";
-import { ChevronRightIcon, ClipboardIcon, LinkIcon, PencilIcon, PlusIcon, XIcon } from "@lib/icons";
+import * as Panels from "@lib/components/panels";
+import { ClipboardIcon, PlusIcon, XIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
 import { examples } from "../examples";
-import type { ProblemFilter, ResultView } from "../playground";
-import type { Decision } from "../remote-files";
-import Section from "./section.astro";
+import type { ResultView } from "../playground";
+import CursorPanel from "./cursor-panel.astro";
+import EnvironmentPanel from "./environment-panel.astro";
+import ProblemsPanel from "./problems-panel.astro";
+import SharePanel from "./share-panel.astro";
+import Templates from "./templates.astro";
 
 type Props = {
     lang: string;
@@ -16,8 +19,6 @@ type Props = {
 const { lang } = Astro.props;
 const messages = getMessages(lang).playground;
 const views: ResultView[] = ["output", "types", "variables", "tree"];
-const filters: ProblemFilter[] = ["error", "warning", "info"];
-const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
 ---
 
 <div data-playground data-messages={JSON.stringify(messages.dynamic)}>
@@ -41,63 +42,23 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
             {messages.openFile}
         </Button>
         <input type="file" accept=".bconf,.json" multiple hidden data-playground-upload />
-        <div class="sm:relative">
-            <Button variant="secondary" aria-controls="playground-share" data-playground-share>
-                {messages.share.button}
-            </Button>
-            <div
-                id="playground-share"
-                class="playground-share border-line bg-raised shadow-overlay rounded-lg border p-4"
-                role="group"
-                aria-label={messages.share.button}
-                tabindex="-1"
-                data-state="closed"
-                data-playground-share-panel
-            >
-                <div class="bg-fill-raised h-1.5 overflow-hidden rounded-full" aria-hidden="true">
-                    <div class="bg-accent-line h-full" data-meter></div>
-                </div>
-                <div data-link>
-                    <p class="text-muted mt-2 text-sm" data-length></p>
-                    <div class="mt-3 flex flex-wrap gap-2">
-                        <Button data-copy>{messages.share.copy}</Button>
-                        <Button variant="secondary" data-download>
-                            {messages.share.download}
-                        </Button>
-                    </div>
-                </div>
-                <div data-too-long hidden>
-                    <h2 class="mt-2 font-semibold">{messages.share.tooLong}</h2>
-                    <p class="text-muted mt-1 text-sm" data-excess></p>
-                    <Button class="mt-3" data-download>
-                        {messages.share.download}
-                    </Button>
-                </div>
-            </div>
-        </div>
+        <SharePanel messages={messages.share} />
         <p class="text-muted text-sm" role="status" data-playground-status></p>
     </div>
 
-    <div
-        class="border-line bg-raised shadow-raised playground-panes mt-3 grid overflow-hidden rounded-lg border"
-        data-playground-panes
+    <Panels.Root
+        storageKey="playground-panels"
+        resizeLabel={messages.resize.panes}
+        class="playground-panes border-line bg-raised shadow-raised mt-3 grid overflow-hidden rounded-lg border"
     >
-        <div
-            class="playground-divider"
-            role="separator"
-            tabindex="0"
-            aria-orientation="vertical"
-            aria-label={messages.layout.panes}
-            data-playground-divider="panes"
-        ></div>
-        <section class="playground-pane border-line border-b lg:border-r lg:border-b-0" aria-label={messages.files}>
-            <div class="playground-tabs">
+        <Panels.Pane label={messages.files} class="border-line lg:border-r">
+            <div slot="header" class="playground-tabs">
                 <ul class="flex" data-playground-files></ul>
                 <IconButton label={messages.addFile} size="sm" class="my-1 ml-1" data-playground-add-file>
                     <PlusIcon size={16} />
                 </IconButton>
             </div>
-            <div class="playground-body bg-code flex flex-col">
+            <div class="bg-code flex h-full flex-col">
                 <div
                     class="border-line text-muted flex items-center gap-3 border-b px-3 py-1.5"
                     data-playground-remote-bar
@@ -106,51 +67,15 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                     <span class="min-w-0 flex-1 truncate font-mono text-xs" data-playground-remote-url></span>
                 </div>
                 <div class="min-h-0 flex-1" data-playground-editor></div>
-                <div
-                    class="border-line bg-raised text-label max-h-[55%] shrink-0 overflow-y-auto border-t px-3 py-1.5"
-                    data-playground-cursor
-                >
-                    <div class="flex items-center gap-3">
-                        <span class="min-w-0 flex-1 truncate" data-playground-cursor-name></span>
-                        <button
-                            type="button"
-                            class="playground-link focus-ring"
-                            data-playground-definition
-                            hidden
-                        ></button>
-                        <button
-                            type="button"
-                            class="playground-link focus-ring"
-                            aria-expanded="false"
-                            data-playground-details-toggle
-                            hidden
-                        ></button>
-                    </div>
-                    <div class="mt-1" tabindex="-1" data-playground-details hidden></div>
-                </div>
             </div>
-            <Section id="files" title={messages.environment} resizeLabel={messages.layout.environment}>
-                <ul class="mb-1.5 grid gap-1.5 empty:hidden" data-playground-variables></ul>
-                <div class="flex flex-wrap items-center gap-x-3">
-                    <button
-                        type="button"
-                        class="row text-muted hover:bg-fill-raised hover:text-fg focus-ring -ml-2 flex items-center gap-1.5"
-                        data-playground-add-variable
-                    >
-                        <PlusIcon size={14} />
-                        {messages.addVariable}
-                    </button>
-                    <p class="text-muted text-label">{messages.environmentHint}</p>
-                </div>
-                <div class="mt-3" data-playground-remote hidden>
-                    <h2 class="section-label">{messages.remoteFiles}</h2>
-                    <ul class="mt-1 grid gap-1 empty:hidden" data-playground-remote-list></ul>
-                </div>
-            </Section>
-        </section>
+            <Fragment slot="panels">
+                <CursorPanel messages={messages} />
+                <EnvironmentPanel messages={messages} />
+            </Fragment>
+        </Panels.Pane>
 
-        <section class="playground-pane" aria-label={messages.results}>
-            <div class="playground-tabs">
+        <Panels.Pane label={messages.results}>
+            <div slot="header" class="playground-tabs">
                 {views.map((view) => (
                     <button type="button" class="playground-tab focus-ring" data-view={view}>
                         {messages.views[view]}
@@ -158,7 +83,7 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                     </button>
                 ))}
             </div>
-            <div class="playground-body bg-code" data-playground-pane>
+            <div class="bg-code h-full" data-playground-pane>
                 <div class="relative flex h-full flex-col" data-playground-text>
                     <div
                         class="playground-note border-line bg-raised text-muted text-label max-h-[40%] shrink-0 overflow-y-auto border-b px-3 py-2"
@@ -199,183 +124,11 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                 <div class="h-full overflow-y-auto" data-playground-explorer hidden></div>
                 <ul class="divide-line h-full divide-y overflow-y-auto" data-playground-permission hidden></ul>
             </div>
-            <Section id="problems" title={messages.problems} resizeLabel={messages.layout.problems}>
-                <Fragment slot="actions">
-                    {filters.map((filter) => (
-                        <button
-                            type="button"
-                            class="playground-filter focus-ring"
-                            title={messages.filters[filter]}
-                            data-filter={filter}
-                        >
-                            <span class="playground-severity" data-severity={filter} aria-hidden="true" />
-                            <span class="sr-only">{messages.filters[filter]}</span>
-                            <span data-count>0</span>
-                        </button>
-                    ))}
-                </Fragment>
-                <p class="text-muted text-sm empty:hidden" role="status" data-playground-problems-status></p>
-                <ul class="empty:hidden" data-playground-problems></ul>
-            </Section>
-        </section>
-    </div>
+            <ProblemsPanel slot="panels" messages={messages} />
+        </Panels.Pane>
+    </Panels.Root>
 
-    <template data-playground-file-template>
-        <li class="playground-tab">
-            <button type="button" class="focus-ring flex h-full items-center gap-1.5" data-open>
-                <span data-remote-icon hidden>
-                    <LinkIcon size={14} />
-                </span>
-                <span data-name></span>
-                <span class="text-accent-fg text-xs font-semibold empty:hidden" data-errors></span>
-            </button>
-            <button type="button" class="playground-tab-action focus-ring" data-rename hidden>
-                <PencilIcon size={13} />
-            </button>
-            <button type="button" class="playground-tab-action focus-ring" data-remove hidden>
-                <XIcon size={14} />
-            </button>
-        </li>
-    </template>
-
-    <template data-playground-variable-template>
-        <li class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
-            <input
-                class="field h-8 min-w-0 px-2 font-mono text-xs"
-                aria-label={messages.dynamic.variableName}
-                placeholder="NAME"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                data-name
-            />
-            <input
-                class="field h-8 min-w-0 px-2 font-mono text-xs"
-                aria-label={messages.dynamic.variableValue}
-                placeholder="value"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                data-value
-            />
-            <IconButton label={messages.dynamic.removeVariable} size="sm" class="my-0.5">
-                <XIcon size={16} />
-            </IconButton>
-        </li>
-    </template>
-
-    <template data-playground-permission-template>
-        <li class="p-4">
-            <h2 class="font-semibold" data-heading></h2>
-            <p class="mt-1 font-mono text-xs break-all" data-url></p>
-            <p class="playground-snippet mt-2">
-                <span class="text-muted mr-2" data-place></span>
-                <span data-source></span>
-            </p>
-            <form class="mt-3">
-                <fieldset>
-                    <legend class="text-sm font-semibold">{messages.permission.question}</legend>
-                    {scopes.map((scope) => (
-                        <label class="mt-2 flex cursor-pointer gap-2.5 text-sm">
-                            <input
-                                type="radio"
-                                value={scope}
-                                class="focus-ring accent-accent-line mt-1 shrink-0 self-start"
-                            />
-                            <span class="min-w-0">
-                                {scope === "server" ? <span data-server /> : messages.permission.scopes[scope]}
-                                <span class="text-muted block">{messages.permission.details[scope]}</span>
-                            </span>
-                        </label>
-                    ))}
-                </fieldset>
-                <div class="mt-4 flex flex-wrap items-center gap-2">
-                    <Button type="submit">{messages.permission.allow}</Button>
-                    <Button variant="secondary" data-deny>
-                        {messages.permission.deny}
-                    </Button>
-                </div>
-                <p class="text-muted mt-2 text-sm">{messages.permission.note}</p>
-            </form>
-        </li>
-    </template>
-
-    <template data-playground-remote-template>
-        <li class="flex flex-wrap items-baseline gap-x-2.5 text-sm">
-            <span class="min-w-0 truncate font-mono text-xs" data-name></span>
-            <span class="text-accent-fg" data-state></span>
-            <span class="text-muted min-w-0 break-words" data-detail></span>
-            <span class="ml-auto flex gap-3">
-                <button type="button" class="playground-link focus-ring" data-reload>
-                    {messages.reload}
-                </button>
-                <button type="button" class="playground-link focus-ring" data-change>
-                    {messages.change}
-                </button>
-            </span>
-        </li>
-    </template>
-
-    <template data-playground-group-template>
-        <section>
-            <h2
-                class="border-line bg-raised text-label sticky top-0 z-10 border-b px-3 py-1.5 font-semibold"
-                data-file
-            />
-            <ul></ul>
-        </section>
-    </template>
-
-    <template data-playground-item-template>
-        <li class="border-line relative border-b">
-            <details class="playground-item">
-                <summary class="focus-ring">
-                    <ChevronRightIcon size={14} />
-                    <span class="syntax-operator font-mono text-xs font-semibold break-all" data-name></span>
-                    <Badge class="empty:hidden" data-kind />
-                    <Badge class="empty:hidden" data-changes />
-                    <Badge data-exported>{messages.exported}</Badge>
-                    <span class="text-muted text-label empty:hidden" data-within></span>
-                    <span class="text-muted min-w-0 flex-1 truncate font-mono text-xs" data-preview></span>
-                </summary>
-                <div class="pt-1 pr-3 pb-3 pl-8">
-                    <div class="mb-3" data-written>
-                        <h3 class="section-label mb-1">{messages.written}</h3>
-                        <ol class="playground-steps" data-steps></ol>
-                    </div>
-                    <h3 class="section-label mb-1">{messages.value}</h3>
-                    <pre class="playground-snippet max-h-80" data-value></pre>
-                </div>
-            </details>
-            <button type="button" class="playground-link focus-ring absolute top-2 right-3" data-place></button>
-        </li>
-    </template>
-
-    <template data-playground-step-template>
-        <li>
-            <button type="button" class="playground-link focus-ring" data-place></button>
-            <div class="min-w-0">
-                <pre class="playground-snippet max-h-40" data-source></pre>
-                <p class="text-muted text-label mt-0.5 empty:hidden" data-note></p>
-            </div>
-        </li>
-    </template>
-
-    <template data-playground-problem-template>
-        <li class="flex items-baseline gap-2">
-            <button
-                type="button"
-                class="row enabled:hover:bg-fill-raised focus-ring -ml-2 min-w-0 flex-1 text-left disabled:cursor-default"
-            >
-                <span class="playground-severity" data-severity aria-hidden="true"></span>
-                <span data-reason></span>
-                <span class="text-muted ml-2 font-mono text-xs whitespace-nowrap" data-place></span>
-            </button>
-            <button type="button" class="playground-link focus-ring" data-change>
-                {messages.change}
-            </button>
-        </li>
-    </template>
+    <Templates messages={messages} />
 </div>
 
 <script>
@@ -388,10 +141,6 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
 </script>
 
 <style is:global>
-    .playground-pane {
-        min-width: 0;
-    }
-
     .playground-tabs {
         display: flex;
         min-height: 2.5rem;
@@ -450,121 +199,6 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
         border-color: var(--accent-line);
     }
 
-    .playground-body {
-        height: clamp(16rem, 45vh, 24rem);
-        min-width: 0;
-    }
-
-    .playground-footer {
-        position: relative;
-        border-top: 1px solid var(--line);
-    }
-
-    .playground-footer[data-closed] > [data-content] {
-        display: none;
-    }
-
-    .playground-footer:not([data-closed]) [data-toggle] > svg {
-        rotate: 90deg;
-    }
-
-    /* There is only room to resize something if the panes are next to each other. */
-    .playground-divider {
-        display: none;
-    }
-
-    @media (width >= 64rem) {
-        .playground-panes {
-            position: relative;
-            grid-template: minmax(0, 1fr) / minmax(0, var(--split, 50%)) minmax(0, 1fr);
-            height: clamp(31rem, 56vh + 11rem, 55rem);
-        }
-
-        .playground-pane {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .playground-tabs {
-            flex-shrink: 0;
-        }
-
-        .playground-body {
-            flex: 1;
-            height: auto;
-            min-height: 0;
-        }
-
-        .playground-footer {
-            display: flex;
-            flex-shrink: 0;
-            flex-direction: column;
-        }
-
-        /* The limits are the ones of `layout.ts`. They also apply if the window got smaller. */
-        .playground-footer:not([data-closed]) {
-            height: clamp(5.25rem, var(--height, 8.5rem), 100% - 12.5rem);
-        }
-
-        .playground-footer > [data-content] {
-            flex: 1;
-            min-height: 0;
-            overflow-y: auto;
-        }
-
-        .playground-divider {
-            position: absolute;
-            z-index: 10;
-            display: block;
-            /* Easier to grab than the line that is shown. */
-            padding: 2px;
-            background-clip: content-box;
-            touch-action: none;
-            outline: none;
-            transition: background-color 120ms;
-        }
-
-        .playground-divider[aria-orientation="vertical"] {
-            inset: 0 auto 0 calc(var(--split, 50%) - 4px);
-            width: 7px;
-            cursor: col-resize;
-        }
-
-        .playground-divider[aria-orientation="horizontal"] {
-            inset: -4px 0 auto;
-            height: 7px;
-            cursor: row-resize;
-        }
-
-        .playground-divider:is(:hover, :focus-visible, [data-dragging]) {
-            background-color: color-mix(in srgb, var(--accent-line) 60%, transparent);
-        }
-    }
-
-    .playground-filter {
-        display: flex;
-        align-items: center;
-        height: 1.5rem;
-        padding: 0 0.4375rem;
-        border-radius: var(--radius-sm);
-        color: var(--muted);
-        font-size: 0.75rem;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .playground-filter:hover {
-        color: var(--fg);
-    }
-
-    .playground-filter[aria-pressed="true"] {
-        background-color: var(--fill-raised);
-        color: var(--fg);
-    }
-
-    .playground-filter[aria-pressed="false"] > .playground-severity {
-        opacity: 0.5;
-    }
-
     .playground-share {
         position: absolute;
         top: calc(100% + 0.5rem);
@@ -575,23 +209,6 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
 
     .playground-share[data-state="closed"] {
         display: none;
-    }
-
-    .playground-link {
-        flex-shrink: 0;
-        border-radius: var(--radius-sm);
-        color: var(--muted);
-        font-size: 0.75rem;
-        line-height: 1.25rem;
-        text-align: left;
-        text-decoration: underline;
-        text-decoration-color: var(--line);
-        text-underline-offset: 3px;
-    }
-
-    .playground-link:hover {
-        color: var(--fg);
-        text-decoration-color: currentColor;
     }
 
     .playground-item > summary {
@@ -703,22 +320,35 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
         overflow-wrap: anywhere;
     }
 
+    @media (width >= 64rem) {
+        .playground-panes {
+            height: clamp(31rem, 56vh + 11rem, 55rem);
+        }
+
+        .playground-tabs {
+            flex-shrink: 0;
+        }
+    }
+
     /* On small screens the problems are right below the editor. */
     @media (width < 64rem) {
-        .playground-panes > .playground-pane,
-        .playground-panes > .playground-pane {
+        .playground-panes > .panels-pane {
             display: contents;
         }
 
-        .playground-panes [data-playground-footer="problems"] {
+        .playground-panes .panels-body {
+            height: clamp(16rem, 45vh, 24rem);
+        }
+
+        .playground-panes [data-panel="problems"] {
             order: 1;
         }
 
-        .playground-panes [data-playground-footer="files"] {
+        .playground-panes [data-panel="environment"] {
             order: 2;
         }
 
-        .playground-panes > .playground-pane:last-of-type > :not([data-playground-footer]) {
+        .playground-panes > .panels-pane:last-of-type > :not([data-panel]) {
             order: 3;
         }
     }

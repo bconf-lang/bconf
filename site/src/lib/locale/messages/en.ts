@@ -296,9 +296,14 @@ export const en = {
             warning: "Warnings",
             info: "Info",
         },
+        cursor: {
+            title: "Value at the cursor",
+            hint: "Put the cursor on a name to see its value.",
+        },
         // What the lines between the parts of the page change.
-        layout: {
+        resize: {
             panes: "Width of the files",
+            cursor: "Height of the value at the cursor",
             environment: "Height of the environment",
             problems: "Height of the problems",
         },
@@ -398,9 +403,6 @@ export const en = {
             errors: "{count} errors",
             hiddenProblems: "The filters hide the errors in this file",
             describe: {
-                hint: "Put the cursor on a name to see its value.",
-                details: "Details",
-                close: "Close",
                 definition: "Go to {place}",
                 required: "required",
                 hasToMatch: "Has to match",
