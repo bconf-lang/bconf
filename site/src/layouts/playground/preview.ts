@@ -98,7 +98,7 @@ export class Previewer {
             }
         }
         for (const problem of await this.#copy.findProblems([...files.keys()])) {
-            // A hint can be about what only the copy has.
+            // What the linter says can be about what only the copy has.
             if (problem.severity === "error" && problem.position !== undefined) {
                 const range = this.#toOriginal(problem.file, problem.position);
                 problems.push({ ...problem, position: this.#original.toPosition(problem.file, range) });

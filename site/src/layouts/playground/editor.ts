@@ -30,7 +30,7 @@ const theme = EditorView.theme({
         textDecoration: "underline wavy var(--syntax-operator) 1px",
         textUnderlineOffset: "3px",
     },
-    ".cm-lintRange-hint": {
+    ".cm-lintRange-info, .cm-lintRange-hint": {
         backgroundImage: "none",
         textDecoration: "underline dotted var(--muted) 2px",
         textUnderlineOffset: "4px",

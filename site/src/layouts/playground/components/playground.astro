@@ -5,8 +5,9 @@ import IconButton from "@lib/components/icon-button.astro";
 import { ChevronRightIcon, ClipboardIcon, LinkIcon, PencilIcon, PlusIcon, XIcon } from "@lib/icons";
 import { getMessages } from "@lib/locale";
 import { examples } from "../examples";
-import type { ResultView } from "../playground";
+import type { ProblemFilter, ResultView } from "../playground";
 import type { Decision } from "../remote-files";
+import Section from "./section.astro";
 
 type Props = {
     lang: string;
@@ -15,6 +16,7 @@ type Props = {
 const { lang } = Astro.props;
 const messages = getMessages(lang).playground;
 const views: ResultView[] = ["output", "types", "variables", "tree"];
+const filters: ProblemFilter[] = ["error", "warning", "info"];
 const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
 ---
 
@@ -76,7 +78,18 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
         <p class="text-muted text-sm" role="status" data-playground-status></p>
     </div>
 
-    <div class="border-line bg-raised shadow-raised playground-panes mt-3 grid overflow-hidden rounded-lg border lg:grid-cols-2 lg:grid-rows-[auto_minmax(0,1fr)_auto]">
+    <div
+        class="border-line bg-raised shadow-raised playground-panes mt-3 grid overflow-hidden rounded-lg border"
+        data-playground-panes
+    >
+        <div
+            class="playground-divider"
+            role="separator"
+            tabindex="0"
+            aria-orientation="vertical"
+            aria-label={messages.layout.panes}
+            data-playground-divider="panes"
+        ></div>
         <section class="playground-pane border-line border-b lg:border-r lg:border-b-0" aria-label={messages.files}>
             <div class="playground-tabs">
                 <ul class="flex" data-playground-files></ul>
@@ -116,14 +129,9 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                     <div class="mt-1" tabindex="-1" data-playground-details hidden></div>
                 </div>
             </div>
-            <div class="playground-footer" data-playground-footer="files">
-                <div class="mb-3" data-playground-remote hidden>
-                    <h2 class="section-label">{messages.remoteFiles}</h2>
-                    <ul class="mt-1 grid gap-1 empty:hidden" data-playground-remote-list></ul>
-                </div>
-                <h2 class="section-label">{messages.environment}</h2>
-                <ul class="mt-2 grid gap-1.5 empty:hidden" data-playground-variables></ul>
-                <div class="mt-1.5 flex flex-wrap items-center gap-x-3">
+            <Section id="files" title={messages.environment} resizeLabel={messages.layout.environment}>
+                <ul class="mb-1.5 grid gap-1.5 empty:hidden" data-playground-variables></ul>
+                <div class="flex flex-wrap items-center gap-x-3">
                     <button
                         type="button"
                         class="row text-muted hover:bg-fill-raised hover:text-fg focus-ring -ml-2 flex items-center gap-1.5"
@@ -134,7 +142,11 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                     </button>
                     <p class="text-muted text-label">{messages.environmentHint}</p>
                 </div>
-            </div>
+                <div class="mt-3" data-playground-remote hidden>
+                    <h2 class="section-label">{messages.remoteFiles}</h2>
+                    <ul class="mt-1 grid gap-1 empty:hidden" data-playground-remote-list></ul>
+                </div>
+            </Section>
         </section>
 
         <section class="playground-pane" aria-label={messages.results}>
@@ -187,11 +199,24 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
                 <div class="h-full overflow-y-auto" data-playground-explorer hidden></div>
                 <ul class="divide-line h-full divide-y overflow-y-auto" data-playground-permission hidden></ul>
             </div>
-            <div class="playground-footer" data-playground-footer="problems">
+            <Section id="problems" title={messages.problems} resizeLabel={messages.layout.problems}>
+                <Fragment slot="actions">
+                    {filters.map((filter) => (
+                        <button
+                            type="button"
+                            class="playground-filter focus-ring"
+                            title={messages.filters[filter]}
+                            data-filter={filter}
+                        >
+                            <span class="playground-severity" data-severity={filter} aria-hidden="true" />
+                            <span class="sr-only">{messages.filters[filter]}</span>
+                            <span data-count>0</span>
+                        </button>
+                    ))}
+                </Fragment>
                 <p class="text-muted text-sm empty:hidden" role="status" data-playground-problems-status></p>
-                <ul class="max-h-40 overflow-y-auto empty:hidden" data-playground-problems></ul>
-                <button type="button" class="playground-link focus-ring mt-1" data-playground-hints hidden></button>
-            </div>
+                <ul class="empty:hidden" data-playground-problems></ul>
+            </Section>
         </section>
     </div>
 
@@ -363,11 +388,7 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
 </script>
 
 <style is:global>
-    /* On wide screens the rows of both panes line up, whatever is in them. */
     .playground-pane {
-        display: grid;
-        grid-row: span 3;
-        grid-template-rows: subgrid;
         min-width: 0;
     }
 
@@ -435,15 +456,113 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
     }
 
     .playground-footer {
-        min-height: 6.5rem;
-        padding: 0.75rem;
+        position: relative;
         border-top: 1px solid var(--line);
     }
 
+    .playground-footer[data-closed] > [data-content] {
+        display: none;
+    }
+
+    .playground-footer:not([data-closed]) [data-toggle] > svg {
+        rotate: 90deg;
+    }
+
+    /* There is only room to resize something if the panes are next to each other. */
+    .playground-divider {
+        display: none;
+    }
+
     @media (width >= 64rem) {
-        .playground-body {
-            height: clamp(20rem, 56vh, 44rem);
+        .playground-panes {
+            position: relative;
+            grid-template: minmax(0, 1fr) / minmax(0, var(--split, 50%)) minmax(0, 1fr);
+            height: clamp(31rem, 56vh + 11rem, 55rem);
         }
+
+        .playground-pane {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .playground-tabs {
+            flex-shrink: 0;
+        }
+
+        .playground-body {
+            flex: 1;
+            height: auto;
+            min-height: 0;
+        }
+
+        .playground-footer {
+            display: flex;
+            flex-shrink: 0;
+            flex-direction: column;
+        }
+
+        /* The limits are the ones of `layout.ts`. They also apply if the window got smaller. */
+        .playground-footer:not([data-closed]) {
+            height: clamp(5.25rem, var(--height, 8.5rem), 100% - 12.5rem);
+        }
+
+        .playground-footer > [data-content] {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .playground-divider {
+            position: absolute;
+            z-index: 10;
+            display: block;
+            /* Easier to grab than the line that is shown. */
+            padding: 2px;
+            background-clip: content-box;
+            touch-action: none;
+            outline: none;
+            transition: background-color 120ms;
+        }
+
+        .playground-divider[aria-orientation="vertical"] {
+            inset: 0 auto 0 calc(var(--split, 50%) - 4px);
+            width: 7px;
+            cursor: col-resize;
+        }
+
+        .playground-divider[aria-orientation="horizontal"] {
+            inset: -4px 0 auto;
+            height: 7px;
+            cursor: row-resize;
+        }
+
+        .playground-divider:is(:hover, :focus-visible, [data-dragging]) {
+            background-color: color-mix(in srgb, var(--accent-line) 60%, transparent);
+        }
+    }
+
+    .playground-filter {
+        display: flex;
+        align-items: center;
+        height: 1.5rem;
+        padding: 0 0.4375rem;
+        border-radius: var(--radius-sm);
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .playground-filter:hover {
+        color: var(--fg);
+    }
+
+    .playground-filter[aria-pressed="true"] {
+        background-color: var(--fill-raised);
+        color: var(--fg);
+    }
+
+    .playground-filter[aria-pressed="false"] > .playground-severity {
+        opacity: 0.5;
     }
 
     .playground-share {
@@ -545,7 +664,7 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
         rotate: 45deg;
     }
 
-    .playground-severity[data-severity="hint"] {
+    .playground-severity[data-severity="info"] {
         background-color: transparent;
         border: 1px solid var(--muted);
     }
@@ -593,7 +712,6 @@ const scopes: Exclude<Decision, "denied">[] = ["file", "imports", "server"];
 
         .playground-panes [data-playground-footer="problems"] {
             order: 1;
-            min-height: 0;
         }
 
         .playground-panes [data-playground-footer="files"] {

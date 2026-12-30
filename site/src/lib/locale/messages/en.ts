@@ -290,6 +290,18 @@ export const en = {
             variables: "Variables",
             tree: "Syntax tree",
         },
+        problems: "Problems",
+        filters: {
+            error: "Errors",
+            warning: "Warnings",
+            info: "Info",
+        },
+        // What the lines between the parts of the page change.
+        layout: {
+            panes: "Width of the files",
+            environment: "Height of the environment",
+            problems: "Height of the problems",
+        },
         copy: "Copy",
         origin: {
             label: "Where the value comes from",
@@ -382,12 +394,9 @@ export const en = {
                 unsetVariables: "This also goes for environment variables without a value here: {variables}.",
             },
             noProblems: "No errors in this file",
-            problems: "Problems in {name}",
             oneError: "1 error",
             errors: "{count} errors",
-            showOneHint: "Show 1 hint",
-            showHints: "Show {count} hints",
-            hideHints: "Hide hints",
+            hiddenProblems: "The filters hide the errors in this file",
             describe: {
                 hint: "Put the cursor on a name to see its value.",
                 details: "Details",

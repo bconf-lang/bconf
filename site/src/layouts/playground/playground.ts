@@ -14,6 +14,7 @@ import { Explorer } from "./explorer";
 import { showCode } from "./highlight";
 import type { Description } from "./language";
 import { LanguageClient } from "./language-client";
+import { PaneLayout } from "./layout";
 import { findLine, findPath } from "./output-path";
 import {
     createEmptyProject,
@@ -32,7 +33,12 @@ import { createSharePanel } from "./share-panel";
 
 export type ResultView = keyof Messages["playground"]["views"];
 
+/** The kinds of problems that can be shown or hidden. */
+export type ProblemFilter = "error" | "warning" | "info";
+
 const STORAGE_KEY = "playground";
+const FILTERS_KEY = "playground-filters";
+const FILTERS: readonly ProblemFilter[] = ["error", "warning", "info"];
 const TYPING_DELAY_MS = 200;
 const RUNNING_DELAY_MS = 400;
 const CURSOR_DELAY_MS = 120;
@@ -92,7 +98,8 @@ class Playground {
     readonly #language: LanguageClient;
     #cursor: Description | undefined;
     #hasDetails = false;
-    #showsHints = false;
+    readonly #layout: PaneLayout;
+    readonly #filters = readFilters();
     #cursorTimer: ReturnType<typeof setTimeout> | undefined;
     /** The value in the output whose origin is shown. */
     #selected: Segment[] | undefined;
@@ -160,6 +167,7 @@ class Playground {
             getProject: () => this.#project,
             onStatus: (text) => this.#setStatus(text),
         });
+        this.#layout = new PaneLayout(this.#get("panes"));
         this.#addListeners();
     }
 
@@ -241,10 +249,17 @@ class Playground {
         });
         this.#get("details-toggle").addEventListener("click", () => this.#toggleDetails(!this.#hasDetails));
         this.#get("definition").addEventListener("click", () => this.#goToDefinition(this.#cursor));
-        this.#get("hints").addEventListener("click", () => {
-            this.#showsHints = !this.#showsHints;
-            this.#renderProblems();
-        });
+        for (const button of this.#root.querySelectorAll<HTMLElement>("[data-filter]")) {
+            const filter = button.dataset.filter as ProblemFilter;
+            button.addEventListener("click", () => {
+                if (!this.#filters.delete(filter)) {
+                    this.#filters.add(filter);
+                    this.#layout.setClosed("problems", false);
+                }
+                writeStorage(FILTERS_KEY, JSON.stringify([...this.#filters]));
+                this.#renderProblems();
+            });
+        }
         this.#get("copy").addEventListener("click", async () => {
             try {
                 await navigator.clipboard.writeText(this.#viewText(this.#result));
@@ -662,30 +677,29 @@ class Playground {
     }
 
     #renderProblems(): void {
-        const order = { error: 0, warning: 1, info: 2, hint: 3 };
         const problems = this.#problems
             .filter(({ file }) => file === this.#open)
-            .sort((left, right) => order[left.severity] - order[right.severity]);
-        const hints = problems.filter(({ severity }) => severity === "hint").length;
-        const listed = problems.filter(({ severity }) => this.#showsHints || severity !== "hint");
-        const { noProblems, waiting, showOneHint, showHints, hideHints } = this.#messages;
+            .sort((left, right) => FILTERS.indexOf(toFilter(left)) - FILTERS.indexOf(toFilter(right)));
+        const listed = problems.filter((problem) => this.#filters.has(toFilter(problem)));
+        for (const button of this.#root.querySelectorAll<HTMLElement>("[data-filter]")) {
+            const filter = button.dataset.filter as ProblemFilter;
+            button.ariaPressed = String(this.#filters.has(filter));
+            const count = problems.filter((problem) => toFilter(problem) === filter).length;
+            find(button, "[data-count]").textContent = String(count);
+        }
+        const { noProblems, hiddenProblems, waiting } = this.#messages;
+        const hasErrors = problems.some(({ severity }) => severity === "error");
         this.#get("problems-status").textContent = this.#waiting
             ? waiting
-            : problems.length === hints
-              ? noProblems
-              : "";
-        const toggle = this.#get("hints");
-        toggle.hidden = hints === 0;
-        toggle.ariaExpanded = String(this.#showsHints);
-        toggle.textContent = this.#showsHints
-            ? hideHints
-            : hints === 1
-              ? showOneHint
-              : format(showHints, { count: String(hints) });
+            : listed.length > 0
+              ? ""
+              : hasErrors
+                ? hiddenProblems
+                : noProblems;
         const items = listed.map(({ reason, file, position, severity }) => {
             const item = this.#clone("problem-template");
             const button = find<HTMLButtonElement>(item, "button");
-            find(item, "[data-severity]").dataset.severity = severity;
+            find(item, "[data-severity]").dataset.severity = toFilter({ severity });
             find(item, "[data-reason]").textContent = reason;
             find(item, "[data-place]").textContent = position ? `${position.row}:${position.column}` : "";
             const denied = this.#remoteImports.find(
@@ -787,6 +801,23 @@ class Playground {
     #clone(template: string): HTMLElement {
         return clone(this.#get<HTMLTemplateElement>(template));
     }
+}
+
+function toFilter({ severity }: Pick<Problem, "severity">): ProblemFilter {
+    return severity === "hint" ? "info" : severity;
+}
+
+/** The filters that were on the last time. The linter's remarks are hidden at first. */
+function readFilters(): Set<ProblemFilter> {
+    try {
+        const saved: unknown = JSON.parse(readStorage(FILTERS_KEY) ?? "");
+        if (Array.isArray(saved)) {
+            return new Set(FILTERS.filter((filter) => saved.includes(filter)));
+        }
+    } catch {
+        // Nothing was saved.
+    }
+    return new Set(["error", "warning"]);
 }
 
 function isSameProject(left: Project, right: Project): boolean {

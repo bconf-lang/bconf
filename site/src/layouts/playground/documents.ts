@@ -4,7 +4,7 @@ import { lint } from "@bconf/linter";
 import { LineIndex } from "bconfjs/tooling";
 
 /** There are no functions of an application here, so one that is not declared is always wrong. */
-const LINT_OPTIONS = { all: "hint", "lint.unknown-function": "error" } as const;
+const LINT_OPTIONS = { all: "info", "lint.unknown-function": "error" } as const;
 
 /** What a document can read. */
 export type Documents = {
