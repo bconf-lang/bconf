@@ -55,7 +55,7 @@ The `kind` alone decides which other entries it has:
 | | `strict` | `false` | |
 | `"literal"` | `value` | Required | The value that a [literal type](./types.md#literal-types) matches, as a primitive. |
 | `"union"` | `types` | Required | An array with the type of each branch of a [union](./types.md#unions), in order. A union inside a union is kept. |
-| `"type"`, `"self"`, `"word"`, `"void"` | None | | |
+| `"type"`, `"semver"`, `"self"`, `"word"`, `"void"` | None | | |
 
 A type inside another type has this structure too.
 

@@ -63,7 +63,7 @@ $Union = @type {
 } : { strict; desc = "A value that matches at least one of several types" }
 
 $Special = @type {
-    kind = ("type" | "self" | "word" | "void")
+    kind = ("type" | "semver" | "self" | "word" | "void")
     ...$Details
 } : { strict; desc = "A type with no entries of its own" }
 
