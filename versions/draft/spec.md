@@ -352,9 +352,9 @@ mixed = [
 
 There are two string types: **single-line** and **multi-line**.
 
-A **single-line string** is enclosed in double quotes (`"`). It MAY contain any Unicode character except literal control characters, a standalone backslash (`\`), double quote (`"`), or an unescaped dollar sign (`$`) followed immediately by `{` (which begins an [embedded value](#embedded-values)).
+A **single-line string** is enclosed in double quotes (`"`). It MAY contain any Unicode character except literal control characters other than tab, a standalone backslash (`\`), double quote (`"`), or an unescaped dollar sign (`$`) followed immediately by `{` (which begins an [embedded value](#embedded-values)).
 
-A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines and tab characters are also permitted. A double quote inside the string MUST still be escaped (`\"`), even a single one. See [Newlines and Whitespace](#newlines-and-whitespace) for how its text becomes the value of the string.
+A **multi-line string** is enclosed in three double quotes (`"""`). It follows the same rules as a single-line string, but literal newlines are also permitted. A double quote inside the string MUST still be escaped (`\"`), even a single one. See [Newlines and Whitespace](#newlines-and-whitespace) for how its text becomes the value of the string.
 
 ```bconf
 greeting = "Hello, world!"
@@ -441,9 +441,9 @@ escaped = """
 
 A **raw string** is a [string](#strings) without [escape sequences](#escape-sequences) or [embedded values](#embedded-values). Every character in it is part of the text, including `\`, `"`, and `$`.
 
-A **single-line raw string** is enclosed in single quotes (`'`). It MAY contain any Unicode character except literal control characters and `'`.
+A **single-line raw string** is enclosed in single quotes (`'`). It MAY contain any Unicode character except literal control characters other than tab and `'`.
 
-A **multi-line raw string** is enclosed in three single quotes (`'''`). It MAY also contain literal newlines, tab characters, and `'`, and ends at the first `'''`. It follows the rules in [Newlines and Whitespace](#newlines-and-whitespace).
+A **multi-line raw string** is enclosed in three single quotes (`'''`). It MAY also contain literal newlines and `'`, and ends at the first `'''`. It follows the rules in [Newlines and Whitespace](#newlines-and-whitespace).
 
 ```bconf
 path = 'C:\Users\me'

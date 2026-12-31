@@ -65,13 +65,13 @@ array-item = value / spread
 ; Strings
 ;
 string = DQUOTE *string-content DQUOTE
-string =/ 3DQUOTE *( string-content / HTAB / NEWLINE ) 3DQUOTE  ; See spec.md for newlines and whitespace
+string =/ 3DQUOTE *( string-content / NEWLINE ) 3DQUOTE  ; See spec.md for newlines and whitespace
 string =/ SQUOTE *raw-char SQUOTE
-string =/ 3SQUOTE *( raw-char / SQUOTE / HTAB / NEWLINE ) 3SQUOTE  ; Ends at the first three single quotes
+string =/ 3SQUOTE *( raw-char / SQUOTE / NEWLINE ) 3SQUOTE  ; Ends at the first three single quotes
 string-content = string-char / escaped-char / embedded-value
 
-string-char     = %x20-21 / %x23-5B / %x5D-7E / %xA0-D7FF / %xE000-10FFFF ; Printable chars, no control chars, `"` or `\`. A bare `$` is literal. A `$` followed by `{` starts an embedded-value, which the ABNF cannot express (see spec.md).
-raw-char        = %x20-26 / %x28-7E / %xA0-D7FF / %xE000-10FFFF ; Printable chars, no control chars or `'`.
+string-char     = HTAB / %x20-21 / %x23-5B / %x5D-7E / %xA0-D7FF / %xE000-10FFFF ; Tab + printable chars, no other control chars, `"` or `\`. A bare `$` is literal. A `$` followed by `{` starts an embedded-value, which the ABNF cannot express (see spec.md).
+raw-char        = HTAB / %x20-26 / %x28-7E / %xA0-D7FF / %xE000-10FFFF ; Tab + printable chars, no other control chars or `'`.
 embedded-value  = DOLLARSIGN LBRACE trivia ( primitive / dynamic-value ) trivia RBRACE  ; May span lines and contain comments
 escaped-char    = "\" (
     %x22 /          ; "    quotation mark

@@ -44,12 +44,6 @@
         "expected": { "error": "A single-line raw string cannot contain a literal newline" }
     },
     {
-        "name": "A single-line raw string with a literal tab",
-        "spec": "spec.md#raw-strings",
-        "input": "text = 'a\tb'",
-        "expected": { "error": "A single-line raw string cannot contain a literal tab" }
-    },
-    {
         "name": "A multi-line raw string with a carriage return that is not part of a newline",
         "spec": "spec.md#raw-strings",
         "input": "text = '''a\rb'''",

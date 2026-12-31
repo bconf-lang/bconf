@@ -32,12 +32,6 @@
         "expected": { "error": "A single-line string cannot contain a literal newline" }
     },
     {
-        "name": "A single-line string with a literal tab",
-        "spec": "spec.md#strings",
-        "input": "text = \"a\tb\"",
-        "expected": { "error": "A single-line string cannot contain a literal tab" }
-    },
-    {
         "name": "A string that is not closed",
         "spec": "spec.md#strings",
         "input": "text = \"abc",
