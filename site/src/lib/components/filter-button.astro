@@ -1,0 +1,26 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+/** Turns a kind of item in a list on or off, and says how many there are. The icon is its content. */
+type Props = Omit<HTMLAttributes<"button">, "aria-pressed"> & {
+    label: string;
+    pressed?: boolean;
+};
+
+const { label, pressed = true, class: className, ...props } = Astro.props;
+---
+
+<button
+    type="button"
+    class:list={[
+        "text-muted hover:text-fg aria-pressed:bg-fill-raised aria-pressed:text-fg focus-ring flex h-6 items-center rounded-sm px-[7px] text-xs tabular-nums not-aria-pressed:opacity-70",
+        className,
+    ]}
+    title={label}
+    aria-pressed={pressed ? "true" : "false"}
+    {...props}
+>
+    <slot />
+    <span class="sr-only">{label}</span>
+    <span data-count>0</span>
+</button>

@@ -1,0 +1,17 @@
+---
+/** One side of the panels: a header, a body that gets the room that is left, and panels below it. */
+type Props = {
+    label: string;
+    class?: string;
+};
+
+const { label, class: className } = Astro.props;
+---
+
+<section class:list={["panels-pane min-w-0", className]} aria-label={label}>
+    <slot name="header" />
+    <div class="panels-body min-w-0">
+        <slot />
+    </div>
+    <slot name="panels" />
+</section>

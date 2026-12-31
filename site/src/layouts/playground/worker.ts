@@ -1,4 +1,5 @@
 import { evaluate, type RemoteResponse } from "./engine";
+import { answer } from "./language";
 import type { MessageFromWorker, MessageToWorker } from "./messages";
 
 // Evaluates documents outside of the page, so that a slow one can be stopped and never freezes it. The page decides
@@ -28,5 +29,9 @@ self.addEventListener("message", async ({ data }: MessageEvent<MessageToWorker>)
     }
 
     send({ type: "started" });
+    if (data.type === "ask") {
+        send({ type: "answer", id: data.id, answer: await answer(data.documents, data.question) });
+        return;
+    }
     send({ type: "done", result: await evaluate(data.request, loadRemote) });
 });

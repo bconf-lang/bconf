@@ -150,6 +150,7 @@ describe("getPlaygroundLink", () => {
         expect(await isLinked({ input: "@schema { }" })).toBe(false);
         expect(await isLinked({ input: "@schema { }", setup: { checkSchemas: true } })).toBe(true);
         expect(await isLinked({ input: "\uFEFFport = 1" })).toBe(false);
+        expect(await isLinked({ input: "@declare modifier f\na = f()" })).toBe(false);
         expect(await isLinked(remote("https://example.com/a.bconf"))).toBe(false);
         expect(await isLinked(remote("http://bconf-lang.org/test-suite/a.bconf"))).toBe(false);
         expect(await isLinked(remote("https://bconf-lang.org/test-suite/a.bconf"))).toBe(true);

@@ -1,0 +1,19 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+/** A button that looks like a small link, for something that is less important than what is next to it. */
+type Props = HTMLAttributes<"button">;
+
+const { class: className, ...props } = Astro.props;
+---
+
+<button
+    type="button"
+    class:list={[
+        "text-muted hover:text-fg decoration-line focus-ring shrink-0 rounded-sm text-left text-xs leading-5 underline underline-offset-[3px] hover:decoration-current",
+        className,
+    ]}
+    {...props}
+>
+    <slot />
+</button>

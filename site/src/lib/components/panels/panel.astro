@@ -1,0 +1,43 @@
+---
+import { ChevronRightIcon } from "@lib/icons";
+import Divider from "./divider.astro";
+
+/** A part of a pane that can be closed and, on wide screens, resized. */
+type Props = {
+    /** Has to be unique on the page. */
+    id: string;
+    /** The `title` slot can be used instead, for a heading that changes. */
+    title?: string;
+    /** What the line above it changes. */
+    resizeLabel: string;
+    /** Whether it is closed until somebody opens it. */
+    closed?: boolean;
+};
+
+const { id, title, resizeLabel, closed = false } = Astro.props;
+const contentId = `panel-${id}`;
+---
+
+<div class="panels-panel border-line relative border-t" data-panel={id} data-closed={closed ? "" : undefined}>
+    <Divider orientation="horizontal" label={resizeLabel} />
+    <div class="flex shrink-0 items-center gap-1 pr-2">
+        <h2 class="section-label min-w-0 flex-1">
+            <button
+                type="button"
+                class="hover:text-fg focus-ring flex h-9 w-full items-center gap-1.5 px-3 text-left"
+                aria-expanded={closed ? "false" : "true"}
+                aria-controls={contentId}
+                data-toggle
+            >
+                <ChevronRightIcon size={14} class="shrink-0" />
+                <span class="min-w-0 truncate">
+                    <slot name="title">{title}</slot>
+                </span>
+            </button>
+        </h2>
+        <slot name="actions" />
+    </div>
+    <div id={contentId} class="px-3 pb-3" tabindex="-1" data-content>
+        <slot />
+    </div>
+</div>

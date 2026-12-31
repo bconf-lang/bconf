@@ -7,6 +7,7 @@ import {
     isValidFileName,
     parseProject,
     readProjectFiles,
+    toSharedProject,
 } from "./project";
 
 describe("isValidFileName", () => {
@@ -26,6 +27,16 @@ describe("createFileName", () => {
     it("skips the names that are used", () => {
         expect(createFileName([])).toBe("file.bconf");
         expect(createFileName([{ name: "file.bconf", source: "" }])).toBe("file-2.bconf");
+    });
+});
+
+describe("toSharedProject", () => {
+    it("only has the chosen part of the environment variables", () => {
+        const files = [{ name: "a.bconf", source: "a = 1" }];
+        const project = { files, env: [{ name: "KEY", value: "secret" }] };
+        expect(toSharedProject(project, "none")).toEqual({ files, env: [] });
+        expect(toSharedProject(project, "names")).toEqual({ files, env: [{ name: "KEY", value: "" }] });
+        expect(toSharedProject(project, "values")).toEqual(project);
     });
 });
 

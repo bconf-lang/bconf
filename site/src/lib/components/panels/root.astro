@@ -1,0 +1,108 @@
+---
+import Divider from "./divider.astro";
+
+/**
+ * Two panes next to each other that can be resized on wide screens, and are below each other on small ones. It needs a
+ * height there, because the panels in it share that.
+ */
+type Props = {
+    /** Where the browser keeps the sizes. */
+    storageKey: string;
+    /** What the line between the panes changes. */
+    resizeLabel: string;
+    class?: string;
+};
+
+const { storageKey, resizeLabel, class: className } = Astro.props;
+---
+
+<div class:list={["panels", className]} data-panels={storageKey}>
+    <Divider orientation="vertical" label={resizeLabel} />
+    <slot />
+</div>
+
+<script>
+    import { PanelGroup } from "./panels";
+
+    for (const root of document.querySelectorAll<HTMLElement>("[data-panels]")) {
+        new PanelGroup(root);
+    }
+</script>
+
+<style is:global>
+    .panels-panel[data-closed] > [data-content] {
+        display: none;
+    }
+
+    .panels-panel:not([data-closed]) [data-toggle] > svg {
+        rotate: 90deg;
+    }
+
+    /* There is only room to resize something if the panes are next to each other. */
+    .panels-divider {
+        display: none;
+    }
+
+    @media (width >= 64rem) {
+        .panels {
+            position: relative;
+            display: grid;
+            grid-template: minmax(0, 1fr) / minmax(0, var(--split, 50%)) minmax(0, 1fr);
+        }
+
+        .panels-pane {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* `panels.ts` has the same smallest heights. The panels shrink to theirs if the window gets smaller. */
+        .panels-body {
+            flex: 1 1 0;
+            min-height: 7.5rem;
+        }
+
+        .panels-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panels-panel:not([data-closed]) {
+            flex: 0 1 var(--height, 10rem);
+            min-height: 5.25rem;
+        }
+
+        .panels-panel > [data-content] {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .panels-divider {
+            position: absolute;
+            z-index: 10;
+            display: block;
+            /* Easier to grab than the line that is shown. */
+            padding: 2px;
+            background-clip: content-box;
+            touch-action: none;
+            outline: none;
+            transition: background-color 120ms;
+        }
+
+        .panels-divider[aria-orientation="vertical"] {
+            inset: 0 auto 0 calc(var(--split, 50%) - 4px);
+            width: 7px;
+            cursor: col-resize;
+        }
+
+        .panels-divider[aria-orientation="horizontal"] {
+            inset: -4px 0 auto;
+            height: 7px;
+            cursor: row-resize;
+        }
+
+        .panels-divider:is(:hover, :focus-visible, [data-dragging]) {
+            background-color: color-mix(in srgb, var(--accent-line) 60%, transparent);
+        }
+    }
+</style>

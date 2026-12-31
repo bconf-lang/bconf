@@ -69,6 +69,9 @@ export class Runner {
             return;
         }
 
+        if (message.type === "answer") {
+            return;
+        }
         run.pendingFiles += 1;
         const response = await this.#loadRemote(message.url, message.from);
         run.pendingFiles -= 1;

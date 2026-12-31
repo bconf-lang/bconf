@@ -1,0 +1,26 @@
+---
+import * as Panels from "@lib/components/panels";
+import FilterButton from "@lib/components/filter-button.astro";
+import type { Messages } from "@lib/locale/messages";
+import type { ProblemFilter } from "../playground";
+import Severity from "./severity.astro";
+
+type Props = {
+    messages: Messages["playground"];
+};
+
+const { messages } = Astro.props;
+const filters: ProblemFilter[] = ["error", "warning", "info"];
+---
+
+<Panels.Panel id="problems" title={messages.problems} resizeLabel={messages.resize.problems}>
+    <Fragment slot="actions">
+        {filters.map((filter) => (
+            <FilterButton label={messages.filters[filter]} data-filter={filter}>
+                <Severity kind={filter} />
+            </FilterButton>
+        ))}
+    </Fragment>
+    <p class="text-muted text-sm empty:hidden" role="status" data-playground-problems-status></p>
+    <ul class="empty:hidden" data-playground-problems></ul>
+</Panels.Panel>

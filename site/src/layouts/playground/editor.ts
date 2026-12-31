@@ -2,7 +2,8 @@ import { defaultKeymap, history, historyKeymap, indentWithTab, insertNewlineKeep
 import { type Diagnostic, lintKeymap, setDiagnostics } from "@codemirror/lint";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
-import type { Problem } from "./engine";
+import { assist, type Assistant } from "./assist";
+import type { Problem } from "./documents";
 import { highlightBconf, highlightResult } from "./highlight";
 
 const theme = EditorView.theme({
@@ -24,6 +25,37 @@ const theme = EditorView.theme({
         textDecoration: "underline wavy var(--accent-line) 1px",
         textUnderlineOffset: "3px",
     },
+    ".cm-lintRange-warning": {
+        backgroundImage: "none",
+        textDecoration: "underline wavy var(--syntax-operator) 1px",
+        textUnderlineOffset: "3px",
+    },
+    ".cm-lintRange-info, .cm-lintRange-hint": {
+        backgroundImage: "none",
+        textDecoration: "underline dotted var(--muted) 2px",
+        textUnderlineOffset: "4px",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul": {
+        fontFamily: "var(--font-mono)",
+        fontSize: "0.8125rem",
+        minWidth: "16rem",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { display: "flex", gap: "0.5rem", padding: "0.125rem 0.625rem" },
+    ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--fill-raised)", color: "var(--fg)" },
+    ".cm-completionMatchedText": { textDecoration: "none", fontWeight: "700" },
+    ".cm-completionDetail": {
+        marginLeft: "auto",
+        maxWidth: "14rem",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        fontStyle: "normal",
+        color: "var(--muted)",
+    },
+    ".cm-tooltip.cm-completionInfo": { padding: "0.375rem 0.625rem", fontSize: "0.8125rem" },
+    ".variable .cm-completionLabel": { color: "var(--syntax-operator)" },
+    ".directive .cm-completionLabel": { color: "var(--accent-fg)" },
+    ".value .cm-completionLabel": { color: "var(--syntax-string)" },
+    ".deprecated .cm-completionLabel": { textDecoration: "line-through" },
     ".cm-tooltip": {
         border: "1px solid var(--line)",
         borderRadius: "var(--radius-md)",
@@ -43,6 +75,7 @@ export type EditorOptions = {
     parent: HTMLElement;
     /** Called when someone changes the open file. */
     onChange: (source: string) => void;
+    assistant: Assistant;
 };
 
 export type OpenFile = { key: string; source: string; label: string; readOnly: boolean };
@@ -52,11 +85,13 @@ export class FileEditor {
     readonly #view: EditorView;
     readonly #states = new Map<string, EditorState>();
     readonly #onChange: (source: string) => void;
+    readonly #assistant: Assistant;
     #openKey: string | undefined;
 
-    constructor({ parent, onChange }: EditorOptions) {
+    constructor({ parent, onChange, assistant }: EditorOptions) {
         this.#view = new EditorView({ parent });
         this.#onChange = onChange;
+        this.#assistant = assistant;
     }
 
     open({ key, source, label, readOnly }: OpenFile): void {
@@ -79,11 +114,11 @@ export class FileEditor {
 
     showProblems(problems: readonly Problem[]): void {
         const { length } = this.#view.state.doc;
-        const diagnostics = problems.flatMap(({ reason, position }): Diagnostic[] => {
+        const diagnostics = problems.flatMap(({ reason, position, severity }): Diagnostic[] => {
             // The document can have changed since it was evaluated.
             return position === undefined || position.from > length
                 ? []
-                : [{ from: position.from, to: Math.min(position.to, length), severity: "error", message: reason }];
+                : [{ from: position.from, to: Math.min(position.to, length), severity, message: reason }];
         });
         this.#view.dispatch(setDiagnostics(this.#view.state, diagnostics));
     }
@@ -92,6 +127,10 @@ export class FileEditor {
         const anchor = Math.min(from, this.#view.state.doc.length);
         this.#view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: "center" }) });
         this.#view.focus();
+    }
+
+    get cursor(): number {
+        return this.#view.state.selection.main.head;
     }
 
     focus(): void {
@@ -109,6 +148,7 @@ export class FileEditor {
             EditorState.tabSize.of(4),
             EditorView.contentAttributes.of({ "aria-label": label }),
             history(),
+            assist(this.#assistant),
             // Escape and then Tab moves the focus out of the editor.
             keymap.of([
                 { key: "Enter", run: insertNewlineKeepIndent },

@@ -1,0 +1,19 @@
+---
+/** The line between two parts, which can be dragged or moved with the arrow keys. */
+type Props = {
+    orientation: "horizontal" | "vertical";
+    /** What it changes, such as "Width of the files". */
+    label: string;
+};
+
+const { orientation, label } = Astro.props;
+---
+
+<div
+    class="panels-divider"
+    role="separator"
+    tabindex="0"
+    aria-orientation={orientation}
+    aria-label={label}
+    data-divider
+></div>

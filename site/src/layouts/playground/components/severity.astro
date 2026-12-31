@@ -1,0 +1,12 @@
+---
+import type { ProblemFilter } from "../playground";
+
+/** The icon of a kind of problem. The script sets the kind if it is missing. */
+type Props = {
+    kind?: ProblemFilter;
+};
+
+const { kind } = Astro.props;
+---
+
+<span class="playground-severity" data-severity={kind ?? ""} aria-hidden="true"></span>

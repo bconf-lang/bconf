@@ -1,0 +1,20 @@
+---
+import * as Panels from "@lib/components/panels";
+import type { Messages } from "@lib/locale/messages";
+
+type Props = {
+    messages: Messages["playground"];
+};
+
+const { messages } = Astro.props;
+---
+
+<Panels.Panel id="origin" resizeLabel={messages.resize.origin} closed>
+    <span slot="title" class="text-label font-normal" data-playground-origin-path>
+        {messages.dynamic.originHint}
+    </span>
+    <ol class="playground-steps" data-playground-origin-steps></ol>
+    <p class="text-muted text-sm" data-playground-origin-unknown hidden>
+        {messages.originUnknown}
+    </p>
+</Panels.Panel>

@@ -1,12 +1,21 @@
+import type { Segment } from "@bconf/language-service";
+import { writeKeyPath } from "@bconf/language-service/utils";
+import { togglePanel } from "@lib/components/panels/panels";
 import { format } from "@lib/locale/format";
 import { readMessages } from "@lib/locale/client";
 import type { Messages } from "@lib/locale/messages";
 import { readStorage, writeStorage } from "@lib/utils/storage";
 import { FileEditor, ResultViewer } from "./editor";
+import { createText, renderCall, renderDescription } from "./description";
+import type { Documents, Problem } from "./documents";
 import { clone, find, shortName } from "./elements";
-import type { EvaluationResult, Problem, RemoteImport } from "./engine";
+import type { EvaluationResult, RemoteImport } from "./engine";
 import { examples } from "./examples";
 import { Explorer } from "./explorer";
+import { showCode } from "./highlight";
+import type { Description } from "./language";
+import { LanguageClient } from "./language-client";
+import { findLine, findPath } from "./output-path";
 import {
     createEmptyProject,
     createFileName,
@@ -21,13 +30,18 @@ import { RemoteFiles } from "./remote-files";
 import { RemotePanel } from "./remote-panel";
 import { Runner, TIME_LIMIT_MS } from "./runner";
 import { createSharePanel } from "./share-panel";
-import { findLine, findPath, formatPath, Tracer, type Segment } from "./trace";
 
 export type ResultView = keyof Messages["playground"]["views"];
 
+/** The kinds of problems that can be shown or hidden. */
+export type ProblemFilter = "error" | "warning" | "info";
+
 const STORAGE_KEY = "playground";
+const FILTERS_KEY = "playground-filters";
+const FILTERS: readonly ProblemFilter[] = ["error", "warning", "info"];
 const TYPING_DELAY_MS = 200;
 const RUNNING_DELAY_MS = 400;
+const CURSOR_DELAY_MS = 120;
 
 export async function startPlayground(root: HTMLElement): Promise<void> {
     const shared = await readSharedProject();
@@ -77,9 +91,14 @@ class Playground {
     #remoteImports: RemoteImport[] = [];
     /** Whether remote files have to be allowed or denied first. */
     #waiting = false;
-    /** Follows values in the files that the shown output is from. */
-    #tracer: Tracer | undefined;
-    #tracedFile = "";
+    /** The files that the shown output is from. */
+    #shown: { documents: Documents; main: string } | undefined;
+    /** The remote files of the last evaluation. */
+    #loaded: Documents["remote"] = {};
+    readonly #language: LanguageClient;
+    #cursor: Description | undefined;
+    readonly #filters = readFilters();
+    #cursorTimer: ReturnType<typeof setTimeout> | undefined;
     /** The value in the output whose origin is shown. */
     #selected: Segment[] | undefined;
     /** Whether the results are from an earlier document, or from one that is not valid. */
@@ -89,11 +108,31 @@ class Playground {
     constructor(root: HTMLElement) {
         this.#root = root;
         this.#messages = readMessages<Messages["playground"]["dynamic"]>(root);
-        this.#runner = new Runner(
-            () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }),
-            (url, from) => this.#remote.load(url, from)
-        );
-        this.#editor = new FileEditor({ parent: this.#get("editor"), onChange: (source) => this.#edit(source) });
+        const createWorker = () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+        this.#language = new LanguageClient(createWorker);
+        this.#runner = new Runner(createWorker, (url, from) => this.#remote.load(url, from));
+        this.#editor = new FileEditor({
+            parent: this.#get("editor"),
+            onChange: (source) => this.#edit(source),
+            assistant: {
+                suggest: (offset) => this.#ask("suggest", offset),
+                describe: (offset) => this.#ask("describe", offset),
+                call: (offset) => this.#ask("call", offset),
+                renderDescription: (description) =>
+                    renderDescription(description, this.#open, this.#messages, this.#explorer),
+                renderCall,
+                renderSuggestion: ({ description }) => (description ? createText(description) : null),
+                requiredLabel: this.#messages.describe.required,
+                onCursor: () => this.#describeCursor(),
+                onOpenDefinition: async (offset) => this.#goToDefinition(await this.#ask("describe", offset)),
+                onOpenDetails: () => {
+                    const panel = this.#panel("cursor");
+                    togglePanel(panel, true);
+                    find(panel, "[data-content]").focus();
+                    return true;
+                },
+            },
+        });
         const viewer = this.#get("viewer");
         this.#viewer = new ResultViewer(viewer, viewer.dataset.label ?? "", (line) => this.#selectOutput(line));
         this.#explorer = new Explorer({
@@ -137,7 +176,8 @@ class Playground {
         this.#result = undefined;
         this.#problems = [];
         this.#remoteImports = [];
-        this.#tracer = undefined;
+        this.#shown = undefined;
+        this.#loaded = {};
         this.#selected = undefined;
         this.#editor.reset();
         this.#explorer.reset();
@@ -202,10 +242,18 @@ class Playground {
             this.#renderEnvironment();
             this.#get("variables").querySelector<HTMLElement>("li:last-child input")?.focus();
         });
-        this.#get("origin-close").addEventListener("click", () => {
-            this.#selected = undefined;
-            this.#renderOrigin();
-        });
+        this.#get("definition").addEventListener("click", () => this.#goToDefinition(this.#cursor));
+        for (const button of this.#root.querySelectorAll<HTMLElement>("[data-filter]")) {
+            const filter = button.dataset.filter as ProblemFilter;
+            button.addEventListener("click", () => {
+                if (!this.#filters.delete(filter)) {
+                    this.#filters.add(filter);
+                    togglePanel(this.#panel("problems"), true);
+                }
+                writeStorage(FILTERS_KEY, JSON.stringify([...this.#filters]));
+                this.#renderProblems();
+            });
+        }
         this.#get("copy").addEventListener("click", async () => {
             try {
                 await navigator.clipboard.writeText(this.#viewText(this.#result));
@@ -271,7 +319,7 @@ class Playground {
     async #evaluate(): Promise<void> {
         clearTimeout(this.#typingTimer);
         const runningTimer = setTimeout(() => {
-            this.#get("problems-heading").textContent = this.#messages.running;
+            this.#get("problems-status").textContent = this.#messages.running;
         }, RUNNING_DELAY_MS);
         const { files, env } = this.#project;
         const outcome = await this.#runner.run({
@@ -286,24 +334,25 @@ class Playground {
             case "replaced":
                 return;
             case "done":
-                this.#showResult(outcome.result, files);
+                this.#showResult(outcome.result);
                 break;
             default: {
                 const reason =
                     outcome.status === "timeout"
                         ? format(this.#messages.timeout, { seconds: String(TIME_LIMIT_MS / 1000) })
                         : this.#messages.failed;
-                this.#problems = [{ reason, file: this.#main }];
+                this.#problems = [{ reason, file: this.#main, severity: "error" }];
                 this.#outdated = true;
             }
         }
         this.#render();
     }
 
-    #showResult(result: EvaluationResult, files: Project["files"]): void {
+    #showResult(result: EvaluationResult): void {
         const failed = result.output === null;
+        this.#loaded = result.documents.remote;
         this.#problems = result.problems;
-        this.#outdated = failed || result.problems.some(({ isWarning }) => !isWarning);
+        this.#outdated = failed || !result.isValid;
         // A document that is not valid may not get to all of its imports.
         const known = this.#remoteImports.filter(({ status }) => status !== "blocked");
         this.#remoteImports = failed ? mergeByUrl(known, result.remoteImports) : result.remoteImports;
@@ -316,12 +365,7 @@ class Playground {
         }
 
         this.#result = result;
-        const sources = [
-            ...files.map(({ name, source }) => [name, source] as const),
-            ...result.remoteFiles.map(({ url, source }) => [url, source] as const),
-        ];
-        this.#tracer = failed ? undefined : new Tracer(new Map(sources), result.imports);
-        this.#tracedFile = this.#main;
+        this.#shown = failed ? undefined : { documents: result.documents, main: this.#main };
     }
 
     // --- Rendering
@@ -339,6 +383,7 @@ class Playground {
         this.#renderFiles();
         this.#renderResults();
         this.#renderProblems();
+        this.#describeCursor();
     }
 
     #openFile(key: string): void {
@@ -354,16 +399,33 @@ class Playground {
         });
         this.#get("remote-bar").hidden = remote === undefined;
         this.#get("remote-url").textContent = remote?.url ?? "";
-        this.#editor.showProblems(this.#problems.filter((problem) => problem.file === key));
         if (changed) {
+            this.#cursor = undefined;
             this.#renderFiles();
+            this.#describeCursor();
         }
+        this.#renderProblems();
     }
 
     #selectOutput(line: number): void {
-        if (this.#view === "output" && this.#tracer !== undefined) {
+        if (this.#view === "output" && this.#shown !== undefined) {
             this.#selected = findPath((index) => this.#viewer.getLine(index), line);
-            this.#renderOrigin();
+            if (this.#selected.length > 0) {
+                togglePanel(this.#panel("origin"), true);
+            }
+            void this.#renderOrigin();
+        }
+    }
+
+    /** Shows code as the title of a panel, or a hint if there is none. */
+    #showTitle(name: string, code: string | undefined, hint: string): void {
+        const title = this.#get(name);
+        title.classList.toggle("font-mono", code !== undefined);
+        title.classList.toggle("text-fg", code !== undefined);
+        if (code === undefined) {
+            title.textContent = hint;
+        } else {
+            showCode(title, code, "bconf");
         }
     }
 
@@ -421,6 +483,11 @@ class Playground {
         const item = this.#clone("file-template");
         const button = find(item, "[data-open]");
         const active = key === this.#open;
+        const errors = this.#problems.filter(({ file, severity }) => file === key && severity === "error").length;
+        const count = find(item, "[data-errors]");
+        count.textContent = errors === 0 ? "" : String(errors);
+        count.ariaLabel =
+            errors === 1 ? this.#messages.oneError : format(this.#messages.errors, { count: String(errors) });
         find(item, "[data-name]").textContent = label;
         button.title = title;
         item.toggleAttribute("data-active", active);
@@ -557,8 +624,29 @@ class Playground {
         } else {
             this.#viewer.show(this.#viewText(result));
         }
-        this.#get("copy").hidden = this.#view === "output" && result?.output == null;
-        this.#renderOrigin();
+        const preview = this.#view === "output" ? result?.preview : undefined;
+        this.#renderPreviewNote(preview);
+        // A preview has types in it, so it is not JSON that can be used somewhere.
+        this.#get("copy").hidden = this.#view === "output" && (result?.output == null || preview !== undefined);
+        void this.#renderOrigin();
+    }
+
+    /** Says why the output has types instead of values. */
+    #renderPreviewNote(preview: EvaluationResult["preview"]): void {
+        const note = this.#get("preview-note");
+        note.hidden = preview === undefined;
+        if (preview === undefined) {
+            return;
+        }
+        const { declared, unset } = preview;
+        const { oneDeclared, manyDeclared, unsetVariables } = this.#messages.preview;
+        const list = new Intl.ListFormat(document.documentElement.lang);
+        const write = (names: readonly string[]): string => list.format(names.map((name) => `\`${name}\``));
+        const parts = [
+            format(declared.length === 1 ? oneDeclared : manyDeclared, { functions: write(declared) }),
+            ...(unset.length === 0 ? [] : [format(unsetVariables, { variables: write(unset) })]),
+        ];
+        note.replaceChildren(createText({ text: parts.join(" "), isMarkdown: true }));
     }
 
     #viewText(result: EvaluationResult | undefined): string {
@@ -569,8 +657,9 @@ class Playground {
     }
 
     /** Shows how the selected value in the output got there. */
-    #renderOrigin(): void {
-        const canSelect = this.#view === "output" && this.#tracer !== undefined;
+    async #renderOrigin(): Promise<void> {
+        const shown = this.#shown;
+        const canSelect = this.#view === "output" && shown !== undefined;
         const path = canSelect ? (this.#selected ?? []) : [];
         const line =
             path.length === 0
@@ -578,36 +667,51 @@ class Playground {
                 : findLine((index) => this.#viewer.getLine(index), this.#viewer.lineCount, path);
         // The output as a whole has no origin, and a selected value can be gone after a change.
         const isShown = line !== undefined;
-        this.#get("origin").hidden = !isShown;
-        this.#get("origin-hint").hidden = !canSelect || isShown;
+        this.#panel("origin").hidden = !canSelect;
+        this.#showTitle("origin-path", isShown ? writeKeyPath(path) : undefined, this.#messages.originHint);
         this.#viewer.mark(line);
-        if (!isShown || this.#tracer === undefined) {
+        if (!isShown || shown === undefined) {
+            this.#get("origin-steps").replaceChildren();
+            this.#get("origin-unknown").hidden = true;
             return;
         }
 
-        const steps = this.#tracer.trace(this.#tracedFile, path);
-        this.#get("origin-path").textContent = formatPath(path);
-        this.#get("origin-steps").replaceChildren(...this.#explorer.createSteps(steps, this.#tracedFile));
+        const origin = await this.#language.ask(shown.documents, { type: "origin", file: shown.main, path });
+        if (this.#shown !== shown || this.#selected !== path) {
+            // Something else is selected or shown by now.
+            return;
+        }
+        const steps = origin?.steps ?? [];
+        this.#get("origin-steps").replaceChildren(...this.#explorer.createSteps(steps, shown.main));
         this.#get("origin-unknown").hidden = steps.length > 0;
     }
 
     #renderProblems(): void {
-        const { length } = this.#problems;
-        const { noProblems, oneProblem, problems: many, waiting } = this.#messages;
-        this.#get("problems-heading").textContent = this.#waiting
+        const problems = this.#problems
+            .filter(({ file }) => file === this.#open)
+            .sort((left, right) => FILTERS.indexOf(toFilter(left)) - FILTERS.indexOf(toFilter(right)));
+        const listed = problems.filter((problem) => this.#filters.has(toFilter(problem)));
+        for (const button of this.#root.querySelectorAll<HTMLElement>("[data-filter]")) {
+            const filter = button.dataset.filter as ProblemFilter;
+            button.ariaPressed = String(this.#filters.has(filter));
+            const count = problems.filter((problem) => toFilter(problem) === filter).length;
+            find(button, "[data-count]").textContent = String(count);
+        }
+        const { noProblems, hiddenProblems, waiting } = this.#messages;
+        const hasErrors = problems.some(({ severity }) => severity === "error");
+        this.#get("problems-status").textContent = this.#waiting
             ? waiting
-            : length === 0
-              ? noProblems
-              : length === 1
-                ? oneProblem
-                : format(many, { count: String(length) });
-        const items = this.#problems.map(({ reason, file, position }) => {
+            : listed.length > 0
+              ? ""
+              : hasErrors
+                ? hiddenProblems
+                : noProblems;
+        const items = listed.map(({ reason, file, position, severity }) => {
             const item = this.#clone("problem-template");
             const button = find<HTMLButtonElement>(item, "button");
+            find(item, "[data-severity]").dataset.severity = toFilter({ severity });
             find(item, "[data-reason]").textContent = reason;
-            find(item, "[data-place]").textContent = position
-                ? `${shortName(file)}:${position.row}:${position.column}`
-                : "";
+            find(item, "[data-place]").textContent = position ? `${position.row}:${position.column}` : "";
             const denied = this.#remoteImports.find(
                 (item) => item.status === "denied" && item.file === file && item.row === position?.row
             );
@@ -622,7 +726,59 @@ class Playground {
             return item;
         });
         this.#get("problems").replaceChildren(...items);
-        this.#editor.showProblems(this.#problems.filter(({ file }) => file === this.#open));
+        this.#editor.showProblems(problems);
+    }
+
+    // --- What a name in the editor is
+
+    /** The files as they are now, with the remote files of the last evaluation. */
+    get #documents(): Documents {
+        const files = Object.fromEntries(this.#project.files.map(({ name, source }) => [name, source]));
+        return { files, remote: this.#loaded };
+    }
+
+    #ask<T extends "suggest" | "describe" | "call">(type: T, offset: number) {
+        return this.#language.ask(this.#documents, { type, file: this.#open, offset });
+    }
+
+    #describeCursor(): void {
+        clearTimeout(this.#cursorTimer);
+        this.#cursorTimer = setTimeout(async () => {
+            const [file, offset] = [this.#open, this.#editor.cursor];
+            const description = await this.#ask("describe", offset);
+            if (file === this.#open && offset === this.#editor.cursor) {
+                this.#cursor = description;
+                this.#renderCursor();
+            }
+        }, CURSOR_DELAY_MS);
+    }
+
+    #renderCursor(): void {
+        const description = this.#cursor;
+        const { describe } = this.#messages;
+        this.#showTitle("cursor-name", description?.summary, this.#messages.cursorHint);
+        this.#get("cursor").replaceChildren(
+            ...(description === undefined
+                ? []
+                : [renderDescription(description, this.#open, this.#messages, this.#explorer, true)])
+        );
+
+        const place = description?.definition;
+        const definition = this.#get("definition");
+        const isHere = place?.file === this.#open && place.from === description?.range.from;
+        definition.hidden = place === undefined || isHere;
+        if (place !== undefined) {
+            const label = place.file === this.#open ? this.#messages.line : `${shortName(place.file)}:{row}`;
+            definition.textContent = format(describe.definition, { place: format(label, { row: String(place.row) }) });
+        }
+    }
+
+    #goToDefinition(description: Description | undefined): void {
+        const place = description?.definition;
+        if (place !== undefined) {
+            this.#switchFile(place.file);
+            this.#editor.select(place.from);
+        }
     }
 
     // --- Elements
@@ -631,9 +787,30 @@ class Playground {
         return find<T>(this.#root, `[data-playground-${name}]`);
     }
 
+    #panel(id: string): HTMLElement {
+        return find(this.#root, `[data-panel="${id}"]`);
+    }
+
     #clone(template: string): HTMLElement {
         return clone(this.#get<HTMLTemplateElement>(template));
     }
+}
+
+function toFilter({ severity }: Pick<Problem, "severity">): ProblemFilter {
+    return severity === "hint" ? "info" : severity;
+}
+
+/** The filters that were on the last time, or all of them. */
+function readFilters(): Set<ProblemFilter> {
+    try {
+        const saved: unknown = JSON.parse(readStorage(FILTERS_KEY) ?? "");
+        if (Array.isArray(saved)) {
+            return new Set(FILTERS.filter((filter) => saved.includes(filter)));
+        }
+    } catch {
+        // Nothing was saved.
+    }
+    return new Set(FILTERS);
 }
 
 function isSameProject(left: Project, right: Project): boolean {

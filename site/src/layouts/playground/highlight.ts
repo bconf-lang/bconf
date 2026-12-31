@@ -2,7 +2,7 @@ import { type Extension, RangeSetBuilder, type Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { Lexer, type TokenType } from "bconfjs/tooling";
 
-type SyntaxKind = "comment" | "string" | "number" | "operator" | "directive";
+type SyntaxKind = "comment" | "string" | "number" | "operator" | "directive" | "unknown";
 type Span = { from: number; to: number; kind: SyntaxKind };
 
 const TOKEN_KINDS: Partial<Record<TokenType, SyntaxKind>> = {
@@ -29,6 +29,7 @@ const MARKS: Record<SyntaxKind, Decoration> = {
     number: Decoration.mark({ class: "syntax-number" }),
     operator: Decoration.mark({ class: "syntax-operator" }),
     directive: Decoration.mark({ class: "syntax-directive" }),
+    unknown: Decoration.mark({ class: "syntax-unknown" }),
 };
 
 function findBconfSpans(source: string): Span[] {
@@ -54,14 +55,25 @@ export function highlightBconf(): Extension {
     });
 }
 
-// A comment on a line of its own, a string that is not a key, a variable, or a literal.
-const RESULT_TOKENS = /^\/\/.*|"(?:[^"\\]|\\.)*"(:?)|\$[\w-]+|(?<![\w"])(?:true|false|null|-?\d[\d.e+-]*)/gm;
+const KIND = "(?:any|string|number|int|float|boolean|null|array|block)";
+// A comment on a line of its own, a string that is not a key, a variable, the type of a value that is not known, or a
+// literal.
+const RESULT_TOKENS = new RegExp(
+    [
+        String.raw`^\/\/.*`,
+        String.raw`"(?:[^"\\]|\\.)*"(\??:)?`,
+        String.raw`\$[\w-]+`,
+        String.raw`(?<![\w"])(?:${KIND}(?: \| ${KIND})+|(?!null)${KIND})(?!\w)`,
+        String.raw`(?<![\w"])(?:true|false|null|-?\d[\d.e+-]*)`,
+    ].join("|"),
+    "gm"
+);
 
 function findResultSpans(text: string): Span[] {
     const spans: Span[] = [];
     for (const match of text.matchAll(RESULT_TOKENS)) {
         const [token, colon] = match;
-        if (colon !== ":") {
+        if (colon === undefined) {
             spans.push({ from: match.index, to: match.index + token.length, kind: resultKind(token) });
         }
     }
@@ -104,7 +116,7 @@ function resultKind(token: string): SyntaxKind {
         case "$":
             return "operator";
         default:
-            return "number";
+            return /^(?:true|false|null|[-\d].*)$/.test(token) ? "number" : "unknown";
     }
 }
 

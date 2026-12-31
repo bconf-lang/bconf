@@ -15,12 +15,14 @@ function toProject({ input, setup }: TestCase): Project {
 
 /**
  * Whether the playground evaluates the document like the case says. It always checks schemas, and puts a statement of
- * its own in front of the document, where a byte order mark is no longer at the start.
+ * its own in front of the document, where a byte order mark is no longer at the start. It also shows what is known about
+ * a document that uses a declared function, which a case can say is an error.
  */
 export function runsInPlayground(test: TestCase, site: URL): boolean {
     const documents = [test.input, ...Object.values(test.setup?.files ?? {})];
     const isUnchecked = !test.setup?.checkSchemas && documents.some((source) => source.includes("@schema"));
-    return !isUnchecked && !test.input.startsWith("\uFEFF") && hasOnlyRealFiles(test, site);
+    const isAboutDeclared = "error" in test.expected && documents.some((source) => source.includes("@declare"));
+    return !isUnchecked && !isAboutDeclared && !test.input.startsWith("\uFEFF") && hasOnlyRealFiles(test, site);
 }
 
 /** The cases that the version of the playground also has. It can have another result for any other case. */

@@ -1,0 +1,19 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+/** An option of a `fieldset`, with the label in the default slot. */
+type Props = Omit<HTMLAttributes<"input">, "type" | "class"> & {
+    /** Shown below the label. */
+    detail?: string | undefined;
+};
+
+const { detail, ...attributes } = Astro.props;
+---
+
+<label class="mt-2 flex cursor-pointer gap-2.5 text-sm">
+    <input type="radio" class="focus-ring accent-accent-line mt-1 shrink-0 self-start" {...attributes} />
+    <span class="min-w-0">
+        <slot />
+        {detail !== undefined && <span class="text-muted block">{detail}</span>}
+    </span>
+</label>
