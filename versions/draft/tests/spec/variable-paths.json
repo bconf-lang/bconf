@@ -81,6 +81,12 @@
         }
     },
     {
+        "name": "A path can read an empty key",
+        "spec": "spec.md#variable-paths",
+        "input": "$server = { \"\" = { port = 80 } }\nport = $server.\"\".port",
+        "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "80" } } } }
+    },
+    {
         "name": "Assigning to a variable path through a string",
         "spec": "spec.md#variable-paths",
         "input": "$name = \"demo\"\n$name.first = \"value\"",

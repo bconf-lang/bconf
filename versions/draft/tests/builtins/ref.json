@@ -53,6 +53,17 @@
         }
     },
     {
+        "name": "ref() can read an empty key",
+        "spec": "builtins.md#ref",
+        "input": "\"\" = 80\nport = ref(\"''\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": { "": { "type": "int", "value": "80" }, "port": { "type": "int", "value": "80" } }
+            }
+        }
+    },
+    {
         "name": "The path of ref() can come from a variable or a modifier",
         "spec": "builtins.md#ref",
         "input": "port = 80\n$key = \"port\"\nvalues = [ref($key), ref(lower(\"PORT\"))]",

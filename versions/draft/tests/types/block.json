@@ -32,6 +32,13 @@
         }
     },
     {
+        "name": "A block type can list an empty key",
+        "spec": "types.md#block",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { \"\" = @type int }\n\"\" = 80",
+        "expected": { "output": { "type": "block", "value": { "": { "type": "int", "value": "80" } } } }
+    },
+    {
         "name": "Limits are inclusive, and count keys but not variables",
         "spec": "types.md#block",
         "setup": { "checkSchemas": true },
@@ -598,6 +605,13 @@
         "setup": { "checkSchemas": true },
         "input": "@schema { labels = @type block : { min = 1 } }\nlabels = { $a = 1 }",
         "expected": { "error": "The block has no keys, and `min` is 1" }
+    },
+    {
+        "name": "A value of an empty key that does not match its type",
+        "spec": "types.md#block",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { \"\" = @type int }\n\"\" = \"80\"",
+        "expected": { "error": "The type of the empty key only matches integers" }
     },
     {
         "name": "More keys than `max`",
