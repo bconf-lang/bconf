@@ -1,0 +1,293 @@
+[
+    {
+        "name": "semver() returns the parts of a version",
+        "spec": "builtins.md#semver",
+        "input": "version = semver(\"2.5.10-beta.1+build.5\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "version": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "2" },
+                            "minor": { "type": "int", "value": "5" },
+                            "patch": { "type": "int", "value": "10" },
+                            "prerelease": {
+                                "type": "array",
+                                "value": [{ "type": "string", "value": "beta" }, { "type": "string", "value": "1" }]
+                            },
+                            "build": {
+                                "type": "array",
+                                "value": [{ "type": "string", "value": "build" }, { "type": "string", "value": "5" }]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "semver() has empty arrays for parts that are left out",
+        "spec": "builtins.md#semver",
+        "input": "release = semver(\"1.0.0\")\nprerelease = semver(\"1.0.0-rc\")\nbuild = semver(\"1.0.0+5\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "release": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "0" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [] },
+                            "build": { "type": "array", "value": [] }
+                        }
+                    },
+                    "prerelease": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "0" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [{ "type": "string", "value": "rc" }] },
+                            "build": { "type": "array", "value": [] }
+                        }
+                    },
+                    "build": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "0" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [] },
+                            "build": { "type": "array", "value": [{ "type": "string", "value": "5" }] }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "The minor and patch versions can be left out",
+        "spec": "builtins.md#semver",
+        "input": "major = semver(\"1\")\nminor = semver(\"1.4\")\nprerelease = semver(\"1.4-beta\")\nbuild = semver(\"2+5\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "major": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "0" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [] },
+                            "build": { "type": "array", "value": [] }
+                        }
+                    },
+                    "minor": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "4" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [] },
+                            "build": { "type": "array", "value": [] }
+                        }
+                    },
+                    "prerelease": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "4" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [{ "type": "string", "value": "beta" }] },
+                            "build": { "type": "array", "value": [] }
+                        }
+                    },
+                    "build": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "2" },
+                            "minor": { "type": "int", "value": "0" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [] },
+                            "build": { "type": "array", "value": [{ "type": "string", "value": "5" }] }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "A leading v is ignored",
+        "spec": "builtins.md#semver",
+        "input": "full = semver(\"v1.4.2-v1\")\nshort = semver(\"v2\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "full": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "4" },
+                            "patch": { "type": "int", "value": "2" },
+                            "prerelease": { "type": "array", "value": [{ "type": "string", "value": "v1" }] },
+                            "build": { "type": "array", "value": [] }
+                        }
+                    },
+                    "short": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "2" },
+                            "minor": { "type": "int", "value": "0" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [] },
+                            "build": { "type": "array", "value": [] }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "Identifiers can have hyphens, and leading zeros where they are allowed",
+        "spec": "builtins.md#semver",
+        "input": "hyphens = semver(\"1.0.0-x-y.--+-.a-b\")\nzeros = semver(\"1.0.0-0.0a+001\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "hyphens": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "0" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": {
+                                "type": "array",
+                                "value": [{ "type": "string", "value": "x-y" }, { "type": "string", "value": "--" }]
+                            },
+                            "build": {
+                                "type": "array",
+                                "value": [{ "type": "string", "value": "-" }, { "type": "string", "value": "a-b" }]
+                            }
+                        }
+                    },
+                    "zeros": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "0" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": {
+                                "type": "array",
+                                "value": [{ "type": "string", "value": "0" }, { "type": "string", "value": "0a" }]
+                            },
+                            "build": { "type": "array", "value": [{ "type": "string", "value": "001" }] }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "A version with a leading uppercase V",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"V1.4.0\")",
+        "expected": { "error": "Only a lowercase `v` is ignored" }
+    },
+    {
+        "name": "A version with two leading letters",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"vv1.4.0\")",
+        "expected": { "error": "Only one `v` is ignored" }
+    },
+    {
+        "name": "A version with a space after the v",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"v 1.4.0\")",
+        "expected": { "error": "Whitespace is not part of a version" }
+    },
+    {
+        "name": "A v without a version",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"v\")",
+        "expected": { "error": "The major version is required" }
+    },
+    {
+        "name": "A version with a leading zero",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"1.04.0\")",
+        "expected": { "error": "A version number cannot have a leading zero" }
+    },
+    {
+        "name": "A version with four numbers",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"1.2.3.4\")",
+        "expected": { "error": "A version has at most three numbers" }
+    },
+    {
+        "name": "A version that ends with a dot",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"1.\")",
+        "expected": { "error": "There is no minor version after the dot" }
+    },
+    {
+        "name": "A version with surrounding whitespace",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\" 1.0.0\")",
+        "expected": { "error": "Whitespace is not part of a version" }
+    },
+    {
+        "name": "A version with an empty pre-release version",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"1.0.0-\")",
+        "expected": { "error": "There is no identifier after the hyphen" }
+    },
+    {
+        "name": "A version with an empty identifier",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"1.0.0-a..b\")",
+        "expected": { "error": "An identifier cannot be empty" }
+    },
+    {
+        "name": "A version with a leading zero in a numeric pre-release identifier",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"1.0.0-01\")",
+        "expected": { "error": "A numeric pre-release identifier cannot have a leading zero" }
+    },
+    {
+        "name": "A version with an underscore",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"1.0.0-a_b\")",
+        "expected": { "error": "An identifier only has letters, digits and hyphens" }
+    },
+    {
+        "name": "A version number out of range",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"9223372036854775808.0.0\")",
+        "expected": { "error": "The major version is outside the range of an integer" }
+    },
+    {
+        "name": "semver() with an empty string",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(\"\")",
+        "expected": { "error": "The major version is required" }
+    },
+    {
+        "name": "semver() with a number",
+        "spec": "builtins.md#semver",
+        "input": "value = semver(1.4)",
+        "expected": { "error": "The version must be a string" }
+    },
+    {
+        "name": "semver() with two arguments",
+        "spec": "builtins.md#notation",
+        "input": "value = semver(\"1.4\", true)",
+        "expected": { "error": "`semver()` takes one argument" }
+    }
+]
