@@ -37,6 +37,17 @@
         }
     },
     {
+        "name": "A quoted key can contain a literal tab",
+        "spec": "spec.md#keys",
+        "input": "\"a\tb\" = 1\n'c\td' = 2",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": { "a\tb": { "type": "int", "value": "1" }, "c\td": { "type": "int", "value": "2" } }
+            }
+        }
+    },
+    {
         "name": "A quoted key is the same key as a bare one",
         "spec": "spec.md#keys",
         "input": "host = 1\n\"host\" = 2\n'port' = 3\nport = 4",
