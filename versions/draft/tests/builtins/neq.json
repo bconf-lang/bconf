@@ -1,0 +1,91 @@
+[
+    {
+        "name": "neq() is false for values that are equal",
+        "spec": "builtins.md#neq",
+        "input": "values = [neq(\"a\", \"a\"), neq(1, 1), neq(1, 1.0), neq(true, true), neq(null, null)]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "boolean", "value": false },
+                            { "type": "boolean", "value": false },
+                            { "type": "boolean", "value": false },
+                            { "type": "boolean", "value": false },
+                            { "type": "boolean", "value": false }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "neq() is true for values that are different or have different types",
+        "spec": "builtins.md#neq",
+        "input": "values = [neq(\"a\", \"A\"), neq(1, 2), neq(1, 1.5), neq(\"1\", 1), neq(0, false), neq(null, \"\")]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "neq() compares integers and floats exactly",
+        "spec": "builtins.md#notation",
+        "input": "values = [neq(9007199254740993, 9007199254740992.0), neq(9007199254740992, 9007199254740992.0)]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [{ "type": "boolean", "value": true }, { "type": "boolean", "value": false }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "neq() is always true for blocks and arrays",
+        "spec": "builtins.md#neq",
+        "input": "$block = { port = 80 }\n$array = [1]\nvalues = [neq($block, $block), neq($array, $array), neq({}, {}), neq([], []), neq([], null)]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "neq() with one argument",
+        "spec": "builtins.md#notation",
+        "input": "value = neq(1)",
+        "expected": { "error": "`neq()` takes two arguments" }
+    }
+]
