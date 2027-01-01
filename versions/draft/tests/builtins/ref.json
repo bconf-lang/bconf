@@ -93,6 +93,62 @@
         }
     },
     {
+        "name": "ref() returns the fallback if there is no value",
+        "spec": "builtins.md#ref",
+        "input": "server = { port = 80 }\nhost = ref(\"server.host\", \"localhost\")\nnested = ref(\"a.b.c\", null)\nvariable = ref(\"$name\", [\"demo\"])",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "server": { "type": "block", "value": { "port": { "type": "int", "value": "80" } } },
+                    "host": { "type": "string", "value": "localhost" },
+                    "nested": { "type": "null", "value": null },
+                    "variable": { "type": "array", "value": [{ "type": "string", "value": "demo" }] }
+                }
+            }
+        }
+    },
+    {
+        "name": "ref() does not use the fallback if there is a value, including null",
+        "spec": "builtins.md#ref",
+        "input": "port = 80\nproxy = null\nvalues = [ref(\"port\", 443), ref(\"proxy\", \"none\")]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "port": { "type": "int", "value": "80" },
+                    "proxy": { "type": "null", "value": null },
+                    "values": {
+                        "type": "array",
+                        "value": [{ "type": "int", "value": "80" }, { "type": "null", "value": null }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "ref() returns the fallback for a key that is being assigned",
+        "spec": "builtins.md#ref",
+        "input": "ports = [...ref(\"ports\", []), 80]\nports = [...ref(\"ports\", []), 443]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "ports": {
+                        "type": "array",
+                        "value": [{ "type": "int", "value": "80" }, { "type": "int", "value": "443" }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "ref() returns the fallback with its variables",
+        "spec": "builtins.md#ref",
+        "input": "$server = ref(\"server\", { $port = 80 })\nport = $server.$port",
+        "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "80" } } } }
+    },
+    {
         "name": "ref() with an empty path",
         "spec": "builtins.md#ref",
         "input": "value = ref(\"\")",
@@ -129,6 +185,12 @@
         "expected": { "error": "The path must be a string" }
     },
     {
+        "name": "ref() with three arguments",
+        "spec": "builtins.md#ref",
+        "input": "port = 80\nvalue = ref(\"port\", 443, 8080)",
+        "expected": { "error": "`ref()` takes at most two arguments" }
+    },
+    {
         "name": "ref() with two keys in the path",
         "spec": "builtins.md#ref",
         "input": "a = 1\nb = 2\nvalue = ref(\"a b\")",
@@ -145,5 +207,17 @@
         "spec": "builtins.md#ref",
         "input": "value = ref()",
         "expected": { "error": "The path is a required argument" }
+    },
+    {
+        "name": "ref() with a fallback and a path that is not valid",
+        "spec": "builtins.md#ref",
+        "input": "value = ref(\"server.\", 80)",
+        "expected": { "error": "There is no key after the dot" }
+    },
+    {
+        "name": "ref() with a fallback that fails",
+        "spec": "builtins.md#ref",
+        "input": "port = 80\nvalue = ref(\"port\", $undeclared)",
+        "expected": { "error": "Every argument is resolved before the call, including a fallback that is not used" }
     }
 ]
