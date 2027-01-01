@@ -126,10 +126,43 @@
         "expected": { "output": { "type": "block", "value": { "value": { "type": "int", "value": "-1" } } } }
     },
     {
+        "name": "semver_cmp() can compare strings and the results of semver()",
+        "spec": "builtins.md#semver_cmp",
+        "input": "$version = semver(\"1.4-rc.2+5\")\nvalues = [semver_cmp($version, \"1.4\"), semver_cmp(\"1.4-rc.1\", $version), semver_cmp($version, semver(\"1.3\")), semver_cmp($version, semver(\"v1.4.0-rc.2\"))]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "1" },
+                            { "type": "int", "value": "0" }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
         "name": "semver_cmp() with a string that is not a version",
         "spec": "builtins.md#semver_cmp",
         "input": "value = semver_cmp(\"1.0.0\", \"latest\")",
         "expected": { "error": "`latest` is not a version" }
+    },
+    {
+        "name": "semver_cmp() with a block that is not a semver",
+        "spec": "builtins.md#semver_cmp",
+        "input": "value = semver_cmp({ major = 1; minor = 0; patch = 0 }, \"1.0.0\")",
+        "expected": { "error": "The block is not a semver, because `prerelease` and `build` are required" }
+    },
+    {
+        "name": "semver_cmp() with a number",
+        "spec": "builtins.md#semver_cmp",
+        "input": "value = semver_cmp(1.4, \"1.4\")",
+        "expected": { "error": "A version must be a string or a semver" }
     },
     {
         "name": "semver_cmp() with one argument",
