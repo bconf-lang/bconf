@@ -584,6 +584,24 @@ b = len("👍")         // 1: a single code point
 c = len([1, [2, 3]])  // 2: nested items are not counted
 ```
 
+### merge()
+
+Syntax: `merge(...args: block)`
+
+Returns: `block`
+
+Returns a block with the keys of every argument. The arguments are merged from left to right, each one into the result of the ones before it. If a key is already in the result and both values are blocks, they are merged in the same way, at any depth. Otherwise, the value of the later argument replaces the earlier one, including when it is `null` or an array.
+
+All values are [copies](./spec.md#terminology), so variables declared in the blocks are left out.
+
+```bconf
+$base = { server = { host = "localhost"; ports = [80, 443] }; debug = true }
+$prod = { server = { host = "example.com"; ports = [443] } }
+
+// { server = { host = "example.com"; ports = [443]; tls = true }; debug = true }
+config = merge($base, $prod, { server.tls = true })
+```
+
 ### keys()
 
 Syntax: `keys(arg: block)`
