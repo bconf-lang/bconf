@@ -112,7 +112,7 @@ The details that every type has are listed here. The others are listed under eac
 
 `default` only describes what the application does. It is never added to the output, and does not make a key optional.
 
-The `default` and each value in `examples` MUST match the type, including its other details. This is never checked for a type that contains a [self](#self) with no block type around it, even if that type is later used inside a block type.
+The `default` and each value in `examples` SHOULD match the type, but it is not an error if they do not.
 
 ```bconf
 $limits = { min = 1; max = 65535 }
@@ -121,9 +121,6 @@ $Port = @type int : { ...$limits; default = 8080; desc = "The port to listen on"
 
 // INVALID: `boolean` has no `min`.
 $Invalid = @type boolean : { min = 1 }
-
-// INVALID: The default does not match the type.
-$Invalid = @type int : { min = 1; default = 0 }
 ```
 
 ### Contents

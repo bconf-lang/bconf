@@ -28,6 +28,26 @@
         }
     },
     {
+        "name": "A default that is kept does not have to match the new details",
+        "spec": "types.md#building-on-a-type",
+        "input": "$Port = @type int : { default = 80 }\nport = @type $Port : { min = 1024 }",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "port": {
+                        "type": "block",
+                        "value": {
+                            "kind": { "type": "string", "value": "int" },
+                            "default": { "type": "int", "value": "80" },
+                            "min": { "type": "int", "value": "1024" }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
         "name": "Details and contents are kept unless they are given again",
         "spec": "types.md#building-on-a-type",
         "input": "$Tags = @type array : { min = 1; desc = \"Tags\" } : string\nfew = @type $Tags : { max = 5 }\nother_min = @type $Tags : { min = 2 }\nany_number = @type $Tags : { min = null }\nnumbers = @type $Tags :: int\nlong = @type $Tags :: $Tags.contents : { min = 5 }\nanything = @type $Tags :: any\noriginal = $Tags",
@@ -204,12 +224,6 @@
                 }
             }
         }
-    },
-    {
-        "name": "A `min` above the default of the type it builds on",
-        "spec": "types.md#building-on-a-type",
-        "input": "$Port = @type int : { default = 80 }\nport = @type $Port : { min = 1024 }",
-        "expected": { "error": "The default that is kept does not match the new `min`" }
     },
     {
         "name": "A `max` below the `min` of the type it builds on",

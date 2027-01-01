@@ -64,24 +64,88 @@
         }
     },
     {
-        "name": "A default is not checked against `self` without a block type around it",
+        "name": "A default does not have to match the type",
         "spec": "types.md#details",
-        "input": "tree = @type array : { default = [1] } : self",
+        "input": "types = [\n    @type int : { default = \"8080\" }\n    , @type int : { default = null }\n    , @type int : { min = 1; default = 0 }\n    , @type array : { default = [1] } : self\n]",
         "expected": {
             "output": {
                 "type": "block",
                 "value": {
-                    "tree": {
+                    "types": {
+                        "type": "array",
+                        "value": [
+                            {
+                                "type": "block",
+                                "value": {
+                                    "kind": { "type": "string", "value": "int" },
+                                    "default": { "type": "string", "value": "8080" }
+                                }
+                            },
+                            {
+                                "type": "block",
+                                "value": {
+                                    "kind": { "type": "string", "value": "int" },
+                                    "default": { "type": "null", "value": null }
+                                }
+                            },
+                            {
+                                "type": "block",
+                                "value": {
+                                    "kind": { "type": "string", "value": "int" },
+                                    "min": { "type": "int", "value": "1" },
+                                    "default": { "type": "int", "value": "0" }
+                                }
+                            },
+                            {
+                                "type": "block",
+                                "value": {
+                                    "kind": { "type": "string", "value": "array" },
+                                    "contents": {
+                                        "type": "block",
+                                        "value": { "kind": { "type": "string", "value": "self" } }
+                                    },
+                                    "default": { "type": "array", "value": [{ "type": "int", "value": "1" }] }
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "Examples do not have to match the type",
+        "spec": "types.md#details",
+        "input": "port = @type int : { max = 100; examples = [80, 443, 1.5] }",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "port": {
                         "type": "block",
                         "value": {
-                            "kind": { "type": "string", "value": "array" },
-                            "contents": { "type": "block", "value": { "kind": { "type": "string", "value": "self" } } },
-                            "default": { "type": "array", "value": [{ "type": "int", "value": "1" }] }
+                            "kind": { "type": "string", "value": "int" },
+                            "max": { "type": "int", "value": "100" },
+                            "examples": {
+                                "type": "array",
+                                "value": [
+                                    { "type": "int", "value": "80" },
+                                    { "type": "int", "value": "443" },
+                                    { "type": "float", "value": "1.5" }
+                                ]
+                            }
                         }
                     }
                 }
             }
         }
+    },
+    {
+        "name": "A default can be a value that its own schema would reject",
+        "spec": "types.md#details",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { port = @type int : { min = 1; default = 0 } }\nport = 80",
+        "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "80" } } } }
     },
     {
         "name": "Details can use variables, spreads and expressions like any other block",
@@ -135,48 +199,10 @@
         "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "80" } } } }
     },
     {
-        "name": "A default of another type",
-        "spec": "types.md#details",
-        "input": "port = @type int : { default = \"8080\" }",
-        "expected": { "error": "The default must match the type" }
-    },
-    {
-        "name": "A default of null for an integer",
-        "spec": "types.md#details",
-        "input": "port = @type int : { default = null }",
-        "expected": { "error": "The default must match the type, and `int` does not match `null`" }
-    },
-    {
-        "name": "A default outside the limits of the type",
-        "spec": "types.md#details",
-        "input": "port = @type int : { min = 1; default = 0 }",
-        "expected": { "error": "The default must match the other details of the type" }
-    },
-    {
-        "name": "A default that does not match `self` in a nested block",
-        "spec": "types.md#details",
-        "input": "tree = @type { value = @type int; child ?= @type self } : { default = { value = 1; child = { value = \"2\" } } }",
-        "expected": {
-            "error": "`self` has a block type around it, so the default is checked, and the value of its child is a string"
-        }
-    },
-    {
         "name": "A number as `desc`",
         "spec": "types.md#details",
         "input": "port = @type int : { desc = 1 }",
         "expected": { "error": "`desc` must be a string or `null`" }
-    },
-    {
-        "name": "An example of another type",
-        "spec": "types.md#details",
-        "input": "port = @type int : { examples = [80, 1.5] }",
-        "expected": { "error": "Every example must match the type" }
-    },
-    {
-        "name": "An example outside the limits of the type",
-        "spec": "types.md#details",
-        "input": "port = @type int : { max = 100; examples = [80, 443] }",
-        "expected": { "error": "Every example must match the other details of the type" }
     },
     {
         "name": "A number as `examples`",

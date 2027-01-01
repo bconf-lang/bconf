@@ -237,16 +237,48 @@
         "expected": { "error": "Each branch must be a type, and the block has no `kind`" }
     },
     {
+        "name": "The default of a union does not have to match a branch",
+        "spec": "types.md#unions",
+        "input": "mode = @type (\"dev\" | \"prod\") : { default = \"test\" }",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "mode": {
+                        "type": "block",
+                        "value": {
+                            "kind": { "type": "string", "value": "union" },
+                            "types": {
+                                "type": "array",
+                                "value": [
+                                    {
+                                        "type": "block",
+                                        "value": {
+                                            "kind": { "type": "string", "value": "literal" },
+                                            "value": { "type": "string", "value": "dev" }
+                                        }
+                                    },
+                                    {
+                                        "type": "block",
+                                        "value": {
+                                            "kind": { "type": "string", "value": "literal" },
+                                            "value": { "type": "string", "value": "prod" }
+                                        }
+                                    }
+                                ]
+                            },
+                            "default": { "type": "string", "value": "test" }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
         "name": "A union with a condition",
         "spec": "types.md#unions",
         "input": "mode = @type (true => \"dev\" | \"prod\")",
         "expected": { "error": "A branch of a union cannot have a condition" }
-    },
-    {
-        "name": "A default that matches no branch of the union",
-        "spec": "types.md#details",
-        "input": "mode = @type (\"dev\" | \"prod\") : { default = \"test\" }",
-        "expected": { "error": "The default must match at least one branch" }
     },
     {
         "name": "A block with keys from two branches of a union",
