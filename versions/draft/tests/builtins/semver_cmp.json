@@ -129,13 +129,7 @@
         "name": "semver_cmp() with a string that is not a version",
         "spec": "builtins.md#semver_cmp",
         "input": "value = semver_cmp(\"1.0.0\", \"latest\")",
-        "expected": { "error": "Both strings must be versions" }
-    },
-    {
-        "name": "semver_cmp() with the result of semver()",
-        "spec": "builtins.md#semver_cmp",
-        "input": "value = semver_cmp(semver(\"1.0.0\"), \"1.0.0\")",
-        "expected": { "error": "Both arguments must be strings" }
+        "expected": { "error": "`latest` is not a version" }
     },
     {
         "name": "semver_cmp() with one argument",

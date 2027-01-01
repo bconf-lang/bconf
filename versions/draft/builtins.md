@@ -794,14 +794,17 @@ invalid = semver("1.4.x")
 
 ### semver_cmp()
 
-Syntax: `semver_cmp(left: string, right: string)`
+Syntax: `semver_cmp(left: string | semver, right: string | semver)`
 
 Returns: `-1 | 0 | 1`
 
-Compares two versions by their [precedence](https://semver.org/spec/v2.0.0.html#spec-item-11). Returns `-1` if `left` is lower than `right`, `0` if they have the same precedence, and `1` if `left` is higher. Both strings follow the same rules as in [semver()](#semver). Build metadata does not affect the result, and numeric pre-release identifiers of any length are compared exactly.
+Compares two versions by their [precedence](https://semver.org/spec/v2.0.0.html#spec-item-11). Returns `-1` if `left` is lower than `right`, `0` if they have the same precedence, and `1` if `left` is higher. A string is read in the same way as by [semver()](#semver). Build metadata does not affect the result, and numeric pre-release identifiers of any length are compared exactly.
 
 ```bconf
 a = semver_cmp("1.9.0", "1.10.0")      // -1
 b = semver_cmp("2.4", "2.4.0")         // 0
 c = semver_cmp("2.4.0", "2.4.0-rc.1")  // 1: a pre-release version is lower
+
+$version = semver("2.4.0")
+d = semver_cmp($version, "2.5")        // -1
 ```
