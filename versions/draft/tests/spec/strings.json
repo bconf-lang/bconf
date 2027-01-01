@@ -14,6 +14,12 @@
         }
     },
     {
+        "name": "A single-line string can contain a literal tab",
+        "spec": "spec.md#strings",
+        "input": "text = \"a\tb\"",
+        "expected": { "output": { "type": "block", "value": { "text": { "type": "string", "value": "a\tb" } } } }
+    },
+    {
         "name": "A string with a C1 control character (U+0085)",
         "spec": "spec.md#strings",
         "input": "text = \"a\u0085b\"",
@@ -30,12 +36,6 @@
         "spec": "spec.md#strings",
         "input": "text = \"a\nb\"",
         "expected": { "error": "A single-line string cannot contain a literal newline" }
-    },
-    {
-        "name": "A single-line string with a literal tab",
-        "spec": "spec.md#strings",
-        "input": "text = \"a\tb\"",
-        "expected": { "error": "A single-line string cannot contain a literal tab" }
     },
     {
         "name": "A string that is not closed",
@@ -60,5 +60,11 @@
         "spec": "spec.md#strings",
         "input": "text = \"a\" \"b\"",
         "expected": { "error": "Two strings are not joined, so there is no operator or separator between them" }
+    },
+    {
+        "name": "A single-line string with a control character (U+0007)",
+        "spec": "spec.md#strings",
+        "input": "text = \"a\u0007b\"",
+        "expected": { "error": "A tab is the only control character that a single-line string can contain" }
     }
 ]

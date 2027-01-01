@@ -32,6 +32,12 @@
         }
     },
     {
+        "name": "A single-line raw string can contain a literal tab",
+        "spec": "spec.md#raw-strings",
+        "input": "text = 'a\tb'",
+        "expected": { "output": { "type": "block", "value": { "text": { "type": "string", "value": "a\tb" } } } }
+    },
+    {
         "name": "A multi-line raw string with a control character (U+0007)",
         "spec": "spec.md#raw-strings",
         "input": "text = '''a\u0007b'''",
@@ -42,12 +48,6 @@
         "spec": "spec.md#raw-strings",
         "input": "text = 'a\nb'",
         "expected": { "error": "A single-line raw string cannot contain a literal newline" }
-    },
-    {
-        "name": "A single-line raw string with a literal tab",
-        "spec": "spec.md#raw-strings",
-        "input": "text = 'a\tb'",
-        "expected": { "error": "A single-line raw string cannot contain a literal tab" }
     },
     {
         "name": "A multi-line raw string with a carriage return that is not part of a newline",
@@ -74,5 +74,11 @@
         "spec": "spec.md#raw-strings",
         "input": "text = 'It's'",
         "expected": { "error": "A single-line raw string ends at the first single quote" }
+    },
+    {
+        "name": "A single-line raw string with a control character (U+0007)",
+        "spec": "spec.md#raw-strings",
+        "input": "text = 'a\u0007b'",
+        "expected": { "error": "A tab is the only control character that a single-line raw string can contain" }
     }
 ]
