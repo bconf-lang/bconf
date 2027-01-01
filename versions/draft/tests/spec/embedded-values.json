@@ -96,5 +96,11 @@
         "spec": "spec.md#embedded-values",
         "input": "text = \"${$name}\"",
         "expected": { "error": "`$name` is not declared" }
+    },
+    {
+        "name": "Embedding a block literal in a string",
+        "spec": "spec.md#embedded-values",
+        "input": "text = \"${{ port = 80 }}\"",
+        "expected": { "error": "A block cannot be embedded in a string" }
     }
 ]

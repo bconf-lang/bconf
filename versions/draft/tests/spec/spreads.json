@@ -329,5 +329,17 @@
         "spec": "spec.md#spreads",
         "input": "$ports = [80, 443]\nports = [... $ports]",
         "expected": { "error": "The source must follow the dots immediately" }
+    },
+    {
+        "name": "Spreading a number literal into a block",
+        "spec": "spec.md#spreads",
+        "input": "server = { ...80 }",
+        "expected": { "error": "A number cannot be spread" }
+    },
+    {
+        "name": "Spreading a `null` literal into arguments",
+        "spec": "spec.md#spreads",
+        "input": "highest = max(1, ...null)",
+        "expected": { "error": "`null` cannot be spread" }
     }
 ]
