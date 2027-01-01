@@ -726,6 +726,40 @@ Returns the string converted to uppercase using the full mappings of Unicode's [
 a = upper("straße")   // "STRASSE"
 ```
 
+### split()
+
+Syntax: `split(source: string, separator: string)`
+
+Returns: `string []`
+
+Splits `source` at every occurrence of `separator` and returns the parts in order, without the separators. Occurrences are found from start to end and do not overlap. A part is an empty string if there is nothing between two separators, or between a separator and the start or end of `source`. The parts are not trimmed. If `separator` does not occur in `source`, the result has `source` as its only item. If `source` is empty, the result is an empty array. Fails if `separator` is empty.
+
+```bconf
+a = split("80,443", ",")  // ["80", "443"]
+b = split("a, b,", ",")   // ["a", " b", ""]
+c = split("", ",")        // []
+
+// INVALID: The separator is empty.
+invalid = split("abc", "")
+```
+
+### join()
+
+Syntax: `join(source: array, separator: string)`
+
+Returns: `string`
+
+Returns a string with every item of `source` in order, with `separator` between them. Every item MUST be a [string](./spec.md#strings), [number](./spec.md#numbers), [boolean](./spec.md#booleans), or [null](./spec.md#null), and is converted using the same rules as [string()](#string). The result is an empty string if `source` has no items.
+
+```bconf
+$ports = [80, 443]
+a = join(["localhost", ...$ports], ",")  // "localhost,80,443"
+b = join(["a", "b"], "")                 // "ab"
+
+// INVALID: `$ports` is an array and cannot be converted to a string.
+invalid = join([$ports], ",")
+```
+
 ### min()
 
 Syntax: `min(...args: number)`

@@ -1,0 +1,131 @@
+[
+    {
+        "name": "split() returns the parts between separators",
+        "spec": "builtins.md#split",
+        "input": "one = split(\"80,443,8080\", \",\")\nlonger = split(\"a, b, c\", \", \")\nmissing = split(\"a.b\", \",\")\nunicode = split(\"größe👍x👍y\", \"👍\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "one": {
+                        "type": "array",
+                        "value": [
+                            { "type": "string", "value": "80" },
+                            { "type": "string", "value": "443" },
+                            { "type": "string", "value": "8080" }
+                        ]
+                    },
+                    "longer": {
+                        "type": "array",
+                        "value": [
+                            { "type": "string", "value": "a" },
+                            { "type": "string", "value": "b" },
+                            { "type": "string", "value": "c" }
+                        ]
+                    },
+                    "missing": { "type": "array", "value": [{ "type": "string", "value": "a.b" }] },
+                    "unicode": {
+                        "type": "array",
+                        "value": [
+                            { "type": "string", "value": "größe" },
+                            { "type": "string", "value": "x" },
+                            { "type": "string", "value": "y" }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "split() keeps empty parts and whitespace",
+        "spec": "builtins.md#split",
+        "input": "values = split(\",a,, b,\", \",\")\nonly = split(\",\", \",\")\nwhole = split(\"ab\", \"ab\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "string", "value": "" },
+                            { "type": "string", "value": "a" },
+                            { "type": "string", "value": "" },
+                            { "type": "string", "value": " b" },
+                            { "type": "string", "value": "" }
+                        ]
+                    },
+                    "only": {
+                        "type": "array",
+                        "value": [{ "type": "string", "value": "" }, { "type": "string", "value": "" }]
+                    },
+                    "whole": {
+                        "type": "array",
+                        "value": [{ "type": "string", "value": "" }, { "type": "string", "value": "" }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "split() finds separators from the start, without overlap",
+        "spec": "builtins.md#split",
+        "input": "values = split(\"aaa\", \"aa\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [{ "type": "string", "value": "" }, { "type": "string", "value": "a" }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "split() is case-sensitive",
+        "spec": "builtins.md#split",
+        "input": "values = split(\"1X2x3\", \"x\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [{ "type": "string", "value": "1X2" }, { "type": "string", "value": "3" }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "split() of an empty string is an empty array",
+        "spec": "builtins.md#split",
+        "input": "value = split(\"\", \",\")",
+        "expected": { "output": { "type": "block", "value": { "value": { "type": "array", "value": [] } } } }
+    },
+    {
+        "name": "split() with an empty separator",
+        "spec": "builtins.md#split",
+        "input": "value = split(\"abc\", \"\")",
+        "expected": { "error": "The separator cannot be empty" }
+    },
+    {
+        "name": "split() with an empty string and an empty separator",
+        "spec": "builtins.md#split",
+        "input": "value = split(\"\", \"\")",
+        "expected": { "error": "The separator cannot be empty" }
+    },
+    {
+        "name": "split() with a number",
+        "spec": "builtins.md#split",
+        "input": "value = split(1.5, \".\")",
+        "expected": { "error": "The source must be a string" }
+    },
+    {
+        "name": "split() with one argument",
+        "spec": "builtins.md#notation",
+        "input": "value = split(\"a,b\")",
+        "expected": { "error": "The separator is required" }
+    }
+]
