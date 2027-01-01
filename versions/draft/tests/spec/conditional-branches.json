@@ -86,5 +86,23 @@
         "spec": "spec.md#conditional-branches",
         "input": "port = (true => | 2)",
         "expected": { "error": "There is no value after the arrow" }
+    },
+    {
+        "name": "A number literal as a condition",
+        "spec": "spec.md#conditional-branches",
+        "input": "port = (1 => 80 | 443)",
+        "expected": { "error": "A condition must be a boolean, not a number" }
+    },
+    {
+        "name": "An array literal as a condition",
+        "spec": "spec.md#conditional-branches",
+        "input": "port = ([true] => 80 | 443)",
+        "expected": { "error": "A condition must be a boolean, not an array" }
+    },
+    {
+        "name": "A block literal as a condition",
+        "spec": "spec.md#conditional-branches",
+        "input": "port = ({ enabled = true } => 80 | 443)",
+        "expected": { "error": "A condition must be a boolean, not a block" }
     }
 ]
