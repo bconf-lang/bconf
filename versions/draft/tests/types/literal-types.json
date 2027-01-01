@@ -86,6 +86,26 @@
         }
     },
     {
+        "name": "The default of a literal type can be another value",
+        "spec": "types.md#literal-types",
+        "input": "mode = @type \"dev\" : { default = \"prod\" }",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "mode": {
+                        "type": "block",
+                        "value": {
+                            "kind": { "type": "string", "value": "literal" },
+                            "value": { "type": "string", "value": "dev" },
+                            "default": { "type": "string", "value": "prod" }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
         "name": "Literal types are compared like with eq()",
         "spec": "types.md#literal-types",
         "setup": { "checkSchemas": true },
