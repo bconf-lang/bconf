@@ -1,0 +1,65 @@
+[
+    {
+        "name": "join() puts the separator between the items",
+        "spec": "builtins.md#join",
+        "input": "two = join([\"a\", \"b\"], \", \")\none = join([\"a\"], \",\")\nempty_items = join([\"\", \"a\", \"\"], \",\")\nwithout = join([\"a\", \"b\"], \"\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "two": { "type": "string", "value": "a, b" },
+                    "one": { "type": "string", "value": "a" },
+                    "empty_items": { "type": "string", "value": ",a," },
+                    "without": { "type": "string", "value": "ab" }
+                }
+            }
+        }
+    },
+    {
+        "name": "join() converts items like string()",
+        "spec": "builtins.md#join",
+        "input": "value = join([80, 8e3, 1e-7, true, null, \"a\"], \" \")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": { "value": { "type": "string", "value": "80 8000.0 0.0000001 true null a" } }
+            }
+        }
+    },
+    {
+        "name": "join() of an empty array is an empty string",
+        "spec": "builtins.md#join",
+        "input": "value = join([], \",\")",
+        "expected": { "output": { "type": "block", "value": { "value": { "type": "string", "value": "" } } } }
+    },
+    {
+        "name": "join() with a block as an item",
+        "spec": "builtins.md#join",
+        "input": "value = join([\"a\", { port = 80 }], \",\")",
+        "expected": { "error": "A block cannot be converted to a string" }
+    },
+    {
+        "name": "join() with an array as an item",
+        "spec": "builtins.md#join",
+        "input": "value = join([[\"a\"], \"b\"], \",\")",
+        "expected": { "error": "An array cannot be converted to a string" }
+    },
+    {
+        "name": "join() with a string",
+        "spec": "builtins.md#join",
+        "input": "value = join(\"abc\", \",\")",
+        "expected": { "error": "The source must be an array" }
+    },
+    {
+        "name": "join() with a number as the separator",
+        "spec": "builtins.md#join",
+        "input": "value = join([\"a\", \"b\"], 0)",
+        "expected": { "error": "The separator must be a string" }
+    },
+    {
+        "name": "join() with one argument",
+        "spec": "builtins.md#notation",
+        "input": "value = join([\"a\", \"b\"])",
+        "expected": { "error": "The separator is required" }
+    }
+]
