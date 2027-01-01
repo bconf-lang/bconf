@@ -595,6 +595,21 @@ b = coalesce(null, false, true)        // false: only null is skipped
 invalid = coalesce(null, null)
 ```
 
+### empty()
+
+Syntax: `empty(arg: any)`
+
+Returns: `boolean`
+
+Returns `true` if the argument is `null`, an empty string, an array with no items, or a block with no keys, and `false` otherwise. Numbers and booleans are never empty. Variables declared in a block are not keys.
+
+```bconf
+a = empty("")              // true
+b = empty({ $port = 80 })  // true: a variable is not a key
+c = empty([null])          // false
+d = empty(false)           // false: booleans are never empty
+```
+
 ### contains()
 
 Syntax: `contains(source: string, value: string) | contains(source: array, value: any)`
