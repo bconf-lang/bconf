@@ -267,13 +267,13 @@ Declares a custom modifier or directive that the application provides, so that t
 
 ### ref()
 
-Syntax: `ref(key: string)`
+Syntax: `ref(key: string, fallback?: any)`
 
 Returns: `any`
 
 Looks up a value in the current document by key path and returns a [copy](./spec.md#terminology) of it. The `key` argument is a key path with the same syntax as the key of a [key-value pair](./spec.md#key-value-pairs). It always starts from the root of the document, so a variable at its start is one that is declared at the top level. A block or array that is still being evaluated cannot be read (see [Evaluation Order](./spec.md#evaluation-order)). `null` is considered a defined value and is returned as-is.
 
-Fails if no value has been assigned at the specified key path at the time of the call, or if the string is not a valid key path.
+If the key path does not exist at the time of the call, the optional second argument is returned instead. It is returned unchanged, including any variables declared in it if it is a block. Without a fallback, the call fails. It always fails if the string is not a valid key path.
 
 ```bconf
 $region = "us-east"
@@ -286,6 +286,9 @@ config.client = {
     // INVALID: No value has been assigned at this path.
     missing = ref("server.timeout")
 }
+
+retries = ref("config.server.retries", 3)  // 3, there is no value at this path.
+ports = [...ref("ports", []), 443]         // [443]
 ```
 
 ### defined()

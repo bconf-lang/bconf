@@ -129,12 +129,6 @@
         "expected": { "error": "The path must be a string" }
     },
     {
-        "name": "ref() with two arguments",
-        "spec": "builtins.md#ref",
-        "input": "port = 80\nvalue = ref(\"port\", 443)",
-        "expected": { "error": "`ref()` takes one argument" }
-    },
-    {
         "name": "ref() with two keys in the path",
         "spec": "builtins.md#ref",
         "input": "a = 1\nb = 2\nvalue = ref(\"a b\")",
