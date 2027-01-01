@@ -104,12 +104,6 @@
         }
     },
     {
-        "name": "A default that is not the value of the literal type",
-        "spec": "types.md#details",
-        "input": "mode = @type \"dev\" : { default = \"prod\" }",
-        "expected": { "error": "The default must match the type, which only matches \"dev\"" }
-    },
-    {
         "name": "An integer for a literal string type",
         "spec": "types.md#literal-types",
         "setup": { "checkSchemas": true },

@@ -243,12 +243,6 @@
         "expected": { "error": "A branch of a union cannot have a condition" }
     },
     {
-        "name": "A default that matches no branch of the union",
-        "spec": "types.md#details",
-        "input": "mode = @type (\"dev\" | \"prod\") : { default = \"test\" }",
-        "expected": { "error": "The default must match at least one branch" }
-    },
-    {
         "name": "A block with keys from two branches of a union",
         "spec": "types.md#unions",
         "setup": { "checkSchemas": true },

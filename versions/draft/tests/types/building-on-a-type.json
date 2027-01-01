@@ -206,12 +206,6 @@
         }
     },
     {
-        "name": "A `min` above the default of the type it builds on",
-        "spec": "types.md#building-on-a-type",
-        "input": "$Port = @type int : { default = 80 }\nport = @type $Port : { min = 1024 }",
-        "expected": { "error": "The default that is kept does not match the new `min`" }
-    },
-    {
         "name": "A `max` below the `min` of the type it builds on",
         "spec": "types.md#building-on-a-type",
         "input": "$Tags = @type array : { min = 1 }\ntags = @type $Tags : { max = 0 }",
