@@ -33,12 +33,13 @@ The following keys are valid in `options`. Any other key is an error.
 
 The version of this specification that the file is written for. If the implementation does not support that version, it MUST report an error. Implementations SHOULD document which versions they support.
 
-The version MUST be a string in the form `major.minor` or `major.minor.patch`. Leaving out the patch number is the same as writing `0`, so `"0.7"` and `"0.7.0"` are the same version.
+The version MUST be a [semver](./types.md#semver) or a string. A string is read in the same way as by [semver()](#semver), so `"0.7"`, `"0.7.0"`, and `semver("0.7")` are the same version. Build metadata is ignored.
 
 Like any other directive, `@bconf` is evaluated where it is written, so everything before it has already been evaluated when the version is checked.
 
 ```bconf
 @bconf { version = "0.7.1" }
+@bconf { version = semver("0.7.1") }  // The same version
 
 // INVALID: Assuming the implementation does not support version 99.0.
 @bconf { version = "99.0" }
