@@ -1,0 +1,222 @@
+[
+    {
+        "name": "merge() merges blocks at any depth",
+        "spec": "builtins.md#merge",
+        "input": "$base = { app = { server = { host = \"localhost\"; port = 80 }; name = \"demo\" }; debug = true }\n$prod = { app = { server = { host = \"example.com\"; tls = true } }; region = \"eu\" }\nconfig = merge($base, $prod)",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "config": {
+                        "type": "block",
+                        "value": {
+                            "app": {
+                                "type": "block",
+                                "value": {
+                                    "server": {
+                                        "type": "block",
+                                        "value": {
+                                            "host": { "type": "string", "value": "example.com" },
+                                            "port": { "type": "int", "value": "80" },
+                                            "tls": { "type": "boolean", "value": true }
+                                        }
+                                    },
+                                    "name": { "type": "string", "value": "demo" }
+                                }
+                            },
+                            "debug": { "type": "boolean", "value": true },
+                            "region": { "type": "string", "value": "eu" }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "merge() replaces values that are not both blocks",
+        "spec": "builtins.md#merge",
+        "input": "$base = { block = { a = 1 }; string = \"text\"; removed = { a = 1 }; port = 80 }\nconfig = merge($base, { block = \"text\"; string = { b = 2 }; removed = null; port = 80.5 })",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "config": {
+                        "type": "block",
+                        "value": {
+                            "block": { "type": "string", "value": "text" },
+                            "string": { "type": "block", "value": { "b": { "type": "int", "value": "2" } } },
+                            "removed": { "type": "null", "value": null },
+                            "port": { "type": "float", "value": "80.5" }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "merge() replaces arrays and the blocks in them",
+        "spec": "builtins.md#merge",
+        "input": "config = merge({ ports = [80, 443]; servers = [{ port = 80; tls = false }] }, { ports = [8080]; servers = [{ port = 443 }] })",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "config": {
+                        "type": "block",
+                        "value": {
+                            "ports": { "type": "array", "value": [{ "type": "int", "value": "8080" }] },
+                            "servers": {
+                                "type": "array",
+                                "value": [{ "type": "block", "value": { "port": { "type": "int", "value": "443" } } }]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "merge() keeps a block that is merged with an empty one",
+        "spec": "builtins.md#merge",
+        "input": "config = merge({ server = { port = 80 } }, { server = {} }, {})",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "config": {
+                        "type": "block",
+                        "value": {
+                            "server": { "type": "block", "value": { "port": { "type": "int", "value": "80" } } }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "merge() merges its arguments from left to right",
+        "spec": "builtins.md#merge",
+        "input": "config = merge({ a = { x = 1 }; b = 1 }, { a = null; b = 2 }, { a = { y = 2 }; b = 3 })",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "config": {
+                        "type": "block",
+                        "value": {
+                            "a": { "type": "block", "value": { "y": { "type": "int", "value": "2" } } },
+                            "b": { "type": "int", "value": "3" }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "merge() can have a single argument or a spread",
+        "spec": "builtins.md#merge",
+        "input": "$blocks = [{ a = 1 }, { b = 2 }]\none = merge({ a = 1 })\nmany = merge(...$blocks, { c = 3 })",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "one": { "type": "block", "value": { "a": { "type": "int", "value": "1" } } },
+                    "many": {
+                        "type": "block",
+                        "value": {
+                            "a": { "type": "int", "value": "1" },
+                            "b": { "type": "int", "value": "2" },
+                            "c": { "type": "int", "value": "3" }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "merge() does not change its arguments",
+        "spec": "builtins.md#merge",
+        "input": "$base = { server = { port = 80 } }\n$config = merge($base, { server = { tls = true } })\n$config.server.port = 443\nbase = $base\nconfig = $config",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "base": {
+                        "type": "block",
+                        "value": {
+                            "server": { "type": "block", "value": { "port": { "type": "int", "value": "80" } } }
+                        }
+                    },
+                    "config": {
+                        "type": "block",
+                        "value": {
+                            "server": {
+                                "type": "block",
+                                "value": {
+                                    "port": { "type": "int", "value": "443" },
+                                    "tls": { "type": "boolean", "value": true }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "The result of merge() can be spread into the document",
+        "spec": "builtins.md#merge",
+        "setup": {
+            "files": {
+                "base.bconf": "database = { host = \"localhost\"; port = 5432 }",
+                "prod.bconf": "database = { host = \"example.com\" }"
+            }
+        },
+        "input": "...merge(@import \"./base.bconf\", @import \"./prod.bconf\")\nname = \"demo\"",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "database": {
+                        "type": "block",
+                        "value": {
+                            "host": { "type": "string", "value": "example.com" },
+                            "port": { "type": "int", "value": "5432" }
+                        }
+                    },
+                    "name": { "type": "string", "value": "demo" }
+                }
+            }
+        }
+    },
+    {
+        "name": "Reading a variable of an argument after merge()",
+        "spec": "builtins.md#merge",
+        "input": "$config = merge({ $name = \"demo\"; port = 80 }, {})\nname = $config.$name",
+        "expected": { "error": "The values are copies, which leave out variables" }
+    },
+    {
+        "name": "Reading a variable of a nested block after merge()",
+        "spec": "builtins.md#merge",
+        "input": "$config = merge({ tls = { $port = 443 } }, { tls = { enabled = true } })\nport = $config.tls.$port",
+        "expected": { "error": "The values are copies, which leave out variables" }
+    },
+    {
+        "name": "merge() with an array",
+        "spec": "builtins.md#merge",
+        "input": "value = merge({ port = 80 }, [443])",
+        "expected": { "error": "Every argument must be a block" }
+    },
+    {
+        "name": "merge() with null",
+        "spec": "builtins.md#merge",
+        "input": "value = merge({ port = 80 }, null)",
+        "expected": { "error": "Every argument must be a block" }
+    },
+    {
+        "name": "merge() without arguments",
+        "spec": "builtins.md#notation",
+        "input": "value = merge()",
+        "expected": { "error": "There must be at least one argument" }
+    }
+]
