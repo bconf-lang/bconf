@@ -12,6 +12,30 @@
         "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "8080" } } } }
     },
     {
+        "name": "A version from semver()",
+        "spec": "builtins.md#version",
+        "input": "@bconf { version = semver(\"0.7.1\") }\nport = 8080",
+        "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "8080" } } } }
+    },
+    {
+        "name": "A version as a block that is not from semver()",
+        "spec": "builtins.md#version",
+        "input": "@bconf { version = { major = 0; minor = 7; patch = 1; prerelease = []; build = [] } }\nport = 8080",
+        "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "8080" } } } }
+    },
+    {
+        "name": "A version with a leading v",
+        "spec": "builtins.md#version",
+        "input": "@bconf { version = \"v0.7.1\" }\nport = 8080",
+        "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "8080" } } } }
+    },
+    {
+        "name": "The build metadata of a version is ignored",
+        "spec": "builtins.md#version",
+        "input": "@bconf { version = \"0.7.1+5\" }\n@bconf { version = semver(\"0.7.1+5\") }\nport = 8080",
+        "expected": { "output": { "type": "block", "value": { "port": { "type": "int", "value": "8080" } } } }
+    },
+    {
         "name": "An unsupported version in a branch that is not reached",
         "spec": "builtins.md#version",
         "input": "result = (\"ok\" | @bconf { version = \"99.0\" })",
@@ -58,25 +82,31 @@
         "name": "A float as the version",
         "spec": "builtins.md#version",
         "input": "@bconf { version = 0.7 }",
-        "expected": { "error": "The version must be a string" }
+        "expected": { "error": "The version must be a string or a semver" }
     },
     {
         "name": "A version with four numbers",
         "spec": "builtins.md#version",
         "input": "@bconf { version = \"0.7.1.0\" }",
-        "expected": { "error": "The version can only have a major, a minor and a patch number" }
+        "expected": { "error": "A version has at most three numbers" }
     },
     {
-        "name": "A version with one number",
+        "name": "A string that is not a version",
         "spec": "builtins.md#version",
-        "input": "@bconf { version = \"0\" }",
-        "expected": { "error": "The version must have a major and a minor number" }
+        "input": "@bconf { version = \"latest\" }",
+        "expected": { "error": "The string must be one that `semver()` can read" }
     },
     {
-        "name": "A version that starts with `v`",
+        "name": "An unsupported version from semver()",
         "spec": "builtins.md#version",
-        "input": "@bconf { version = \"v0.7.1\" }",
-        "expected": { "error": "The version only has numbers and dots" }
+        "input": "@bconf { version = semver(\"99.0\") }",
+        "expected": { "error": "The implementation does not support this version" }
+    },
+    {
+        "name": "A version as a block without all of the keys",
+        "spec": "builtins.md#version",
+        "input": "@bconf { version = { major = 0; minor = 7; patch = 1 } }",
+        "expected": { "error": "The block is not a semver, because `prerelease` and `build` are required" }
     },
     {
         "name": "@bconf without options",

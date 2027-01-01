@@ -4,7 +4,7 @@ This file defines the built-in directives and modifiers of bconf. An implementat
 
 ## Notation
 
-Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks one or more arguments. `|` separates alternatives, and a quoted string such as `"start"` is exactly that string. `T []` is an array of `T`. The names of the types are those of the [built-in types](./types.md#built-in-types) of `@type`, such as `int` and `block`. A directive that returns `void` produces no result. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
+Signatures use `name: type` for an argument with its type. A `?` after a name marks an optional argument. `...` marks one or more arguments. `|` separates alternatives, and a literal such as `"start"` or `1` is exactly that value. `T []` is an array of `T`. The names of the types are those of the [built-in types](./types.md#built-in-types) of `@type`, such as `int` and `block`. A directive that returns `void` produces no result. In the syntax of a directive, `<...>` is a required argument and `[...]` is an optional one.
 
 A call to a built-in MUST have every required argument, and MUST NOT have more arguments than its syntax allows. An argument whose value does not match its type is an error, and there is no implicit coercion. Arguments of a directive can be dynamic values that resolve to the given type in the scope where the directive is called, unless the description requires a literal value.
 
@@ -33,12 +33,13 @@ The following keys are valid in `options`. Any other key is an error.
 
 The version of this specification that the file is written for. If the implementation does not support that version, it MUST report an error. Implementations SHOULD document which versions they support.
 
-The version MUST be a string in the form `major.minor` or `major.minor.patch`. Leaving out the patch number is the same as writing `0`, so `"0.7"` and `"0.7.0"` are the same version.
+The version MUST be a [semver](./types.md#semver) or a string. A string is read in the same way as by [semver()](#semver), so `"0.7"`, `"0.7.0"`, and `semver("0.7")` are the same version. Build metadata is ignored.
 
 Like any other directive, `@bconf` is evaluated where it is written, so everything before it has already been evaluated when the version is checked.
 
 ```bconf
 @bconf { version = "0.7.1" }
+@bconf { version = semver("0.7.1") }  // The same version
 
 // INVALID: Assuming the implementation does not support version 99.0.
 @bconf { version = "99.0" }
@@ -797,4 +798,50 @@ Constrains `value` to be no less than `min` and no greater than `max`. Integers 
 ```bconf
 a = clamp(5, 1.0, 10)   // 5: returned as the integer provided
 b = clamp(25, 1, 10.0)  // 10.0: returned as the float provided
+```
+
+### semver()
+
+Syntax: `semver(version: string)`
+
+Returns: `semver`
+
+Reads a version in the format of [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) and returns its parts, as a block that matches the type [semver](./types.md#semver). The string follows that format, with two differences:
+
+- It can start with a lowercase `v`, which is ignored.
+- The patch version, or both the minor and patch versions, can be left out, which is the same as writing `0`.
+
+The block has these keys:
+
+- **`major`**, **`minor`**, and **`patch`** are the version numbers, as integers.
+- **`prerelease`** and **`build`** are arrays with the dot-separated identifiers of the pre-release version and the build metadata. Every identifier is a string, even if it only has digits. An array is empty if the version does not have that part.
+
+Fails if the string is anything else, including one with surrounding whitespace, or if a version number is outside the [range of an integer](./spec.md#range-and-precision).
+
+```bconf
+// { major = 2; minor = 5; patch = 0; prerelease = ["beta", "1"]; build = [] }
+a = semver("2.5.0-beta.1")
+
+// { major = 1; minor = 4; patch = 0; prerelease = []; build = [] }
+b = semver("v1.4")
+
+// INVALID: "x" is not a version number.
+invalid = semver("1.4.x")
+```
+
+### semver_cmp()
+
+Syntax: `semver_cmp(left: string | semver, right: string | semver)`
+
+Returns: `-1 | 0 | 1`
+
+Compares two versions by their [precedence](https://semver.org/spec/v2.0.0.html#spec-item-11). Returns `-1` if `left` is lower than `right`, `0` if they have the same precedence, and `1` if `left` is higher. A string is read in the same way as by [semver()](#semver). Build metadata does not affect the result, and numeric pre-release identifiers of any length are compared exactly.
+
+```bconf
+a = semver_cmp("1.9.0", "1.10.0")      // -1
+b = semver_cmp("2.4", "2.4.0")         // 0
+c = semver_cmp("2.4.0", "2.4.0-rc.1")  // 1: a pre-release version is lower
+
+$version = semver("2.4.0")
+d = semver_cmp($version, "2.5")        // -1
 ```

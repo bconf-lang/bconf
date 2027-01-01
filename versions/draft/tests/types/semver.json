@@ -1,0 +1,124 @@
+[
+    {
+        "name": "The name of the type",
+        "spec": "types.md#semver",
+        "input": "type = @type semver",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": { "type": { "type": "block", "value": { "kind": { "type": "string", "value": "semver" } } } }
+            }
+        }
+    },
+    {
+        "name": "Matches the result of semver()",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = semver(\"1.4-rc.1+001\")",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "version": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "4" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": {
+                                "type": "array",
+                                "value": [{ "type": "string", "value": "rc" }, { "type": "string", "value": "1" }]
+                            },
+                            "build": { "type": "array", "value": [{ "type": "string", "value": "001" }] }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "Matches an equal block that is not from semver()",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = { major = 1; minor = 4; patch = 0; prerelease = []; build = [] }",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "version": {
+                        "type": "block",
+                        "value": {
+                            "major": { "type": "int", "value": "1" },
+                            "minor": { "type": "int", "value": "4" },
+                            "patch": { "type": "int", "value": "0" },
+                            "prerelease": { "type": "array", "value": [] },
+                            "build": { "type": "array", "value": [] }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "A string with a version",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = \"1.4.0\"",
+        "expected": { "error": "The version must be a block, and a string is not converted" }
+    },
+    {
+        "name": "A version without one of the keys",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = { major = 1; minor = 4; patch = 0; prerelease = [] }",
+        "expected": { "error": "`build` is required, even if it is empty" }
+    },
+    {
+        "name": "A version with another key",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = { ...semver(\"1.4.0\"); name = \"stable\" }",
+        "expected": { "error": "A version has no key named `name`" }
+    },
+    {
+        "name": "A version with a negative number",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = { ...semver(\"1.4.0\"); patch = -1 }",
+        "expected": { "error": "A version number cannot be negative" }
+    },
+    {
+        "name": "A version with a float",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = { ...semver(\"1.4.0\"); major = 1.0 }",
+        "expected": { "error": "A version number must be an integer" }
+    },
+    {
+        "name": "A version with an integer as an identifier",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = { ...semver(\"1.4.0\"); prerelease = [\"rc\", 1] }",
+        "expected": { "error": "Every identifier must be a string" }
+    },
+    {
+        "name": "A version with an identifier that cannot be in a version",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = { ...semver(\"1.4.0\"); prerelease = [\"rc.1\"] }",
+        "expected": { "error": "An identifier only has letters, digits and hyphens, so `rc.1` must be two identifiers" }
+    },
+    {
+        "name": "A version with a leading zero in a numeric pre-release identifier",
+        "spec": "types.md#semver",
+        "setup": { "checkSchemas": true },
+        "input": "@schema { version = @type semver }\nversion = { ...semver(\"1.4.0\"); prerelease = [\"01\"] }",
+        "expected": { "error": "A numeric pre-release identifier cannot have a leading zero" }
+    },
+    {
+        "name": "A limit for a version",
+        "spec": "types.md#semver",
+        "input": "version = @type semver : { min = 1 }",
+        "expected": { "error": "The type `semver` only has the details of every type, so it has no `min`" }
+    }
+]

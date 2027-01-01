@@ -190,6 +190,7 @@ The keys of a block type and the items of an array type are added to with a spre
 | [array](#array) | An array | `min`, `max`, `unique` | Items |
 | [block](#block) | A block | `min`, `max`, `strict` | Values of keys |
 | [type](#type-1) | A [type](./type-structure.md) | | |
+| [semver](#semver) | The parts of a version, as returned by [semver()](./builtins.md#semver) | | |
 | [self](#self) | The block type it is in | | |
 | [word](#word) | A word, as an argument of a [declared](#declare) directive | | |
 | [void](#void) | Nothing | | |
@@ -392,6 +393,18 @@ field.type = @type array :: string
 
 // INVALID: There is no built-in type named `integer`.
 field.type = { kind = "integer" }
+```
+
+### semver
+
+Matches a block that [semver()](./builtins.md#semver) can return, even if it was created in another way. It has all of the keys listed there and no others, and each value follows the same rules as in a version. A string does not match, because types never convert a value.
+
+```bconf
+@schema { version = @type semver }
+version = semver("1.4")
+
+// INVALID: A string does not match, even if semver() can read it.
+version = "1.4.0"
 ```
 
 ### self

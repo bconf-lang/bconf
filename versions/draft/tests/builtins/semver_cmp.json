@@ -1,0 +1,173 @@
+[
+    {
+        "name": "semver_cmp() compares version numbers as numbers",
+        "spec": "builtins.md#semver_cmp",
+        "input": "values = [semver_cmp(\"1.0.0\", \"2.0.0\"), semver_cmp(\"1.10.0\", \"1.9.0\"), semver_cmp(\"1.0.9\", \"1.0.10\"), semver_cmp(\"1.2.3\", \"1.2.3\"), semver_cmp(\"2.0.0\", \"1.9.9\")]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "0" },
+                            { "type": "int", "value": "1" }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "semver_cmp() orders pre-release versions like Semantic Versioning",
+        "spec": "builtins.md#semver_cmp",
+        "input": "values = [\n    semver_cmp(\"1.0.0-alpha\", \"1.0.0-alpha.1\"),\n    semver_cmp(\"1.0.0-alpha.1\", \"1.0.0-alpha.beta\"),\n    semver_cmp(\"1.0.0-alpha.beta\", \"1.0.0-beta\"),\n    semver_cmp(\"1.0.0-beta\", \"1.0.0-beta.2\"),\n    semver_cmp(\"1.0.0-beta.2\", \"1.0.0-beta.11\"),\n    semver_cmp(\"1.0.0-beta.11\", \"1.0.0-rc.1\"),\n    semver_cmp(\"1.0.0-rc.1\", \"1.0.0\"),\n    semver_cmp(\"1.0.0\", \"1.0.0-rc.1\"),\n    semver_cmp(\"1.0.0-rc.1\", \"1.0.0-rc.1\"),\n]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "1" },
+                            { "type": "int", "value": "0" }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "semver_cmp() compares identifiers in ASCII order",
+        "spec": "builtins.md#semver_cmp",
+        "input": "values = [semver_cmp(\"1.0.0-B\", \"1.0.0-a\"), semver_cmp(\"1.0.0--\", \"1.0.0-A\")]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [{ "type": "int", "value": "-1" }, { "type": "int", "value": "-1" }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "semver_cmp() ignores build metadata",
+        "spec": "builtins.md#semver_cmp",
+        "input": "values = [semver_cmp(\"1.0.0+a\", \"1.0.0+b\"), semver_cmp(\"1.0.0-rc+1\", \"1.0.0-rc\"), semver_cmp(\"1.0.0+a\", \"1.0.0-rc\")]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "int", "value": "0" },
+                            { "type": "int", "value": "0" },
+                            { "type": "int", "value": "1" }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "semver_cmp() can compare versions with parts left out",
+        "spec": "builtins.md#semver_cmp",
+        "input": "values = [semver_cmp(\"2.4\", \"2.4.0\"), semver_cmp(\"2\", \"2.0.1\"), semver_cmp(\"2.4-rc\", \"2.4\")]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "int", "value": "0" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "semver_cmp() ignores a leading v",
+        "spec": "builtins.md#semver_cmp",
+        "input": "values = [semver_cmp(\"v1.4.0\", \"1.4\"), semver_cmp(\"1.9.0\", \"v1.10.0\")]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [{ "type": "int", "value": "0" }, { "type": "int", "value": "-1" }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "semver_cmp() compares large numeric identifiers exactly",
+        "spec": "builtins.md#semver_cmp",
+        "input": "value = semver_cmp(\"1.0.0-99999999999999999998\", \"1.0.0-99999999999999999999\")",
+        "expected": { "output": { "type": "block", "value": { "value": { "type": "int", "value": "-1" } } } }
+    },
+    {
+        "name": "semver_cmp() can compare strings and the results of semver()",
+        "spec": "builtins.md#semver_cmp",
+        "input": "$version = semver(\"1.4-rc.2+5\")\nvalues = [semver_cmp($version, \"1.4\"), semver_cmp(\"1.4-rc.1\", $version), semver_cmp($version, semver(\"1.3\")), semver_cmp($version, semver(\"v1.4.0-rc.2\"))]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "-1" },
+                            { "type": "int", "value": "1" },
+                            { "type": "int", "value": "0" }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "semver_cmp() with a string that is not a version",
+        "spec": "builtins.md#semver_cmp",
+        "input": "value = semver_cmp(\"1.0.0\", \"latest\")",
+        "expected": { "error": "`latest` is not a version" }
+    },
+    {
+        "name": "semver_cmp() with a block that is not a semver",
+        "spec": "builtins.md#semver_cmp",
+        "input": "value = semver_cmp({ major = 1; minor = 0; patch = 0 }, \"1.0.0\")",
+        "expected": { "error": "The block is not a semver, because `prerelease` and `build` are required" }
+    },
+    {
+        "name": "semver_cmp() with a number",
+        "spec": "builtins.md#semver_cmp",
+        "input": "value = semver_cmp(1.4, \"1.4\")",
+        "expected": { "error": "A version must be a string or a semver" }
+    },
+    {
+        "name": "semver_cmp() with one argument",
+        "spec": "builtins.md#notation",
+        "input": "value = semver_cmp(\"1.0.0\")",
+        "expected": { "error": "`semver_cmp()` takes two arguments" }
+    }
+]
