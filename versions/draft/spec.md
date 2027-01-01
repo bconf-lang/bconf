@@ -21,7 +21,7 @@ This specification is split into the following files:
 
 The key words "MUST", "MUST NOT", "SHOULD", "SHOULD NOT", and "MAY" in this specification are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/info/bcp14) when, and only when, they appear in all capitals.
 
-A requirement on a document, such as "a key MUST NOT be empty", means that a document that breaks it is invalid. Where this specification calls something invalid, an error, or a failure, the meaning is the same: the document cannot be resolved, and the implementation MUST report an error instead of producing output.
+A requirement on a document, such as "a variable MUST be declared before it is used", means that a document that breaks it is invalid. Where this specification calls something invalid, an error, or a failure, the meaning is the same: the document cannot be resolved, and the implementation MUST report an error instead of producing output.
 
 This specification defines the result of a document, not how an implementation arrives at it. Descriptions of steps, such as "is evaluated first" or "is copied", only define the result. An implementation MAY work in any other way that has the same result, including the same errors and the same effects of [directives](#directives). In particular, reading the syntax of a document and evaluating it MAY be separate stages or a single one.
 
@@ -147,7 +147,7 @@ See [Evaluation Order](#evaluation-order) for what can be read while a key is be
 A key is one of the following:
 
 - A **bare key**: any [identifier](#identifiers).
-- A **quoted key**: a [single-line string](#strings) or a [single-line raw string](#raw-strings). A quoted key MUST NOT resolve to an empty string. Multi-line strings are not valid as keys.
+- A **quoted key**: a [single-line string](#strings) or a [single-line raw string](#raw-strings). A quoted key can be empty. It is then a key like any other, with an empty string as its name. Multi-line strings are not valid as keys.
 - A **variable key**: a [variable identifier](#variables), prefixed with `$`.
 
 ```bconf
@@ -155,12 +155,7 @@ $prefix = "app"
 "${$prefix}_name" = "value"  // The key is "app_name"
 'example.com' = "value"      // The same key as "example.com"
 
-// INVALID: Empty string as a key.
-"" = "value"
-
-// INVALID: Quoted key resolves to an empty string.
-$empty = ""
-"${$empty}" = "value"
+"" = "value"                 // The key is an empty string
 
 // No conflict: $env is a variable and is not in the output, while "$env" is a regular key.
 $env = "prod"

@@ -101,34 +101,53 @@
         }
     },
     {
+        "name": "A quoted key can be empty",
+        "spec": "spec.md#keys",
+        "input": "\"\" = 1\nserver = { '' = 2 }",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "": { "type": "int", "value": "1" },
+                    "server": { "type": "block", "value": { "": { "type": "int", "value": "2" } } }
+                }
+            }
+        }
+    },
+    {
+        "name": "A key with an embedded value can be empty",
+        "spec": "spec.md#keys",
+        "input": "$name = \"\"\n\"${$name}\" = 8080",
+        "expected": { "output": { "type": "block", "value": { "": { "type": "int", "value": "8080" } } } }
+    },
+    {
+        "name": "A dotted key can have empty keys",
+        "spec": "spec.md#keys",
+        "input": "server.\"\".port = 8080\n''.name = \"demo\"",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "server": {
+                        "type": "block",
+                        "value": { "": { "type": "block", "value": { "port": { "type": "int", "value": "8080" } } } }
+                    },
+                    "": { "type": "block", "value": { "name": { "type": "string", "value": "demo" } } }
+                }
+            }
+        }
+    },
+    {
+        "name": "Empty keys are the same key, however they are written",
+        "spec": "spec.md#keys",
+        "input": "\"\" = 1\n'' = 2",
+        "expected": { "output": { "type": "block", "value": { "": { "type": "int", "value": "2" } } } }
+    },
+    {
         "name": "Embedding a block in a key",
         "spec": "spec.md#keys",
         "input": "$server = { port = 80 }\n\"${$server}\" = 8080",
         "expected": { "error": "A block cannot be embedded in a string" }
-    },
-    {
-        "name": "An empty key in double quotes",
-        "spec": "spec.md#keys",
-        "input": "\"\" = 8080",
-        "expected": { "error": "A key cannot be an empty string" }
-    },
-    {
-        "name": "A key with an embedded value that makes it empty",
-        "spec": "spec.md#keys",
-        "input": "$name = \"\"\n\"${$name}\" = 8080",
-        "expected": { "error": "A key cannot resolve to an empty string" }
-    },
-    {
-        "name": "An empty key in a dotted key",
-        "spec": "spec.md#keys",
-        "input": "server.\"\".port = 8080",
-        "expected": { "error": "A key cannot be an empty string" }
-    },
-    {
-        "name": "An empty key in single quotes",
-        "spec": "spec.md#keys",
-        "input": "'' = 8080",
-        "expected": { "error": "A key cannot be an empty string" }
     },
     {
         "name": "A multi-line raw string as a key",
@@ -141,5 +160,11 @@
         "spec": "spec.md#keys",
         "input": "\"\"\"port\"\"\" = 8080",
         "expected": { "error": "A multi-line string cannot be a key" }
+    },
+    {
+        "name": "A dotted key without a key between the dots",
+        "spec": "spec.md#keys",
+        "input": "server..port = 8080",
+        "expected": { "error": "Only a quoted key can be empty" }
     }
 ]

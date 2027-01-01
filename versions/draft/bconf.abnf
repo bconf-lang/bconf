@@ -29,7 +29,7 @@ spread-source = dynamic-value / array / block
 ; Keys
 ;
 key = identifier / variable-ident
-key =/ DQUOTE 1*string-content DQUOTE / SQUOTE 1*raw-char SQUOTE  ; Must not resolve to an empty string
+key =/ DQUOTE *string-content DQUOTE / SQUOTE *raw-char SQUOTE
 key-path = key *( index / ( PERIOD key ) )  ; Variable keys may appear at any position
 index = LBRACKET trivia integer trivia RBRACKET  ; Trivia may appear inside the brackets
 
