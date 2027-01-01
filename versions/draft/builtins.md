@@ -472,6 +472,20 @@ a = eq(1, 1.0)                            // true: numbers are compared by value
 b = eq({ port = 8080 }, { port = 8080 })  // false: blocks are not comparable
 ```
 
+### neq()
+
+Syntax: `neq(a: any, b: any)`
+
+Returns: `boolean`
+
+Returns `false` if the two arguments are equal, and `true` otherwise, using the same equality rules as [eq()](#eq). Any comparison involving a block or array therefore returns `true`.
+
+```bconf
+a = neq("a", "b")  // true
+b = neq(1, 1.0)    // false: numbers are compared by value
+c = neq([], [])    // true: arrays are not comparable
+```
+
 ### lt()
 
 Syntax: `lt(a: number, b: number)`
@@ -485,6 +499,19 @@ a = lt(1, 1.5)  // true
 b = lt(2, 2.0)  // false: the values are equal
 ```
 
+### lte()
+
+Syntax: `lte(a: number, b: number)`
+
+Returns: `boolean`
+
+Returns `true` if `a` is less than or equal to `b`, and `false` otherwise.
+
+```bconf
+a = lte(2, 2.0)  // true: the values are equal
+b = lte(2, 1.5)  // false
+```
+
 ### gt()
 
 Syntax: `gt(a: number, b: number)`
@@ -496,6 +523,19 @@ Returns `true` if `a` is greater than `b`, and `false` otherwise.
 ```bconf
 a = gt(1.5, 1)  // true
 b = gt(2, 2.0)  // false: the values are equal
+```
+
+### gte()
+
+Syntax: `gte(a: number, b: number)`
+
+Returns: `boolean`
+
+Returns `true` if `a` is greater than or equal to `b`, and `false` otherwise.
+
+```bconf
+a = gte(2, 2.0)  // true: the values are equal
+b = gte(1, 1.5)  // false
 ```
 
 ### not()

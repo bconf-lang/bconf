@@ -1,0 +1,54 @@
+[
+    {
+        "name": "lte() is true if the first number is less than or equal",
+        "spec": "builtins.md#lte",
+        "input": "values = [lte(1, 2), lte(2, 1), lte(1, 1), lte(-1.5, 1.5), lte(2, 2.0), lte(2.0, 2), lte(1.5, 1)]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": false },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": true },
+                            { "type": "boolean", "value": false }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "lte() compares integers and floats exactly",
+        "spec": "builtins.md#notation",
+        "input": "values = [lte(9007199254740992.0, 9007199254740993), lte(9007199254740993, 9007199254740992.0)]",
+        "expected": {
+            "output": {
+                "type": "block",
+                "value": {
+                    "values": {
+                        "type": "array",
+                        "value": [{ "type": "boolean", "value": true }, { "type": "boolean", "value": false }]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "name": "lte() with a string",
+        "spec": "builtins.md#lte",
+        "input": "value = lte(1, \"1\")",
+        "expected": { "error": "Both arguments must be numbers" }
+    },
+    {
+        "name": "lte() with one argument",
+        "spec": "builtins.md#notation",
+        "input": "value = lte(1)",
+        "expected": { "error": "`lte()` takes two arguments" }
+    }
+]
